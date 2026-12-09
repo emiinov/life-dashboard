@@ -217,7 +217,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v1.3';
+const VERSION = 'v1.4';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -302,7 +302,7 @@ const T = {
       {k:'dinner_kcal',l:'晚餐熱量',t:'number'},{k:'dinner_protein',l:'晚餐蛋白質 g',t:'number'},
       {k:'snack_kcal',l:'點心熱量',t:'number'},{k:'snack_protein',l:'點心蛋白質 g',t:'number'},
       {k:'tags',l:'標籤（用逗號分隔）',t:'tags',wide:1},{k:'note',l:'備註',t:'area'}],
-    card:r=>{ const h=healthTotals(r); return {t:md(r.log_date), s:`${h.kcal} kcal · 蛋白質 ${h.protein} g · 喝水 ${num(r.water_ml)} ml${r.steps?` · ${num(r.steps).toLocaleString()} 步`:''}`,
+    card:r=>{ const h=healthTotals(r); const e=num(exByDay[r.log_date]); return {t:md(r.log_date), s:`${e?`攝取 ${h.kcal} − 運動 ${e} = 淨 ${h.kcal-e}`:h.kcal} kcal · 蛋白質 ${h.protein} g · 喝水 ${num(r.water_ml)} ml${r.steps?` · ${num(r.steps).toLocaleString()} 步`:''}`,
       x: (r.weight?`<b>${r.weight} kg</b> `:'') + (r.tags||[]).map(t=>`<span class="tag clay">${esc(t)}</span>`).join('')}; } },
   exercises: { label:'運動', icon:'🏃', order:['log_date',false],
     fields:[{k:'log_date',l:'日期',t:'date',req:1,def:()=>todayStr()},{k:'activity',l:'運動項目',t:'text',req:1,list:['走路','快走','跑步','游泳','瑜伽','皮拉提斯','重訓','騎腳踏車','跳舞']},
@@ -579,7 +579,8 @@ async function renderHome(){
       ${goals.slice(0,1).map(g => goalKpi(g, lastW)).join('') || '<div class="kpi"><div class="k">階段目標</div><div class="v">—</div><div class="k">到「健康 › 階段目標」新增</div></div>'}
       ${goals.slice(1,2).map(g => goalKpi(g, lastW)).join('')}
     </div>
-    ${meter('熱量', tot.kcal, S.kcal_target, 'kcal', true)}
+    ${meter('淨熱量', tot.kcal - exK, S.kcal_target, 'kcal', true)}
+    <div class="count" style="margin:-6px 0 8px">攝取 ${tot.kcal} − 運動 ${exK} = ${tot.kcal - exK} kcal</div>
     ${meter('蛋白質', tot.protein, S.protein_target, 'g')}
     ${meter('喝水', num(today?.water_ml), S.water_target, 'ml')}
     <div class="row"><div class="l">步數</div><div class="r">${today?.steps ? num(today.steps).toLocaleString() : '—'}</div></div>
@@ -708,9 +709,10 @@ async function renderHealthView(el){
 
   // 每週平均（週一到週日）
   const weeks = {};
+  const exD = {}; ex.forEach(x => exD[x.log_date] = (exD[x.log_date] || 0) + num(x.kcal));
   hd.forEach(r => { const w = weeks[mondayOf(r.log_date)] ||= { w:[], k:[], p:[], wa:[], st:[], ex:0 };
     if (r.weight != null) w.w.push(num(r.weight));
-    const h = healthTotals(r); if (h.kcal) { w.k.push(h.kcal); w.p.push(h.protein); }
+    const h = healthTotals(r); if (h.kcal) { w.k.push(h.kcal - (exD[r.log_date] || 0)); w.p.push(h.protein); }
     if (r.water_ml) w.wa.push(num(r.water_ml)); if (r.steps) w.st.push(num(r.steps)); });
   ex.forEach(x => { const w = weeks[mondayOf(x.log_date)]; if (w) w.ex += num(x.kcal); });
   const wk = Object.keys(weeks).sort().reverse().slice(0, 10);
@@ -730,11 +732,11 @@ async function renderHealthView(el){
       <div class="wnav" id="wNav"><button class="btn ghost sm" id="wPrev">‹</button><input type="range" id="wRange"><button class="btn ghost sm" id="wNext">›</button></div>
       <div class="count" id="wHint" style="margin-top:4px"></div><div id="wMonth"></div></div>
     <div class="card" style="grid-column:1/-1"><h3>${hl('heart','近 30 天')}<select class="mini" id="kSel">
-      <option value="kcal">熱量</option><option value="protein">蛋白質</option><option value="water">喝水量</option><option value="steps">步數</option><option value="ex">運動消耗</option></select></h3>
+      <option value="net">淨熱量（扣運動）</option><option value="kcal">攝取熱量</option><option value="protein">蛋白質</option><option value="water">喝水量</option><option value="steps">步數</option><option value="ex">運動消耗</option></select></h3>
       ${chartBox('cK', 220)}<div class="count" id="kAvg" style="margin-top:6px"></div></div>
     <div class="card" style="grid-column:1/-1"><h3>${hl('calendar','每週平均')}</h3><div class="tbl"><table>
-      <tr><th>週</th><th>體重</th><th>熱量</th><th>蛋白質</th><th>喝水</th><th>步數</th><th>運動消耗</th></tr>${wkRows}</table></div>
-      <div class="count" style="margin-top:6px">體重旁的數字是和前一週相比；週一到週日算一週</div></div>
+      <tr><th>週</th><th>體重</th><th>淨熱量</th><th>蛋白質</th><th>喝水</th><th>步數</th><th>運動消耗</th></tr>${wkRows}</table></div>
+      <div class="count" style="margin-top:6px">體重旁的數字是和前一週相比；淨熱量＝攝取－運動消耗；週一到週日算一週</div></div>
   </div>`;
 
   // ---- 體重趨勢：每日（可左右滑動）／每月 ----
@@ -742,7 +744,7 @@ async function renderHealthView(el){
     borderColor: ['#C9A27E','#7E93A8','#C2726B'][i % 3], borderDash:[5,4], borderWidth:1.2, pointRadius:0 }));
   const yOpt = { y:{ suggestedMin: finalG ? num(finalG.target_weight) - .5 : undefined } };
   const months = {}; hd.forEach(r => { const m = months[r.log_date.slice(0, 7)] ||= { w:[], k:[], p:[], wa:[], st:[] };
-    if (r.weight != null) m.w.push(num(r.weight)); const h = healthTotals(r); if (h.kcal){ m.k.push(h.kcal); m.p.push(h.protein); }
+    if (r.weight != null) m.w.push(num(r.weight)); const h = healthTotals(r); if (h.kcal){ m.k.push(h.kcal - (exD[r.log_date] || 0)); m.p.push(h.protein); }
     if (r.water_ml) m.wa.push(num(r.water_ml)); if (r.steps) m.st.push(num(r.steps)); });
   const mKeys = Object.keys(months).sort();
   const allW = ws.map(r => num(r.weight)).concat(main.map(g => num(g.target_weight)));
@@ -772,7 +774,7 @@ async function renderHealthView(el){
         options:{ scales: yFix } });
       $('#wHint').textContent = '';
       let prev = null;
-      $('#wMonth').innerHTML = `<div class="tbl" style="margin-top:10px"><table><tr><th>月份</th><th>平均體重</th><th>較上月</th><th>平均熱量</th><th>平均蛋白質</th><th>平均喝水</th><th>平均步數</th></tr>
+      $('#wMonth').innerHTML = `<div class="tbl" style="margin-top:10px"><table><tr><th>月份</th><th>平均體重</th><th>較上月</th><th>平均淨熱量</th><th>平均蛋白質</th><th>平均喝水</th><th>平均步數</th></tr>
         ${mKeys.map(k => { const m = months[k]; const aw = avg(m.w); const d = aw != null && prev != null ? aw - prev : null; if (aw != null) prev = aw;
           return `<tr><td>${k.replace('-', '/')}</td><td>${r1(aw)}</td><td class="${d > 0 ? 'pos' : 'neg'}">${d == null ? '—' : (d > 0 ? '+' : '') + d.toFixed(1)}</td><td>${r1(avg(m.k))}</td><td>${r1(avg(m.p))}</td><td>${r1(avg(m.wa))}</td><td>${r1(avg(m.st))}</td></tr>`; }).reverse().join('')}</table></div>`;
     }
@@ -785,7 +787,8 @@ async function renderHealthView(el){
   const byDay = Object.fromEntries(hd.map(r => [r.log_date, r]));
   const exDay = {}; ex.forEach(x => exDay[x.log_date] = (exDay[x.log_date] || 0) + num(x.kcal));
   const MET = {
-    kcal:   { label:'熱量', unit:'kcal', get: d => healthTotals(byDay[d]).kcal, goal: S.kcal_target, upper: true },
+    net:    { label:'淨熱量', unit:'kcal', get: d => { const k = healthTotals(byDay[d]).kcal; return k ? k - (exDay[d] || 0) : null; }, goal: S.kcal_target, upper: true },
+    kcal:   { label:'攝取熱量', unit:'kcal', get: d => healthTotals(byDay[d]).kcal, goal: S.kcal_target, upper: true },
     protein:{ label:'蛋白質', unit:'g', get: d => healthTotals(byDay[d]).protein, goal: S.protein_target },
     water:  { label:'喝水量', unit:'ml', get: d => num(byDay[d]?.water_ml), goal: S.water_target },
     steps:  { label:'步數', unit:'步', get: d => num(byDay[d]?.steps) },
@@ -801,7 +804,7 @@ async function renderHealthView(el){
     $('#kAvg').textContent = has.length ? `有紀錄 ${has.length} 天，平均 ${r1(a)} ${m.unit}` + (hit != null ? `，達標 ${hit} 天` : '') : '近 30 天沒有紀錄';
   };
   $('#kSel').onchange = e => drawDaily(e.target.value);
-  drawDaily('kcal');
+  drawDaily('net');
 }
 
 /* ---------- Kiwi 總覽 ---------- */
@@ -1128,7 +1131,7 @@ const VIEWS = {
 };
 
 /* ---------- 區塊頁 ---------- */
-let rowsCache = [], selMode = false, selected = new Set();
+let rowsCache = [], selMode = false, selected = new Set(), exByDay = {};
 async function renderSection(sec){
   killCharts();
   const tab = currentTab[sec.id] || sec.tabs[0]; const cfg = T[tab];
@@ -1161,6 +1164,7 @@ async function renderSection(sec){
   selMode = false; selected = new Set(); buildFilters(tab, sec);
   $('#selBtn').onclick = () => { selMode = !selMode; selected = new Set(); drawList(tab, sec); };
   try { rowsCache = await fetchAll(tab); } catch(e) { $('#list').innerHTML = `<div class="empty">讀取失敗：${esc(e.message)}</div>`; return; }
+  if (tab === 'health_daily'){ exByDay = {}; const { data } = await sb.from('exercises').select('log_date,kcal'); (data || []).forEach(x => exByDay[x.log_date] = (exByDay[x.log_date] || 0) + num(x.kcal)); }
   if (sec.id === 'kiwi' && tab === 'kiwi_measurements'){ const se = sizeEstimate(rowsCache); if (se) $('#secTop').innerHTML = sizeRows(se).replace('margin:10px 0 0','margin:0 0 12px'); }
   drawList(tab, sec);
 }
@@ -1339,8 +1343,11 @@ function openForm(table, row, after, presets){
     <div class="mbtns">${isNew ? '' : '<button type="button" class="btn red sm" id="delBtn">刪除</button>'}${toItemBtn}<span class="sp"></span>
       <button type="button" class="btn ghost" id="cancelBtn">取消</button><button type="submit" class="btn">儲存</button></div></form>`;
   $('#modal').classList.remove('hidden');
-  if (table === 'health_daily'){ const upd = () => { const r = {}; cfg.fields.forEach(f => r[f.k] = readVal(f)); const h = healthTotals(r);
-      $('#hsum').innerHTML = `今日合計：<b>${h.kcal}</b> / ${S.kcal_target} kcal · 蛋白質 <b>${h.protein}</b> / ${S.protein_target} g`; };
+  if (table === 'health_daily'){ let exK = 0, exDate = null;
+    const upd = async () => { const r = {}; cfg.fields.forEach(f => r[f.k] = readVal(f)); const h = healthTotals(r);
+      if (r.log_date && r.log_date !== exDate){ exDate = r.log_date; const { data } = await sb.from('exercises').select('kcal').eq('log_date', r.log_date); exK = (data || []).reduce((a, x) => a + num(x.kcal), 0); }
+      const net = h.kcal - exK, left = S.kcal_target - net;
+      if ($('#hsum')) $('#hsum').innerHTML = `攝取 <b>${h.kcal}</b> − 運動 <b>${exK}</b> ＝ 淨熱量 <b>${net}</b> / ${S.kcal_target} kcal（${left >= 0 ? '還剩 ' + left : '超過 ' + (-left)}）<br>蛋白質 <b>${h.protein}</b> / ${S.protein_target} g`; };
     $('#mform').oninput = upd; upd(); }
   if (table === 'todos' && row) renderSteps(row, after);
   bindCustom(cfg.fields);
