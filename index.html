@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="日日 Hibi">
@@ -19,7 +19,7 @@
   --r:16px; --shadow:0 1px 2px rgba(60,55,45,.06),0 4px 14px rgba(60,55,45,.05);
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);
+html,body{margin:0;background:var(--bg);color:var(--text);touch-action:manipulation;overflow-x:hidden;overscroll-behavior-x:none;
   font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
   font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -155,7 +155,9 @@ input.ck{width:18px;height:18px;accent-color:var(--green);flex:none;margin:0}
 .wk-h b{color:var(--text);font-size:14px}
 nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
 .mob-only{display:none}
-@media (max-width:860px){nav#nav a.nav-out{display:none}.mob-only{display:inline-block}}
+@media (max-width:860px){nav#nav a.nav-out{display:none}.mob-only{display:inline-block}
+  /* iPhone 輸入框字小於 16px 會自動放大畫面，手機上統一用 16px */
+  input,select,textarea,.inp,.filters .inp,.step-add .inp{font-size:16px!important}}
 .timeline{display:flex;flex-direction:column;gap:14px}
 .tl-m{background:var(--card);border-radius:var(--r);padding:14px 18px;box-shadow:var(--shadow)}
 .tl-h{font-weight:600;color:var(--green-d);margin-bottom:8px}
@@ -209,7 +211,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v0.8';
+const VERSION = 'v1.2';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -262,7 +264,7 @@ const T = {
     fields:[
       {k:'event_date',l:'日期',t:'date',req:1},{k:'title',l:'標題',t:'text',req:1},
       {k:'start_time',l:'開始時間',t:'time'},{k:'end_time',l:'結束時間',t:'time'},
-      {k:'who',l:'對象',t:'select',o:WHO,def:'我'},{k:'category',l:'分類',t:'select',o:['醫療','表演','課程','出遊','個人','工作','其他']},
+      {k:'who',l:'對象',t:'select',o:WHO,def:'我'},{k:'category',l:'分類',t:'select',o:()=>S.event_categories,custom:'event_categories'},
       {k:'location',l:'地點',t:'text',wide:1},
       {k:'repeat_rule',l:'重複',t:'select',o:REPEAT,def:'none'},{k:'repeat_months',l:'每幾個月（選「每 N 個月」時填）',t:'number'},
       {k:'is_done',l:'已完成',t:'check'},{k:'note',l:'備註',t:'area'},{k:'reflection',l:'心得（完成後補記）',t:'area'},
@@ -322,20 +324,20 @@ const T = {
   transactions: { label:'記帳', icon:'🧾', order:['tx_time',false], extra:['raw_message','source'],
     fields:[{k:'tx_type',l:'收支',t:'select',o:['支出','收入'],def:'支出'},{k:'tx_time',l:'時間',t:'datetime',req:1,def:()=>nowLocal()},
       {k:'item',l:'項目',t:'text',req:1},{k:'amount',l:'金額',t:'number',req:1},
-      {k:'who',l:'對象',t:'select',o:WHO,def:'我'},{k:'category',l:'分類',t:'select',o:[...EXP_CATS,...INC_CATS]},
+      {k:'who',l:'對象',t:'select',o:WHO,def:'我'},{k:'category',l:'分類',t:'select',o:()=>[...S.exp_categories,...S.inc_categories],custom:()=>($('#f_tx_type')?.value==='收入'?'inc_categories':'exp_categories')},
       {k:'payment',l:'付款方式',t:'select',o:PAY},{k:'note',l:'備註',t:'area'}],
     card:r=>({t:r.item||r.category, s:`${fmtTime(r.tx_time)} · ${r.category||'未分類'}${r.who==='Kiwi'?' · Kiwi':''}${r.payment?` · ${r.payment}`:''}`,
       x:`<b class="${r.tx_type==='收入'?'neg':''}">${r.tx_type==='收入'?'+':'-'}${money(r.amount)}</b>`}) },
   recurring_expenses: { label:'固定支出', icon:'🔁', order:['day_of_month',true], extra:['last_posted_month'],
     fields:[{k:'item',l:'項目',t:'text',req:1},{k:'amount',l:'金額',t:'number',req:1},{k:'day_of_month',l:'每月幾號',t:'number',def:1},
-      {k:'who',l:'對象',t:'select',o:WHO,def:'我'},{k:'category',l:'分類',t:'select',o:EXP_CATS},{k:'payment',l:'付款方式',t:'select',o:PAY},
+      {k:'who',l:'對象',t:'select',o:WHO,def:'我'},{k:'category',l:'分類',t:'select',o:()=>S.exp_categories,custom:'exp_categories'},{k:'payment',l:'付款方式',t:'select',o:PAY},
       {k:'is_active',l:'啟用',t:'check',def:true}],
     card:r=>({t:r.item, s:`每月 ${r.day_of_month} 號 · ${r.category||''}`, x:`${money(r.amount)}${r.is_active?'':' <span class="tag gray">停用</span>'}`}) },
   budgets: { label:'預算', icon:'📊', order:['category',true],
-    fields:[{k:'category',l:'分類',t:'select',o:['總預算',...EXP_CATS],req:1},{k:'monthly_amount',l:'每月預算',t:'number',req:1}],
+    fields:[{k:'category',l:'分類',t:'select',o:()=>['總預算',...S.exp_categories],custom:'exp_categories',req:1},{k:'monthly_amount',l:'每月預算',t:'number',req:1}],
     card:r=>({t:r.category, s:'每月預算', x:money(r.monthly_amount)}) },
   category_keywords: { label:'自動分類', icon:'🏷️', order:['category',true],
-    fields:[{k:'keyword',l:'關鍵字',t:'text',req:1},{k:'category',l:'分類',t:'select',o:[...EXP_CATS,...INC_CATS],req:1},{k:'who',l:'對象（選填）',t:'select',o:WHO}],
+    fields:[{k:'keyword',l:'關鍵字',t:'text',req:1},{k:'category',l:'分類',t:'select',o:()=>[...S.exp_categories,...S.inc_categories],custom:'exp_categories',req:1},{k:'who',l:'對象（選填）',t:'select',o:WHO}],
     card:r=>({t:r.keyword, s:`→ ${r.category}${r.who?` · ${r.who}`:''}`, x:''}) },
   trades: { label:'交易紀錄', icon:'💹', order:['trade_date',false],
     fields:[{k:'trade_date',l:'日期',t:'date',req:1,def:()=>todayStr()},{k:'code',l:'代號',t:'text',req:1},
@@ -357,7 +359,7 @@ const T = {
     card:r=>({t:r.snapshot_date, s:`市值 ${money(r.market_value)} · 現金 ${money(r.cash)}`, x:money(r.total_assets)}) },
   items: { label:'物品', icon:'📦', order:['created_at',false],
     fields:[{k:'name',l:'名稱',t:'text',req:1,wide:1},{k:'owner',l:'使用者',t:'select',o:WHO,def:'我'},
-      {k:'category',l:'分類',t:'select',o:['生活用品','衣物','玩具','書籍','教具','保養品','其他']},
+      {k:'category',l:'分類',t:'select',o:()=>S.item_categories,custom:'item_categories'},
       {k:'quantity',l:'數量',t:'number',def:1},{k:'status',l:'狀態',t:'select',o:['使用中','收納中','待送出','已送出','已二手賣出'],def:'使用中'},
       {k:'purchase_date',l:'購買日',t:'date'},{k:'price',l:'價格',t:'number'},
       {k:'expiry_date',l:'保存期限',t:'date'},{k:'expiry_remind_days',l:'到期前幾天提醒',t:'number',def:30},
@@ -374,7 +376,7 @@ const SECTIONS = [
   {id:'todos', name:'待辦', ic:'check', tabs:['todos']},
   {id:'health', name:'健康', ic:'heart', tabs:['v_health','health_daily','exercises','health_goals']},
   {id:'kiwi', name:'Kiwi', ic:'sprout', tabs:['v_kiwi','v_kiwi_tl','kiwi_measurements','kiwi_milestones','kiwi_language','kiwi_size_changes']},
-  {id:'money', name:'資產', ic:'wallet', tabs:['v_money','v_year','v_invest','transactions','trades','dividends','stocks','recurring_expenses','budgets','category_keywords','asset_snapshots']},
+  {id:'money', name:'資產', ic:'wallet', tabs:['v_money','transactions','recurring_expenses','budgets','category_keywords','v_year','v_invest','trades','dividends','stocks','asset_snapshots']},
   {id:'items', name:'物品', ic:'box', tabs:['v_items','items']},
   {id:'settings', name:'設定', ic:'sliders'},
 ];
@@ -382,7 +384,8 @@ const SECTIONS = [
 /* ---------- 設定（存在 app_settings） ---------- */
 const DEFAULT_SETTINGS = {
   kiwi_birthday:'2024-07-03', shoe_margin:1, growth_rate_default:7, growth_rate_override:'',
-  kcal_target:1500, protein_target:100, water_target:2330, start_weight:66.6, father_height:180, mother_height:173, cash:'', cash_date:'',
+  kcal_target:1500, protein_target:100, water_target:2330, start_weight:66.6, father_height:180, mother_height:173, cash:'', cash_date:'', item_categories:['生活用品','衣物','玩具','書籍','教具','保養品','其他'],
+  event_categories:['醫療','表演','課程','出遊','個人','工作','其他'], exp_categories:[...EXP_CATS], inc_categories:[...INC_CATS],
 };
 let S = {...DEFAULT_SETTINGS};
 let USER = null;
@@ -1109,7 +1112,7 @@ function buildFilters(tab, sec){
   const cfg = T[tab]; const st = listState[tab] ||= { f:{}, month:'', sort:0, showDone:false };
   const sels = cfg.fields.filter(f => f.t === 'select' && !['repeat_rule','priority','reinvest_status'].includes(f.k));
   const df = dateField(cfg), sorts = SORTS[tab];
-  let h = sels.map(f => { const opts = f.o.map(o => Array.isArray(o) ? o : [o, o]);
+  let h = sels.map(f => { const opts = optsOf(f).map(o => Array.isArray(o) ? o : [o, o]);
     return `<select class="inp" data-fk="${f.k}"><option value="">全部${esc(f.l.replace(/（.*?）/g, ''))}</option>${opts.map(([k, l]) => `<option value="${esc(k)}" ${st.f[f.k] === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`; }).join('');
   if (df) h += `<input type="month" class="inp" id="fMonth" value="${st.month}" title="依月份篩選">`;
   if (sorts) h += `<select class="inp" id="fSort">${sorts.map(([l], i) => `<option value="${i}" ${+st.sort === i ? 'selected' : ''}>排序：${l}</option>`).join('')}</select>`;
@@ -1147,9 +1150,11 @@ function drawList(tab, sec){
     const allOn = visible.length > 0 && visible.every(r => selected.has(r.id));
     $('#selbar').innerHTML = `<div class="selbar"><label><input type="checkbox" class="ck" id="selAll" ${allOn?'checked':''}> 全選${filtered?'（篩選結果）':''}</label>
       <span>已選 <b>${selected.size}</b> 筆</span><span class="sp"></span>
+      ${cfg.fields.some(f => ['select','text'].includes(f.t) && !f.virtual) ? `<button class="btn sm" id="editSel" ${selected.size?'':'disabled style="opacity:.45"'}>批次修改</button>` : ''}
       <button class="btn red sm" id="delSel" ${selected.size?'':'disabled style="opacity:.45"'}>刪除所選</button></div>`;
     $('#selAll').onchange = e => { visible.forEach(r => e.target.checked ? selected.add(r.id) : selected.delete(r.id)); drawList(tab, sec); };
     $('#delSel').onclick = () => deleteSelected(tab, sec);
+    if ($('#editSel')) $('#editSel').onclick = () => { if (selected.size) batchEdit(tab, sec); };
   } else $('#selbar').innerHTML = '';
   const itemHtml = r => { const c = cfg.card(r); const on = selected.has(r.id); const k = kids[r.id];
     const sub = c.s + (k ? ` · 步驟 ${k.d}/${k.n}` : '');
@@ -1169,6 +1174,31 @@ function drawList(tab, sec){
     if (selMode){ selected.has(r.id) ? selected.delete(r.id) : selected.add(r.id); drawList(tab, sec); return; }
     openForm(tab, r, () => renderSection(sec)); });
 }
+function batchEdit(tab, sec){
+  const cfg = T[tab]; const ids = [...selected];
+  const fields = cfg.fields.filter(f => ['select','text'].includes(f.t) && !f.virtual && !['url'].includes(f.k));
+  $('#mbox').innerHTML = `<h3>批次修改 ${ids.length} 筆${esc(cfg.label)}</h3>
+    <label class="f"><span>要修改哪個欄位</span><select id="bF">${fields.map(f => `<option value="${f.k}">${esc(f.l.replace(/（.*?）/g, ''))}</option>`).join('')}</select></label>
+    <div id="bV"></div><div class="err" id="ferr"></div>
+    <div class="mbtns"><span class="sp"></span><button type="button" class="btn ghost" id="bCancel">取消</button><button type="button" class="btn" id="bOk">套用到 ${ids.length} 筆</button></div>`;
+  $('#modal').classList.remove('hidden');
+  const cur = () => fields.find(x => x.k === $('#bF').value);
+  const drawV = () => { const f = cur(); $('#bV').innerHTML = inputHtml({ ...f, l: '改成', req: 1, wide: 0 }, ''); bindCustom([f]); };
+  $('#bF').onchange = drawV; drawV();
+  $('#bCancel').onclick = () => closeModal();
+  $('#bOk').onclick = async () => {
+    const f = cur(); const v = readVal(f);
+    if (v === null || v === undefined || v === '__new__') return $('#ferr').textContent = '請選擇要改成什麼';
+    const patch = { [f.k]: v };
+    if (tab === 'todos' && f.k === 'status') patch.done_at = v === '完成' ? new Date().toISOString() : null;
+    for (let i = 0; i < ids.length; i += 200){
+      const { error } = await sb.from(tab).update(patch).in('id', ids.slice(i, i + 200));
+      if (error) return $('#ferr').textContent = '修改失敗：' + friendlyErr(error);
+    }
+    closeModal(); toast(`已把 ${ids.length} 筆的「${f.l.replace(/（.*?）/g, '')}」改成「${v}」✓`);
+    selMode = false; selected = new Set(); renderSection(sec);
+  };
+}
 async function deleteSelected(tab, sec){
   const ids = [...selected]; if (!ids.length) return;
   if (!confirm(`確定要刪除這 ${ids.length} 筆「${T[tab].label}」嗎？刪除後無法復原。\n（建議先按「匯出 CSV」備份）`)) return;
@@ -1180,13 +1210,15 @@ async function deleteSelected(tab, sec){
 }
 
 /* ---------- 表單 ---------- */
+const optsOf = f => (typeof f.o === 'function' ? f.o() : f.o) || [];
 function inputHtml(f, v){
   const id = 'f_' + f.k; const val = v ?? '';
   if (f.t === 'check') return `<label class="chk ${f.wide?'wide':''}"><input type="checkbox" id="${id}" ${v?'checked':''}> ${f.l}</label>`;
   let inp;
   if (f.t === 'select'){
-    const opts = f.o.map(o => Array.isArray(o) ? o : [o, o]);
-    inp = `<select id="${id}">${f.req ? '' : '<option value="">—</option>'}${opts.map(([k,l]) => `<option value="${esc(k)}" ${String(k)===String(val)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+    const opts = optsOf(f).map(o => Array.isArray(o) ? o : [o, o]);
+    if (val !== '' && val != null && !opts.some(([k]) => String(k) === String(val))) opts.push([val, val]);
+    inp = `<select id="${id}">${f.req ? '' : '<option value="">—</option>'}${opts.map(([k,l]) => `<option value="${esc(k)}" ${String(k)===String(val)?'selected':''}>${esc(l)}</option>`).join('')}${f.custom ? '<option value="__new__">＋ 新增分類…</option>' : ''}</select>`;
   } else if (f.t === 'area') inp = `<textarea id="${id}">${esc(val)}</textarea>`;
   else {
     const type = {date:'date', time:'time', number:'number', datetime:'datetime-local', month:'month'}[f.t] || 'text';
@@ -1213,6 +1245,21 @@ function readVal(f){
   return v;
 }
 let pendingAfter = null;
+const CUSTOM_NAMES = { item_categories:'物品分類', event_categories:'行程分類', exp_categories:'支出分類', inc_categories:'收入分類' };
+function bindCustom(fields){
+  fields.filter(f => f.custom).forEach(f => { const el = $('#f_' + f.k); if (!el) return; let prev = el.value;
+    el.onchange = async () => {
+      if (el.value !== '__new__'){ prev = el.value; return; }
+      const key = typeof f.custom === 'function' ? f.custom() : f.custom;
+      const name = (prompt(`新增${CUSTOM_NAMES[key] || '分類'}名稱`) || '').trim();
+      if (!name){ el.value = prev; return; }
+      const list = [...(S[key] || [])]; if (!list.includes(name)) list.push(name);
+      try { await saveSettings({ ...S, [key]: list }); } catch(e){ toast('新增失敗：' + e.message); el.value = prev; return; }
+      if (![...el.options].some(o => o.value === name)){ const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
+        el.insertBefore(opt, el.querySelector('option[value="__new__"]')); }
+      el.value = prev = name; toast('已新增「' + name + '」');
+    }; });
+}
 function openForm(table, row, after, presets){
   const cfg = T[table]; const isNew = !row; pendingAfter = null;
   const vals = {};
@@ -1230,6 +1277,7 @@ function openForm(table, row, after, presets){
       $('#hsum').innerHTML = `今日合計：<b>${h.kcal}</b> / ${S.kcal_target} kcal · 蛋白質 <b>${h.protein}</b> / ${S.protein_target} g`; };
     $('#mform').oninput = upd; upd(); }
   if (table === 'todos' && row) renderSteps(row, after);
+  bindCustom(cfg.fields);
   $('#cancelBtn').onclick = () => closeModal();
   if (!isNew) $('#delBtn').onclick = async () => {
     if (!confirm('確定要刪除這筆資料嗎？' + (table === 'todos' ? '（小步驟也會一起刪除）' : ''))) return;
@@ -1369,6 +1417,10 @@ function renderSettings(){
     <div class="grid">
       <div class="card"><h3>基本設定</h3><form id="sform">${F.map(([k,l,t]) => `<label class="f"><span>${l}</span><input id="s_${k}" type="${t}" step="any" value="${esc(S[k] ?? '')}"></label>`).join('')}
         <button class="btn" type="submit">儲存設定</button></form></div>
+      <div class="card" style="grid-column:1/-1"><h3>分類管理</h3><p class="empty" style="margin-top:0">一行一個分類，可以新增、刪除或調整順序。刪掉的分類不會影響已經用過的資料。新增的支出分類，記得到「資產 → 自動分類」加關鍵字，LINE 記帳才會自動歸類。</p>
+        <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${Object.entries(CUSTOM_NAMES).map(([k, l]) =>
+          `<label class="f"><span>${l}</span><textarea data-ck="${k}" style="min-height:220px">${esc((S[k] || []).join('\n'))}</textarea></label>`).join('')}</div>
+        <button class="btn" id="catBtn">儲存分類</button></div>
       <div class="card"><h3>備份</h3><p class="empty">把所有資料匯出成一個 Excel 檔，每個區塊一個分頁。建議每個月備份一次。</p>
         <button class="btn" id="allBtn">匯出全部資料（Excel）</button></div>
       <div class="card"><h3>帳號</h3><button class="btn ghost" id="outBtn">登出</button><div class="count" style="margin-top:10px">${VERSION}</div></div>
@@ -1376,6 +1428,10 @@ function renderSettings(){
   $('#sform').onsubmit = async e => { e.preventDefault(); const next = {...S};
     F.forEach(([k,,t]) => { const v = $('#s_'+k).value.trim(); next[k] = t === 'number' ? (v === '' ? '' : Number(v)) : v; });
     try { await saveSettings(next); toast('設定已儲存 ✓'); } catch(err){ toast('儲存失敗：' + err.message); } };
+  $('#catBtn').onclick = async () => { const next = { ...S };
+    for (const el of document.querySelectorAll('[data-ck]')){ const list = [...new Set(el.value.split('\n').map(x => x.trim()).filter(Boolean))];
+      if (!list.length) return toast(`「${CUSTOM_NAMES[el.dataset.ck]}」至少要有一個`); next[el.dataset.ck] = list; }
+    try { await saveSettings(next); toast('分類已儲存 ✓'); } catch(e){ toast('儲存失敗：' + e.message); } };
   $('#allBtn').onclick = () => exportAllXlsx().catch(e => toast('匯出失敗：' + e.message));
   $('#outBtn').onclick = logout;
 }
@@ -1389,6 +1445,12 @@ async function addToBuy(item){
     quantity: item.safety_stock || null, note:'來自物品低庫存' });
   toast(error ? '加入失敗：' + error.message : '已加到待買清單 ✓');
 }
+
+/* ---------- 手機：禁止雙指縮放、雙擊放大 ---------- */
+['gesturestart','gesturechange','gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive:false }));
+document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive:false });
+let lastTouch = 0;
+document.addEventListener('touchend', e => { const n = Date.now(); if (n - lastTouch < 300 && !e.target.closest('input,select,textarea')) e.preventDefault(); lastTouch = n; }, { passive:false });
 
 /* ---------- 登入流程 ---------- */
 $('#loginForm').onsubmit = async e => {
