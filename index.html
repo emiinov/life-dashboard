@@ -217,7 +217,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v1.4';
+const VERSION = 'v1.5';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -891,6 +891,14 @@ async function renderKiwiTimeline(el){
 
 /* ---------- 資產：本月 ---------- */
 let moneyMonth = null, moneyYear = null;
+// 從統計點進去：跳到「記帳」並套好篩選
+function openTx(f){
+  listState.transactions = { f: { tx_type: '支出', ...(f.category ? { category: f.category } : {}), ...(f.who ? { who: f.who } : {}) },
+    month: f.month || '', year: f.year || '', sort: 1, showDone: false };
+  currentTab.money = 'transactions'; renderSection(SECTIONS.find(s => s.id === 'money')); window.scrollTo(0, 0);
+}
+const pieClick = (labels, extra) => ({ onClick: (e, els) => { if (els.length){ const c = labels[els[0].index]; setTimeout(() => openTx({ category: c, ...extra }), 0); } },
+  onHover: (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; } });
 async function renderMoneyMonth(el){
   const now = new Date(); moneyMonth ||= `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
   const [y, m] = moneyMonth.split('-').map(Number); const range = monthRange(new Date(y, m - 1, 1));
@@ -918,15 +926,17 @@ async function renderMoneyMonth(el){
       <div class="row" style="margin-top:8px"><div class="l">我</div><div class="r">${money(byWho['我'])}（${E ? Math.round(byWho['我'] / E * 100) : 0}%）</div></div>
       <div class="row"><div class="l">Kiwi</div><div class="r">${money(byWho.Kiwi)}（${E ? Math.round(byWho.Kiwi / E * 100) : 0}%）</div></div></div>
     <div class="card"><h3>${hl('wallet','支出分類占比')}</h3>${cats.length ? chartBox('cPie', 260) : '<div class="empty">這個月沒有支出</div>'}</div>
-    <div class="card"><h3>${hl('wallet','分類明細')}</h3>${cats.map(c => `<div class="row"><div class="l">${esc(c)}</div><div class="r">${money(byCat[c])}（${Math.round(byCat[c] / E * 100)}%）</div></div>`).join('') || '<div class="empty">—</div>'}</div>
-    <div class="card"><h3>${hl('sprout','Kiwi 的花費')}</h3>${Object.keys(kiwiCat).sort((a, b) => kiwiCat[b] - kiwiCat[a]).map(c => `<div class="row"><div class="l">${esc(c)}</div><div class="r">${money(kiwiCat[c])}</div></div>`).join('') || '<div class="empty">—</div>'}</div>
+    <div class="card"><h3>${hl('wallet','分類明細')}<span class="count" style="margin:0">點分類看明細</span></h3>${cats.map(c => `<div class="row clk" data-cat="${esc(c)}"><div class="l">${esc(c)}</div><div class="r">${money(byCat[c])}（${Math.round(byCat[c] / E * 100)}%） ›</div></div>`).join('') || '<div class="empty">—</div>'}</div>
+    <div class="card"><h3>${hl('sprout','Kiwi 的花費')}</h3>${Object.keys(kiwiCat).sort((a, b) => kiwiCat[b] - kiwiCat[a]).map(c => `<div class="row clk" data-cat="${esc(c)}" data-who="Kiwi"><div class="l">${esc(c)}</div><div class="r">${money(kiwiCat[c])} ›</div></div>`).join('') || '<div class="empty">—</div>'}</div>
     <div class="card"><h3>${hl('wallet','分類預算')}</h3>${budgetRows || '<div class="empty">到「預算」分頁設定各分類的每月預算</div>'}</div>
-    <div class="card"><h3>${hl('wallet','本月最大筆')}</h3>${top.map(x => `<div class="row"><div class="l">${esc(x.item)}</div><div class="r">${money(x.amount)}</div></div>`).join('') || '<div class="empty">—</div>'}</div>
+    <div class="card"><h3>${hl('wallet','本月最大筆')}</h3>${top.map(x => `<div class="row clk" data-tx="${x.id}"><div class="l">${esc(x.item)}<span class="count">　${esc(x.category || '')}</span></div><div class="r">${money(x.amount)} ›</div></div>`).join('') || '<div class="empty">—</div>'}</div>
     <div class="card" style="grid-column:1/-1"><h3>${hl('wallet', y + ' 年每月收支')}</h3>${chartBox('cBar', 240)}</div>
   </div>`;
   $('#mSel').onchange = e => { moneyMonth = e.target.value || moneyMonth; killCharts(); renderMoneyMonth(el); };
+  el.querySelectorAll('.row[data-cat]').forEach(r => r.onclick = () => openTx({ category: r.dataset.cat, who: r.dataset.who, month: moneyMonth }));
+  el.querySelectorAll('.row[data-tx]').forEach(r => r.onclick = () => { const x = tx.find(t => String(t.id) === r.dataset.tx); if (x) openForm('transactions', x, () => { killCharts(); renderMoneyMonth(el); }); });
   if (cats.length) mkChart('cPie', { type:'doughnut', data:{ labels: cats, datasets:[{ data: cats.map(c => byCat[c]), backgroundColor: PALETTE, borderWidth:2, borderColor:'#FFFDF8' }] },
-    options:{ cutout:'58%', plugins:{ legend:{ position:'bottom' }, tooltip:{ callbacks:{ label: c => ` ${c.label} ${money(c.raw)}（${Math.round(c.raw / E * 100)}%）` } } } } });
+    options:{ ...pieClick(cats, { month: moneyMonth }), cutout:'58%', plugins:{ legend:{ position:'bottom' }, tooltip:{ callbacks:{ label: c => ` ${c.label} ${money(c.raw)}（${Math.round(c.raw / E * 100)}%）` } } } } });
   const mi = Array(12).fill(0), me = Array(12).fill(0);
   yt.forEach(x => { const mm = new Date(x.tx_time).getMonth(); (x.tx_type === '收入' ? mi : me)[mm] += num(x.amount); });
   mkChart('cBar', { type:'bar', data:{ labels: Array.from({ length:12 }, (_, i) => (i + 1) + '月'), datasets:[
@@ -994,15 +1004,16 @@ async function renderMoneyYear(el){
       ${mi.map((_, i) => `<tr><td>${i + 1} 月</td><td>${money(mi[i])}</td><td>${money(me[i])}</td><td class="${mi[i] - me[i] >= 0 ? 'neg' : 'pos'}">${signMoney(mi[i] - me[i])}</td>${hasPrev ? `<td>${money(pe[i])}</td>` : ''}<td>${money(iv[i])}</td><td class="${pnlClass(rz[i])}">${rz[i] ? signMoney(rz[i]) : '0'}</td><td>${money(dvm[i])}</td></tr>`).join('')}
       <tr class="tot"><td>合計</td><td>${money(TI)}</td><td>${money(TE)}</td><td>${signMoney(TI - TE)}</td>${hasPrev ? `<td>${money(sum(pe))}</td>` : ''}<td>${money(sum(iv))}</td><td>${signMoney(sum(rz))}</td><td>${money(sum(dvm))}</td></tr></table></div></div>
     <div class="card"><h3>${hl('wallet','分類年度合計')}</h3><div class="tbl"><table><tr><th>分類</th><th>金額</th><th>占比</th><th>Kiwi</th></tr>
-      ${catKeys.map(c => `<tr><td>${esc(c)}</td><td>${money(cat[c])}</td><td>${Math.round(cat[c] / detailE * 100)}%</td><td>${catK[c] ? money(catK[c]) : '—'}</td></tr>`).join('')}</table></div></div>
+      ${catKeys.map(c => `<tr class="clk" data-cat="${esc(c)}" style="cursor:pointer"><td>${esc(c)} ›</td><td>${money(cat[c])}</td><td>${Math.round(cat[c] / detailE * 100)}%</td><td>${catK[c] ? money(catK[c]) : '—'}</td></tr>`).join('')}</table></div></div>
     <div class="card"><h3>${hl('wallet','各檔配息（年度）')}</h3>${Object.keys(divByCode).sort((a, b) => divByCode[b] - divByCode[a]).map(c => `<div class="row"><div class="l">${esc(c)}</div><div class="r">${money(divByCode[c])}</div></div>`).join('') || '<div class="empty">今年還沒有配息</div>'}</div>
   </div>`;
   $('#ySel').onchange = e => { moneyYear = +e.target.value; killCharts(); renderMoneyYear(el); };
   $('#yExp').onclick = () => { const rows = [['月份','收入','支出','結餘','投入','已實現損益','配息'], ...mi.map((_, i) => [i + 1 + '月', mi[i], me[i], mi[i] - me[i], Math.round(iv[i]), Math.round(rz[i]), Math.round(dvm[i])]),
       ['合計', TI, TE, TI - TE, Math.round(sum(iv)), Math.round(sum(rz)), Math.round(sum(dvm))], [], ['分類','金額','Kiwi'], ...catKeys.map(c => [c, cat[c], catK[c] || 0])];
     download(`${Y}年度統計_${todayStr()}.csv`, rows.map(r => r.map(csvCell).join(',')).join('\r\n')); };
+  el.querySelectorAll('tr[data-cat]').forEach(r => r.onclick = () => openTx({ category: r.dataset.cat, year: String(Y) }));
   if (detailE) mkChart('cYPie', { type:'doughnut', data:{ labels: catKeys, datasets:[{ data: catKeys.map(c => cat[c]), backgroundColor: PALETTE, borderWidth:2, borderColor:'#FFFDF8' }] },
-    options:{ cutout:'58%', plugins:{ legend:{ position:'bottom' } } } });
+    options:{ ...pieClick(catKeys, { year: String(Y) }), cutout:'58%', plugins:{ legend:{ position:'bottom' } } } });
 }
 
 /* ---------- 資產：投資總覽 ---------- */
@@ -1185,14 +1196,16 @@ function buildFilters(tab, sec){
   let h = sels.map(f => { const opts = optsOf(f).map(o => Array.isArray(o) ? o : [o, o]);
     return `<select class="inp" data-fk="${f.k}"><option value="">全部${esc(f.l.replace(/（.*?）/g, ''))}</option>${opts.map(([k, l]) => `<option value="${esc(k)}" ${st.f[f.k] === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`; }).join('');
   if (df) h += `<input type="month" class="inp" id="fMonth" value="${st.month}" title="依月份篩選">`;
+  if (st.year) h += `<button class="btn sm" id="fYear">${st.year} 年 ✕</button>`;
   if (sorts) h += `<select class="inp" id="fSort">${sorts.map(([l], i) => `<option value="${i}" ${+st.sort === i ? 'selected' : ''}>排序：${l}</option>`).join('')}</select>`;
   if (h) h += `<button class="btn ghost sm" id="fClear">清除篩選</button>`;
   $('#filters').innerHTML = h;
   const redraw = () => { selected = new Set(); drawList(tab, sec); };
   $('#filters').querySelectorAll('[data-fk]').forEach(el => el.onchange = () => { st.f[el.dataset.fk] = el.value; redraw(); });
   if ($('#fMonth')) $('#fMonth').onchange = e => { st.month = e.target.value; redraw(); };
+  if ($('#fYear')) $('#fYear').onclick = () => { st.year = ''; buildFilters(tab, sec); redraw(); };
   if ($('#fSort')) $('#fSort').onchange = e => { st.sort = +e.target.value; redraw(); };
-  if ($('#fClear')) $('#fClear').onclick = () => { listState[tab] = { f:{}, month:'', sort:0, showDone: st.showDone }; buildFilters(tab, sec); redraw(); };
+  if ($('#fClear')) $('#fClear').onclick = () => { listState[tab] = { f:{}, month:'', year:'', sort:0, showDone: st.showDone }; buildFilters(tab, sec); redraw(); };
 }
 function filteredRows(tab){
   const cfg = T[tab], st = listState[tab] || { f:{}, month:'', sort:0 }; const kw = ($('#search')?.value || '').trim().toLowerCase();
@@ -1200,6 +1213,7 @@ function filteredRows(tab){
   let rows = rowsCache.filter(r => !(tab === 'todos' && r.parent_id));
   if (kw) rows = rows.filter(r => JSON.stringify(r).toLowerCase().includes(kw));
   Object.entries(st.f).forEach(([k, v]) => { if (v) rows = rows.filter(r => String(r[k] ?? '') === v); });
+  if (st.year && df) rows = rows.filter(r => { const v = r[df.k]; if (!v) return false; return (df.t === 'datetime' ? ymd(new Date(v)) : String(v)).slice(0, 4) === st.year; });
   if (st.month && df) rows = rows.filter(r => { const v = r[df.k]; if (!v) return false; return (df.t === 'datetime' ? ymd(new Date(v)) : String(v)).slice(0, 7) === st.month; });
   const sorter = SORTS[tab] && SORTS[tab][st.sort] && SORTS[tab][st.sort][1];
   if (sorter) rows = [...rows].sort(sorter);
