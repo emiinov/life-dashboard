@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="生活管理">
+<meta name="apple-mobile-web-app-title" content="日日 Hibi">
 <meta name="theme-color" content="#F4F1EA">
-<title>生活管理</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%237C9A86'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white'>生</text></svg>">
+<title>Emi &amp; Kiwi 日日 Hibi</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%237C9A86'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white'>日</text></svg>">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
@@ -26,7 +26,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* ---------- login ---------- */
 #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
 .login-box{width:100%;max-width:360px;background:var(--card);border-radius:22px;padding:32px 26px;box-shadow:var(--shadow)}
-.login-box h1{margin:0 0 4px;font-size:22px;font-weight:600}
+.login-box h1{margin:0 0 4px;font-size:26px;font-weight:600;color:var(--green-d);letter-spacing:.5px}
+.duo{font-size:12px;letter-spacing:2px;color:var(--clay);font-weight:500;margin-bottom:2px}
+.login-head{text-align:center;margin-bottom:24px}
+.login-head .duo{letter-spacing:3px;padding-left:3px;margin-bottom:4px}
+.login-head h1{margin:0 0 6px!important}
+.login-head p{margin:0!important}
 .login-box p{margin:0 0 22px;color:var(--muted);font-size:14px}
 /* ---------- layout ---------- */
 #app{display:flex;min-height:100vh}
@@ -125,8 +130,11 @@ label.chk input{width:18px;height:18px;accent-color:var(--green)}
 <!-- 登入畫面 -->
 <section id="login" class="hidden">
   <form class="login-box" id="loginForm">
-    <h1>生活管理</h1>
-    <p>請用你在 Supabase 建立的帳號登入</p>
+    <div class="login-head">
+      <div class="duo">Emi &amp; Kiwi</div>
+      <h1>日日 Hibi</h1>
+      <p>今天也好好過日子</p>
+    </div>
     <label class="f"><span>Email</span><input type="email" id="lEmail" required autocomplete="email"></label>
     <label class="f"><span>密碼</span><input type="password" id="lPass" required autocomplete="current-password"></label>
     <div class="err" id="lErr"></div>
@@ -145,11 +153,11 @@ label.chk input{width:18px;height:18px;accent-color:var(--green)}
 
 <script>
 /* =========================================================
-   生活管理網站 v0.1
+   Emi & Kiwi 日日 Hibi
    ========================================================= */
-const SUPABASE_URL = 'https://onpcgddaloizjyooxcy.supabase.co';
+const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v0.2';
+const VERSION = 'v0.5';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -426,7 +434,7 @@ async function fetchAll(table){
 /* ---------- 路由 ---------- */
 let current = 'home', currentTab = {};
 function renderNav(){
-  $('#nav').innerHTML = `<div class="brand">生活管理</div>` + SECTIONS.map(s =>
+  $('#nav').innerHTML = `<div class="brand"><div class="duo">Emi &amp; Kiwi</div>日日 Hibi</div>` + SECTIONS.map(s =>
     `<a data-go="${s.id}" class="${s.id===current?'on':''}"><span class="ic">${ic(s.ic, 22)}</span><span>${s.name}</span></a>`).join('');
   $('#nav').querySelectorAll('a').forEach(a => a.onclick = () => go(a.dataset.go));
 }
@@ -759,7 +767,7 @@ async function exportAllXlsx(){
     const ws = XLSX.utils.aoa_to_sheet([c, ...rows.map(r => c.map(k => Array.isArray(r[k]) ? r[k].join(', ') : r[k]))]);
     XLSX.utils.book_append_sheet(wb, ws, T[tb].label.slice(0, 30));
   }
-  XLSX.writeFile(wb, `生活管理_全部備份_${todayStr()}.xlsx`); toast('已匯出全部資料 ✓');
+  XLSX.writeFile(wb, `日日Hibi_全部備份_${todayStr()}.xlsx`); toast('已匯出全部資料 ✓');
 }
 
 /* ---------- 設定頁 ---------- */
