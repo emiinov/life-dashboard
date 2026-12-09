@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="生活管理">
+<meta name="theme-color" content="#F4F1EA">
+<title>生活管理</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%237C9A86'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white'>生</text></svg>">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#F4F1EA; --card:#FFFDF8; --line:#E6E0D4; --text:#3B3A36; --muted:#8C887E;
+  --green:#7C9A86; --green-d:#56705F; --green-l:#E7EEE8; --clay:#C9A27E; --clay-l:#F5ECE2;
+  --red:#C2726B; --red-l:#F6E5E2; --blue:#7E93A8;
+  --r:16px; --shadow:0 1px 2px rgba(60,55,45,.06),0 4px 14px rgba(60,55,45,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+/* ---------- login ---------- */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.login-box{width:100%;max-width:360px;background:var(--card);border-radius:22px;padding:32px 26px;box-shadow:var(--shadow)}
+.login-box h1{margin:0 0 4px;font-size:22px;font-weight:600}
+.login-box p{margin:0 0 22px;color:var(--muted);font-size:14px}
+/* ---------- layout ---------- */
+#app{display:flex;min-height:100vh}
+nav#nav{position:fixed;left:0;top:0;bottom:0;width:200px;background:var(--card);border-right:1px solid var(--line);padding:22px 12px;display:flex;flex-direction:column;gap:4px;z-index:20}
+nav#nav .brand{font-weight:600;font-size:17px;padding:0 12px 16px;color:var(--green-d)}
+nav#nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;text-decoration:none;color:#7F7B72;cursor:pointer;white-space:nowrap}
+nav#nav a .ic{width:22px;height:22px;display:flex;align-items:center;justify-content:center;color:#A29E93}
+nav#nav a.on .ic{color:var(--green-d)}
+.svg{display:inline-block;vertical-align:-0.2em;flex:none}
+.card h3 .hl{display:flex;align-items:center;gap:7px}.card h3 .hl .svg{color:var(--green)}
+nav#nav a.on{background:var(--green-l);color:var(--green-d);font-weight:600}
+main{flex:1;margin-left:200px;padding:26px 28px 60px;max-width:1180px}
+header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+header.top h2{margin:0;font-size:24px;font-weight:600}
+header.top .sub{color:var(--muted);font-size:14px}
+@media (max-width:860px){
+  nav#nav{top:auto;right:0;width:auto;height:auto;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);overflow-x:auto;gap:0}
+  nav#nav .brand{display:none}
+  nav#nav a{flex:1 0 46px;flex-direction:column;gap:0;font-size:10.5px;padding:6px 2px;min-width:46px;justify-content:center;align-items:center}
+  nav#nav a .ic{width:auto;height:24px}
+  nav#nav a.on{background:transparent}
+  main{margin-left:0;padding:18px 14px calc(90px + env(safe-area-inset-bottom))}
+  header.top h2{font-size:21px}
+}
+/* ---------- cards ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{background:var(--card);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow);min-width:0}
+.card h3{margin:0 0 10px;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card h3 .more{font-size:13px;font-weight:400;color:var(--green-d);cursor:pointer}
+.empty{color:var(--muted);font-size:14px;padding:4px 0}
+.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.row:last-child{border-bottom:0}
+.row .l{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.row .r{color:var(--muted);white-space:nowrap}
+.big{font-size:26px;font-weight:600;line-height:1.2}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.kpi{background:var(--bg);border-radius:12px;padding:10px 12px}
+.kpi .k{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:18px;font-weight:600}
+.pos{color:#B4574F}.neg{color:#4C7A5E} /* 台股慣例：紅漲綠跌 */
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:20px;background:var(--green-l);color:var(--green-d);margin-right:4px;white-space:nowrap}
+.tag.clay{background:var(--clay-l);color:#8E6845}.tag.red{background:var(--red-l);color:#9B4F48}.tag.gray{background:#EEEBE4;color:var(--muted)}
+.bar{height:8px;background:var(--bg);border-radius:8px;overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;background:var(--green);border-radius:8px}
+.bar.over>i{background:var(--red)}
+.hello{background:linear-gradient(135deg,#7C9A86,#9BB3A1);color:#fff}
+.hello .big{font-size:22px}
+.quick{display:flex;flex-wrap:wrap;gap:8px}
+/* ---------- buttons & forms ---------- */
+.btn{border:0;background:var(--green);color:#fff;border-radius:12px;padding:9px 16px;cursor:pointer;font-weight:500}
+.btn:hover{background:var(--green-d)}
+.btn.ghost{background:var(--card);color:var(--green-d);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--green-l)}
+.btn.red{background:var(--red)}
+.btn.sm{padding:6px 12px;font-size:13px;border-radius:10px}
+.btn.full{width:100%;padding:12px}
+label.f{display:block;font-size:13px;color:var(--muted);margin:0 0 12px}
+label.f>span{display:block;margin-bottom:4px}
+label.f input,label.f select,label.f textarea,.inp{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;outline:none;font-size:15px}
+label.f input:focus,label.f select:focus,label.f textarea:focus,.inp:focus{border-color:var(--green)}
+label.f textarea{min-height:70px;resize:vertical}
+label.chk{display:flex;align-items:center;gap:8px;font-size:14px;margin:0 0 12px;color:var(--text)}
+label.chk input{width:18px;height:18px;accent-color:var(--green)}
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.fgrid .wide{grid-column:1/-1}
+.err{color:var(--red);font-size:13px;min-height:18px}
+/* ---------- section page ---------- */
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.tabs button{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;cursor:pointer;white-space:nowrap;font-size:14px}
+.tabs button.on{background:var(--green);border-color:var(--green);color:#fff}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar .inp{flex:1;min-width:150px;max-width:320px;padding:8px 12px}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{background:var(--card);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.item:hover{outline:1px solid var(--green-l)}
+.item .t{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.item .s{font-size:13px;color:var(--muted);margin-top:2px}
+.item .x{text-align:right;white-space:nowrap;font-size:14px}
+.item.done .t{color:var(--muted);text-decoration:line-through}
+.count{font-size:13px;color:var(--muted);margin:2px 0 8px}
+/* ---------- modal & toast ---------- */
+#modal{position:fixed;inset:0;background:rgba(40,38,32,.35);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+#modal .box{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
+@media (min-width:861px){#modal{align-items:center}#modal .box{border-radius:22px}}
+#modal h3{margin:0 0 14px;font-size:18px}
+.mbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
+.mbtns .sp{flex:1}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#3B3A36;color:#fff;padding:10px 18px;border-radius:24px;font-size:14px;z-index:60;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+.note{font-size:13px;color:var(--muted);background:var(--clay-l);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.loading{color:var(--muted);padding:30px 0;text-align:center}
+</style>
+</head>
+<body>
+
+<!-- 登入畫面 -->
+<section id="login" class="hidden">
+  <form class="login-box" id="loginForm">
+    <h1>生活管理</h1>
+    <p>請用你在 Supabase 建立的帳號登入</p>
+    <label class="f"><span>Email</span><input type="email" id="lEmail" required autocomplete="email"></label>
+    <label class="f"><span>密碼</span><input type="password" id="lPass" required autocomplete="current-password"></label>
+    <div class="err" id="lErr"></div>
+    <button class="btn full" type="submit">登入</button>
+  </form>
+</section>
+
+<!-- 主程式 -->
+<div id="app" class="hidden">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+
+<div id="modal" class="hidden"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   生活管理網站 v0.1
+   ========================================================= */
+const SUPABASE_URL = 'https://onpcgddaloizjyooxcy.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
+const VERSION = 'v0.2';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+/* ---------- 小工具 ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseYmd = s => { const [y,m,d] = String(s).slice(0,10).split('-').map(Number); return new Date(y, m-1, d); };
+const todayStr = () => ymd(new Date());
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const dayDiff = (a, b) => Math.round((parseYmd(b) - parseYmd(a)) / 86400000); // b - a
+const num = v => (v === null || v === undefined || v === '') ? 0 : Number(v);
+const money = v => (Math.round(num(v))).toLocaleString('zh-TW');
+const signMoney = v => (num(v) > 0 ? '+' : '') + money(v);
+const pnlClass = v => num(v) > 0 ? 'pos' : (num(v) < 0 ? 'neg' : '');
+const WEEK = ['日','一','二','三','四','五','六'];
+const md = s => { const d = parseYmd(s); return `${d.getMonth()+1}/${d.getDate()}（${WEEK[d.getDay()]}）`; };
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 2400); }
+function monthRange(d = new Date()){
+  const s = new Date(d.getFullYear(), d.getMonth(), 1), e = new Date(d.getFullYear(), d.getMonth()+1, 1);
+  return { s, e, sStr: ymd(s), eStr: ymd(e) };
+}
+
+/* ---------- 線條圖示 ---------- */
+const ICON = {
+  home:'<path d="M3.5 10.5 12 3.8l8.5 6.7"/><path d="M5.5 9.2V20h13V9.2"/><path d="M10 20v-5.5h4V20"/>',
+  calendar:'<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  check:'<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="m8.5 12.2 2.4 2.4 4.6-4.8"/>',
+  heart:'<path d="M12 19.5s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 7.6a3.9 3.9 0 0 1 7 2.3c0 5.3-7 9.6-7 9.6z"/>',
+  sprout:'<path d="M12 20.5v-8"/><path d="M12 12.5c0-3.8-2.8-6-7-6 0 3.8 2.8 6 7 6z"/><path d="M12 10.5c0-3.4 2.4-5.8 6.5-5.8 0 3.4-2.4 5.8-6.5 5.8z"/>',
+  wallet:'<rect x="3.5" y="6.5" width="17" height="13.5" rx="3.5"/><path d="M3.5 10.5h17"/><path d="M15.5 15h2"/><path d="M6.5 6.5 15 3.8a1.5 1.5 0 0 1 1.9 1.1l.4 1.6"/>',
+  box:'<path d="M3.8 7.8 12 4l8.2 3.8v8.6L12 20.5l-8.2-4.1z"/><path d="M3.8 7.8 12 11.8l8.2-4M12 11.8v8.7"/>',
+  sliders:'<path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"/><circle cx="15" cy="7.5" r="2"/><circle cx="9" cy="16.5" r="2"/>',
+  gift:'<rect x="4" y="9.5" width="16" height="10.5" rx="2.5"/><path d="M3.5 9.5h17M12 9.5V20"/><path d="M12 9.5C10 9.5 7.8 8.6 7.8 6.9c0-2.2 3.2-1.9 4.2 2.6 1-4.5 4.2-4.8 4.2-2.6 0 1.7-2.2 2.6-4.2 2.6z"/>',
+};
+const ic = (n, sz = 20) => `<svg class="svg" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
+const hl = (n, t) => `<span class="hl">${ic(n, 18)}${t}</span>`;
+
+/* ---------- 選項 ---------- */
+const WHO = ['我','Kiwi'];
+const EXP_CATS = ['餐飲','交通','衣物鞋包','日用品','育兒用品','保養美妝','醫療','保險','玩具','書籍學習','課程教育','娛樂休閒','通訊訂閱','信仰','美容美髮','其他','歷史彙總'];
+const INC_CATS = ['薪資','其他收入'];
+const PAY = ['信用卡','現金','轉帳','行動支付','其他'];
+const REPEAT = [['none','不重複'],['weekly','每週'],['monthly','每月'],['every_n_months','每 N 個月'],['yearly','每年']];
+
+/* ---------- 每張資料表的欄位設定 ---------- */
+const T = {
+  events: { label:'行程', icon:'📅', order:['event_date',true],
+    fields:[
+      {k:'event_date',l:'日期',t:'date',req:1},{k:'title',l:'標題',t:'text',req:1},
+      {k:'start_time',l:'開始時間',t:'time'},{k:'end_time',l:'結束時間',t:'time'},
+      {k:'who',l:'對象',t:'select',o:WHO,def:'我'},{k:'category',l:'分類',t:'select',o:['醫療','表演','課程','出遊','個人','工作','其他']},
+      {k:'location',l:'地點',t:'text',wide:1},
+      {k:'repeat_rule',l:'重複',t:'select',o:REPEAT,def:'none'},{k:'repeat_months',l:'每幾個月（選「每 N 個月」時填）',t:'number'},
+      {k:'is_done',l:'已完成',t:'check'},{k:'note',l:'備註',t:'area'},{k:'reflection',l:'心得（完成後補記）',t:'area'}],
+    sort:(a,b)=>{ const t=todayStr(), fa=a.event_date>=t, fb=b.event_date>=t;
+      if(fa!==fb) return fa?-1:1; return fa ? a.event_date.localeCompare(b.event_date) : b.event_date.localeCompare(a.event_date); },
+    card:r=>({t:r.title, s:[md(r.event_date), r.start_time?.slice(0,5), r.location].filter(Boolean).join(' · '),
+      x:`<span class="tag ${r.who==='Kiwi'?'clay':''}">${esc(r.who)}</span>${r.category?`<span class="tag gray">${esc(r.category)}</span>`:''}`, done:r.is_done}) },
+  anniversaries: { label:'生日紀念日', icon:'🎂', order:['the_date',true],
+    fields:[{k:'title',l:'名稱',t:'text',req:1},{k:'the_date',l:'日期（含年份）',t:'date',req:1},
+      {k:'kind',l:'類型',t:'select',o:['生日','紀念日'],def:'生日'},{k:'remind_days',l:'提前幾天提醒',t:'number',def:7},{k:'note',l:'備註',t:'area'}],
+    card:r=>({t:r.title, s:`${r.the_date} · 每年 ${parseYmd(r.the_date).getMonth()+1}/${parseYmd(r.the_date).getDate()}`, x:`<span class="tag clay">${esc(r.kind)}</span>`}) },
+  todos: { label:'待辦清單', icon:'✅', order:['created_at',false],
+    fields:[{k:'title',l:'標題',t:'text',req:1,wide:1},{k:'todo_type',l:'類型',t:'select',o:['待辦','待規劃','待買'],def:'待辦'},
+      {k:'status',l:'狀態',t:'select',o:['未開始','進行中','完成'],def:'未開始'},{k:'who',l:'對象',t:'select',o:WHO,def:'我'},
+      {k:'priority',l:'優先順序',t:'select',o:['高','中','低'],def:'中'},{k:'due_date',l:'期限',t:'date'},
+      {k:'quantity',l:'數量（待買）',t:'number'},{k:'budget',l:'預算（待買）',t:'number'},{k:'brand',l:'想買的品牌（待買）',t:'text'},
+      {k:'url',l:'網址（待買）',t:'text'},{k:'note',l:'備註',t:'area'}],
+    sort:(a,b)=>{ const da=a.status==='完成', db=b.status==='完成'; if(da!==db) return da?1:-1;
+      return (a.due_date||'9999').localeCompare(b.due_date||'9999'); },
+    card:r=>{ const od = r.due_date && r.status!=='完成' && r.due_date<todayStr();
+      return {t:r.title, s:[r.todo_type, r.due_date?`期限 ${md(r.due_date)}`:'', r.brand].filter(Boolean).join(' · '),
+      x:`${od?'<span class="tag red">逾期</span>':''}<span class="tag ${r.status==='進行中'?'clay':'gray'}">${esc(r.status)}</span>`, done:r.status==='完成'}; } },
+  health_daily: { label:'每日紀錄', icon:'💚', order:['log_date',false],
+    fields:[{k:'log_date',l:'日期',t:'date',req:1,def:()=>todayStr()},{k:'weight',l:'體重 kg（每週填一次）',t:'number'},
+      {k:'steps',l:'步數',t:'number'},{k:'water_ml',l:'喝水 ml',t:'number'},
+      {k:'breakfast_kcal',l:'早餐熱量',t:'number'},{k:'breakfast_protein',l:'早餐蛋白質 g',t:'number'},
+      {k:'lunch_kcal',l:'午餐熱量',t:'number'},{k:'lunch_protein',l:'午餐蛋白質 g',t:'number'},
+      {k:'dinner_kcal',l:'晚餐熱量',t:'number'},{k:'dinner_protein',l:'晚餐蛋白質 g',t:'number'},
+      {k:'snack_kcal',l:'點心熱量',t:'number'},{k:'snack_protein',l:'點心蛋白質 g',t:'number'},
+      {k:'tags',l:'標籤（用逗號分隔）',t:'tags',wide:1},{k:'note',l:'備註',t:'area'}],
+    card:r=>{ const h=healthTotals(r); return {t:md(r.log_date), s:`${h.kcal} kcal · 蛋白質 ${h.protein} g · 喝水 ${num(r.water_ml)} ml${r.steps?` · ${num(r.steps).toLocaleString()} 步`:''}`,
+      x: (r.weight?`<b>${r.weight} kg</b> `:'') + (r.tags||[]).map(t=>`<span class="tag clay">${esc(t)}</span>`).join('')}; } },
+  exercises: { label:'運動', icon:'🏃', order:['log_date',false],
+    fields:[{k:'log_date',l:'日期',t:'date',req:1,def:()=>todayStr()},{k:'activity',l:'運動項目',t:'text',req:1,list:['走路','快走','跑步','游泳','瑜伽','皮拉提斯','重訓','騎腳踏車','跳舞']},
+      {k:'minutes',l:'時間（分鐘）',t:'number'},{k:'kcal',l:'消耗熱量 kcal',t:'number'}],
+    card:r=>({t:r.activity, s:`${md(r.log_date)}${r.minutes?` · ${r.minutes} 分鐘`:''}`, x:`${num(r.kcal)} kcal`}) },
+  health_goals: { label:'階段目標', icon:'🎯', order:['target_date',true],
+    fields:[{k:'goal_type',l:'類型',t:'select',o:['短程','中程','小獎勵','最終'],def:'小獎勵'},{k:'target_date',l:'目標日期',t:'date',req:1},
+      {k:'target_weight',l:'目標體重 kg',t:'number',req:1},{k:'reward',l:'獎勵',t:'text'},{k:'is_achieved',l:'已達成',t:'check'}],
+    card:r=>({t:`${r.target_weight} kg`, s:`${md(r.target_date)}${r.reward?` · 獎勵：${r.reward}`:''}`, x:`<span class="tag ${r.is_achieved?'':'clay'}">${esc(r.goal_type)}${r.is_achieved?' ✓':''}</span>`}) },
+  kiwi_measurements: { label:'身高體重', icon:'📏', order:['measure_date',false],
+    fields:[{k:'measure_date',l:'測量日期',t:'date',req:1,def:()=>todayStr()},{k:'height',l:'身高 cm',t:'number'},
+      {k:'weight',l:'體重 kg',t:'number'},{k:'head',l:'頭圍 cm',t:'number'},{k:'foot',l:'腳長 cm（實測）',t:'number'},{k:'note',l:'備註',t:'area'}],
+    card:r=>({t:`${r.height??'—'} cm · ${r.weight??'—'} kg`, s:`${r.measure_date} · ${kiwiAgeAt(r.measure_date)}${r.head?` · 頭圍 ${r.head}`:''}${r.foot?` · 腳長 ${r.foot}`:''}`, x:''}) },
+  kiwi_milestones: { label:'每月里程碑', icon:'⭐', order:['month',false],
+    fields:[{k:'month',l:'月份',t:'month',req:1},{k:'learned',l:'學會的事',t:'area'},{k:'firsts',l:'第一次',t:'area'},
+      {k:'places',l:'去過的地方',t:'area'},{k:'note',l:'備註',t:'area'}],
+    card:r=>({t:`${r.month.slice(0,7)} · ${kiwiAgeAt(r.month)}`, s:[r.learned,r.firsts,r.places].filter(Boolean).join(' ／ ').slice(0,80), x:''}) },
+  kiwi_language: { label:'語言發展', icon:'💬', order:['log_date',false],
+    fields:[{k:'log_date',l:'日期',t:'date',req:1,def:()=>todayStr()},{k:'words',l:'說了什麼',t:'area',req:1},{k:'context',l:'情境',t:'area'}],
+    card:r=>({t:`「${r.words}」`, s:`${r.log_date} · ${kiwiAgeAt(r.log_date)}${r.context?` · ${r.context}`:''}`, x:''}) },
+  kiwi_size_changes: { label:'尺寸紀錄', icon:'👕', order:['change_date',false],
+    fields:[{k:'change_date',l:'日期',t:'date',req:1,def:()=>todayStr()},{k:'kind',l:'種類',t:'select',o:['衣服','鞋子','尿布'],def:'衣服'},
+      {k:'size',l:'尺寸',t:'text',req:1},{k:'note',l:'備註',t:'area'}],
+    card:r=>({t:`${r.kind}：${r.size}`, s:r.change_date+(r.note?` · ${r.note}`:''), x:''}) },
+  transactions: { label:'記帳', icon:'🧾', order:['tx_time',false], extra:['raw_message','source'],
+    fields:[{k:'tx_type',l:'收支',t:'select',o:['支出','收入'],def:'支出'},{k:'tx_time',l:'時間',t:'datetime',req:1,def:()=>nowLocal()},
+      {k:'item',l:'項目',t:'text',req:1},{k:'amount',l:'金額',t:'number',req:1},
+      {k:'who',l:'對象',t:'select',o:WHO,def:'我'},{k:'category',l:'分類',t:'select',o:[...EXP_CATS,...INC_CATS]},
+      {k:'payment',l:'付款方式',t:'select',o:PAY},{k:'note',l:'備註',t:'area'}],
+    card:r=>({t:r.item||r.category, s:`${fmtTime(r.tx_time)} · ${r.category||'未分類'}${r.who==='Kiwi'?' · Kiwi':''}${r.payment?` · ${r.payment}`:''}`,
+      x:`<b class="${r.tx_type==='收入'?'neg':''}">${r.tx_type==='收入'?'+':'-'}${money(r.amount)}</b>`}) },
+  recurring_expenses: { label:'固定支出', icon:'🔁', order:['day_of_month',true], extra:['last_posted_month'],
+    fields:[{k:'item',l:'項目',t:'text',req:1},{k:'amount',l:'金額',t:'number',req:1},{k:'day_of_month',l:'每月幾號',t:'number',def:1},
+      {k:'who',l:'對象',t:'select',o:WHO,def:'我'},{k:'category',l:'分類',t:'select',o:EXP_CATS},{k:'payment',l:'付款方式',t:'select',o:PAY},
+      {k:'is_active',l:'啟用',t:'check',def:true}],
+    card:r=>({t:r.item, s:`每月 ${r.day_of_month} 號 · ${r.category||''}`, x:`${money(r.amount)}${r.is_active?'':' <span class="tag gray">停用</span>'}`}) },
+  budgets: { label:'預算', icon:'📊', order:['category',true],
+    fields:[{k:'category',l:'分類',t:'select',o:['總預算',...EXP_CATS],req:1},{k:'monthly_amount',l:'每月預算',t:'number',req:1}],
+    card:r=>({t:r.category, s:'每月預算', x:money(r.monthly_amount)}) },
+  category_keywords: { label:'自動分類', icon:'🏷️', order:['category',true],
+    fields:[{k:'keyword',l:'關鍵字',t:'text',req:1},{k:'category',l:'分類',t:'select',o:[...EXP_CATS,...INC_CATS],req:1},{k:'who',l:'對象（選填）',t:'select',o:WHO}],
+    card:r=>({t:r.keyword, s:`→ ${r.category}${r.who?` · ${r.who}`:''}`, x:''}) },
+  trades: { label:'交易紀錄', icon:'💹', order:['trade_date',false],
+    fields:[{k:'trade_date',l:'日期',t:'date',req:1,def:()=>todayStr()},{k:'code',l:'代號',t:'text',req:1},
+      {k:'side',l:'買/賣',t:'select',o:['買','賣'],def:'買'},{k:'shares',l:'股數',t:'number',req:1},{k:'price',l:'成交價',t:'number',req:1},
+      {k:'fee',l:'手續費',t:'number',def:0},{k:'tax',l:'交易稅（賣出）',t:'number',def:0},{k:'is_reinvest',l:'配息再投入',t:'check'},{k:'note',l:'備註',t:'area'}],
+    card:r=>({t:`${r.code}　${r.side} ${num(r.shares).toLocaleString()} 股`, s:`${r.trade_date} · @${r.price}${r.is_reinvest?' · 再投入':''}`, x:money(num(r.shares)*num(r.price))}) },
+  dividends: { label:'配息', icon:'🪙', order:['pay_date',false],
+    fields:[{k:'pay_date',l:'入帳日',t:'date',req:1,def:()=>todayStr()},{k:'code',l:'代號',t:'text',req:1},
+      {k:'per_share',l:'每股配息',t:'number'},{k:'shares',l:'配息股數',t:'number'},{k:'amount',l:'配息金額',t:'number',req:1},
+      {k:'fee',l:'匯費',t:'number',def:0},{k:'reinvest_status',l:'再投入狀態',t:'select',o:['未再投入','部分再投入','全部再投入'],def:'未再投入'},
+      {k:'reinvest_amount',l:'再投入金額',t:'number',def:0},{k:'note',l:'備註',t:'area'}],
+    card:r=>({t:r.code, s:`${r.pay_date} · ${r.reinvest_status}`, x:money(num(r.amount)-num(r.fee))}) },
+  stocks: { label:'持股現價', icon:'🏦', order:['code',true],
+    fields:[{k:'code',l:'代號',t:'text',req:1},{k:'name',l:'名稱',t:'text'},{k:'current_price',l:'最新市價',t:'number'},{k:'high_52w',l:'52 週最高收盤價',t:'number'}],
+    card:r=>({t:`${r.code} ${r.name||''}`, s:r.price_updated_at?`更新：${fmtTime(r.price_updated_at)}`:'尚未更新', x:r.current_price??'—'}) },
+  asset_snapshots: { label:'資產快照', icon:'📸', order:['snapshot_date',false],
+    fields:[{k:'snapshot_date',l:'日期（通常是月底）',t:'date',req:1},{k:'invested',l:'累積投入',t:'number'},{k:'market_value',l:'投資市值',t:'number'},
+      {k:'unrealized',l:'未實現損益',t:'number'},{k:'cash',l:'現金存款',t:'number'},{k:'total_assets',l:'總資產',t:'number'},{k:'note',l:'備註',t:'area'}],
+    card:r=>({t:r.snapshot_date, s:`市值 ${money(r.market_value)} · 現金 ${money(r.cash)}`, x:money(r.total_assets)}) },
+  items: { label:'物品', icon:'📦', order:['created_at',false],
+    fields:[{k:'name',l:'名稱',t:'text',req:1,wide:1},{k:'owner',l:'使用者',t:'select',o:WHO,def:'我'},
+      {k:'category',l:'分類',t:'select',o:['生活用品','衣物','玩具','書籍','教具','保養品','其他']},
+      {k:'quantity',l:'數量',t:'number',def:1},{k:'status',l:'狀態',t:'select',o:['使用中','收納中','待送出','已送出','已二手賣出'],def:'使用中'},
+      {k:'purchase_date',l:'購買日',t:'date'},{k:'price',l:'價格',t:'number'},
+      {k:'expiry_date',l:'保存期限',t:'date'},{k:'expiry_remind_days',l:'到期前幾天提醒',t:'number',def:30},
+      {k:'age_range',l:'適用年齡（Kiwi）',t:'text'},{k:'size',l:'尺寸（Kiwi）',t:'text'},
+      {k:'is_consumable',l:'消耗品（要追蹤庫存）',t:'check'},{k:'safety_stock',l:'安全庫存量',t:'number'},{k:'note',l:'備註',t:'area'}],
+    card:r=>({t:r.name, s:[r.category, `數量 ${num(r.quantity)}`, r.size, r.expiry_date?`期限 ${r.expiry_date}`:''].filter(Boolean).join(' · '),
+      x:`<span class="tag ${r.owner==='Kiwi'?'clay':''}">${esc(r.owner)}</span>${lowStock(r)?'<span class="tag red">補貨</span>':''}`}) },
+};
+
+/* ---------- 區塊（左側／底部選單） ---------- */
+const SECTIONS = [
+  {id:'home', name:'總覽', ic:'home'},
+  {id:'events', name:'行程', ic:'calendar', tabs:['events','anniversaries']},
+  {id:'todos', name:'待辦', ic:'check', tabs:['todos']},
+  {id:'health', name:'健康', ic:'heart', tabs:['health_daily','exercises','health_goals']},
+  {id:'kiwi', name:'Kiwi', ic:'sprout', tabs:['kiwi_measurements','kiwi_milestones','kiwi_language','kiwi_size_changes']},
+  {id:'money', name:'資產', ic:'wallet', tabs:['transactions','trades','dividends','stocks','recurring_expenses','budgets','category_keywords','asset_snapshots']},
+  {id:'items', name:'物品', ic:'box', tabs:['items']},
+  {id:'settings', name:'設定', ic:'sliders'},
+];
+
+/* ---------- 設定（存在 app_settings） ---------- */
+const DEFAULT_SETTINGS = {
+  kiwi_birthday:'2024-07-03', shoe_margin:1, growth_rate_default:7, growth_rate_override:'',
+  kcal_target:1500, protein_target:100, water_target:2330,
+};
+let S = {...DEFAULT_SETTINGS};
+let USER = null;
+async function loadSettings(){
+  const { data } = await sb.from('app_settings').select('data').maybeSingle();
+  S = {...DEFAULT_SETTINGS, ...(data?.data || {})};
+}
+async function saveSettings(next){
+  const { error } = await sb.from('app_settings').upsert({ user_id: USER.id, data: next, updated_at: new Date().toISOString() });
+  if (error) throw error;
+  S = {...DEFAULT_SETTINGS, ...next};
+}
+
+/* ---------- 計算 ---------- */
+function nowLocal(){ const d = new Date(); return `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function fmtTime(iso){ if(!iso) return ''; const d = new Date(iso); return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function healthTotals(r){
+  if(!r) return {kcal:0, protein:0};
+  return { kcal: ['breakfast','lunch','dinner','snack'].reduce((a,m)=>a+num(r[m+'_kcal']),0),
+           protein: Math.round(['breakfast','lunch','dinner','snack'].reduce((a,m)=>a+num(r[m+'_protein']),0)*10)/10 };
+}
+function lowStock(r){ return r.is_consumable && r.safety_stock !== null && r.safety_stock !== undefined && num(r.quantity) <= num(r.safety_stock) && ['使用中','收納中'].includes(r.status); }
+function kiwiAgeAt(dateStr){
+  if(!S.kiwi_birthday || !dateStr) return '';
+  const b = parseYmd(S.kiwi_birthday), d = parseYmd(dateStr);
+  let m = (d.getFullYear()-b.getFullYear())*12 + (d.getMonth()-b.getMonth());
+  if (d.getDate() < b.getDate()) m--;
+  if (m < 0) return '';
+  const y = Math.floor(m/12), r = m%12;
+  return y ? `${y}歲${r?r+'個月':''}` : `${r}個月`;
+}
+// 行程是否在某天發生（含重複規則）
+function occursOn(e, day){
+  if (day < e.event_date) return false;
+  const a = parseYmd(e.event_date), d = parseYmd(day);
+  switch(e.repeat_rule){
+    case 'weekly': return dayDiff(e.event_date, day) % 7 === 0;
+    case 'monthly': return a.getDate() === d.getDate();
+    case 'every_n_months': { const n = num(e.repeat_months) || 1; const mm = (d.getFullYear()-a.getFullYear())*12 + d.getMonth()-a.getMonth();
+      return a.getDate() === d.getDate() && mm % n === 0; }
+    case 'yearly': return a.getMonth() === d.getMonth() && a.getDate() === d.getDate();
+    default: return e.event_date === day;
+  }
+}
+function upcoming(events, days){
+  const out = []; const t = new Date();
+  for (let i = 0; i < days; i++){ const day = ymd(addDays(t, i));
+    events.forEach(e => { if (occursOn(e, day) && !(e.repeat_rule==='none' && e.is_done)) out.push({...e, _day: day}); }); }
+  return out.sort((a,b)=> a._day.localeCompare(b._day) || (a.start_time||'99').localeCompare(b.start_time||'99'));
+}
+function nextAnniv(a){
+  const t = parseYmd(todayStr()), d = parseYmd(a.the_date);
+  let n = new Date(t.getFullYear(), d.getMonth(), d.getDate());
+  if (n < t) n = new Date(t.getFullYear()+1, d.getMonth(), d.getDate());
+  return { date: ymd(n), days: dayDiff(todayStr(), ymd(n)), years: n.getFullYear() - d.getFullYear() };
+}
+// 投資：平均成本法
+function portfolio(trades, stocks, range){
+  const pos = {}; let realizedMonth = 0, realizedAll = 0, investedMonth = 0;
+  [...trades].sort((a,b)=> a.trade_date.localeCompare(b.trade_date) || a.id-b.id).forEach(t => {
+    const p = pos[t.code] ||= {shares:0, cost:0};
+    const sh = num(t.shares), amt = sh*num(t.price);
+    const inMonth = range && t.trade_date >= range.sStr && t.trade_date < range.eStr;
+    if (t.side === '買'){ p.shares += sh; p.cost += amt + num(t.fee); if (inMonth) investedMonth += amt + num(t.fee); }
+    else { const avg = p.shares ? p.cost/p.shares : 0; const r = amt - num(t.fee) - num(t.tax) - avg*sh;
+      p.shares -= sh; p.cost -= avg*sh; realizedAll += r; if (inMonth) realizedMonth += r; }
+  });
+  const price = Object.fromEntries(stocks.map(s=>[s.code, s.current_price]));
+  let mv = 0, cost = 0, missing = [];
+  Object.entries(pos).forEach(([c,p]) => { if (p.shares <= 0.0001) return;
+    if (price[c] == null) { missing.push(c); return; }
+    mv += p.shares*num(price[c]); cost += p.cost; });
+  return { pos, mv, cost, unrealized: mv - cost, realizedMonth, realizedAll, investedMonth, missing };
+}
+// 衣服尺碼推估
+function sizeEstimate(meas){
+  const m = meas.filter(x => x.height).sort((a,b)=> a.measure_date.localeCompare(b.measure_date));
+  if (!m.length) return null;
+  const last = m[m.length-1];
+  let rate = Number(S.growth_rate_override) || 0, basis = '手動設定';
+  if (!rate){
+    const ref = [...m].reverse().find(x => dayDiff(x.measure_date, last.measure_date) >= 300);
+    if (ref){ rate = (last.height - ref.height) / dayDiff(ref.measure_date, last.measure_date) * 365; basis = '最近一年實際成長'; }
+    else { rate = num(S.growth_rate_default) || 7; basis = '預設值'; }
+  }
+  const ld = parseYmd(last.measure_date);
+  let july = new Date(ld.getFullYear(), 6, Math.min(ld.getDate(), 28));
+  if (july <= ld) july = new Date(ld.getFullYear()+1, 6, Math.min(ld.getDate(), 28));
+  const months = (july - ld) / (365.25/12*86400000);
+  const pred1 = last.height + rate/12*months, pred2 = pred1 + rate;
+  const r10 = v => Math.round(v/10)*10;
+  return { last, rate, basis, y1: july.getFullYear(), pred1, s1: r10(pred1), w1: r10(pred1)+10, pred2, s2: r10(pred2), w2: r10(pred2)+10 };
+}
+
+/* ---------- 資料存取 ---------- */
+async function fetchAll(table){
+  const cfg = T[table]; const [col, asc] = cfg.order;
+  const { data, error } = await sb.from(table).select('*').order(col, {ascending: asc}).limit(5000);
+  if (error) throw error;
+  return cfg.sort ? data.sort(cfg.sort) : data;
+}
+
+/* ---------- 路由 ---------- */
+let current = 'home', currentTab = {};
+function renderNav(){
+  $('#nav').innerHTML = `<div class="brand">生活管理</div>` + SECTIONS.map(s =>
+    `<a data-go="${s.id}" class="${s.id===current?'on':''}"><span class="ic">${ic(s.ic, 22)}</span><span>${s.name}</span></a>`).join('');
+  $('#nav').querySelectorAll('a').forEach(a => a.onclick = () => go(a.dataset.go));
+}
+function go(id, tab){
+  current = id; if (tab) currentTab[id] = tab;
+  location.hash = id; renderNav(); window.scrollTo(0,0);
+  if (id === 'home') return renderHome();
+  if (id === 'settings') return renderSettings();
+  renderSection(SECTIONS.find(s => s.id === id));
+}
+
+/* ---------- 總覽儀表板 ---------- */
+async function renderHome(){
+  const main = $('#main'); const t = todayStr(); const d = new Date();
+  main.innerHTML = `<header class="top"><div><h2>總覽</h2><div class="sub">${d.getFullYear()} 年 ${md(t)}</div></div></header><div class="loading">載入中…</div>`;
+  const range = monthRange();
+  const q = (tb, f) => f(sb.from(tb).select('*'));
+  const res = await Promise.all([
+    q('events', x=>x.or(`event_date.gte.${t},repeat_rule.neq.none`)),
+    q('todos', x=>x.neq('status','完成')),
+    q('anniversaries', x=>x),
+    q('health_daily', x=>x.order('log_date',{ascending:false}).limit(60)),
+    q('exercises', x=>x.eq('log_date', t)),
+    q('health_goals', x=>x.order('target_date')),
+    q('items', x=>x.in('status',['使用中','收納中'])),
+    q('transactions', x=>x.gte('tx_time', range.s.toISOString()).lt('tx_time', range.e.toISOString())),
+    q('trades', x=>x),
+    q('stocks', x=>x),
+    q('dividends', x=>x.gte('pay_date', range.sStr).lt('pay_date', range.eStr)),
+    q('kiwi_measurements', x=>x.order('measure_date')),
+    q('budgets', x=>x),
+  ]);
+  const err = res.find(r => r.error); if (err) { main.querySelector('.loading').textContent = '讀取失敗：' + err.error.message; return; }
+  const [ev, td, an, hd, ex, hg, it, tx, tr, st, dv, km, bg] = res.map(r => r.data);
+
+  // 1-1 問候
+  const age = kiwiAgeAt(t);
+  const hello = `<div class="card hello"><div style="opacity:.9;font-size:14px">今天</div><div class="big">${md(t)}</div>
+    <div style="margin-top:6px">Kiwi 今天 <b>${age || '—'}</b></div></div>`;
+
+  // 1-9 快速新增
+  const quick = `<div class="card"><h3>快速新增</h3><div class="quick">
+    <button class="btn sm" data-q="events">＋ 行程</button><button class="btn sm" data-q="todos">＋ 待辦</button>
+    <button class="btn sm" data-q="health">＋ 今日健康</button><button class="btn sm" data-q="transactions">＋ 記一筆</button>
+    <button class="btn sm ghost" data-q="exercises">＋ 運動</button><button class="btn sm ghost" data-q="kiwi_measurements">＋ Kiwi 測量</button></div></div>`;
+
+  // 1-2 行程
+  const up = upcoming(ev, 8);
+  const evCard = `<div class="card"><h3>${hl('calendar','接下來 7 天')} <span class="more" data-go="events">全部 ›</span></h3>${
+    up.length ? up.slice(0,8).map(e => `<div class="row"><div class="l">${e._day===t?'<span class="tag red">今天</span>':''}${esc(e.title)}${e.who==='Kiwi'?' <span class="tag clay">Kiwi</span>':''}</div>
+      <div class="r">${md(e._day)}${e.start_time?' '+e.start_time.slice(0,5):''}</div></div>`).join('') : '<div class="empty">這週沒有行程</div>'}</div>`;
+
+  // 1-3 待辦
+  const due = td.filter(x => x.due_date && x.due_date <= t).sort((a,b)=>a.due_date.localeCompare(b.due_date));
+  const doing = td.filter(x => x.status === '進行中' && !(x.due_date && x.due_date <= t));
+  const tdCard = `<div class="card"><h3>${hl('check','今日待辦')} <span class="more" data-go="todos">全部 ›</span></h3>${
+    (due.length + doing.length) ? [...due, ...doing].slice(0,8).map(x => `<div class="row"><div class="l">${esc(x.title)}</div>
+      <div class="r">${x.due_date && x.due_date < t ? '<span class="tag red">逾期</span>' : x.due_date===t ? '<span class="tag clay">今天</span>' : '<span class="tag gray">進行中</span>'}</div></div>`).join('')
+      : '<div class="empty">今天沒有到期的事</div>'}
+    <div class="count" style="margin:8px 0 0">未完成共 ${td.length} 項（待買 ${td.filter(x=>x.todo_type==='待買').length}）</div></div>`;
+
+  // 1-4 生日紀念日
+  const ann = an.map(a => ({...a, ...nextAnniv(a)})).filter(a => a.days <= 30).sort((a,b)=>a.days-b.days);
+  const anCard = `<div class="card"><h3>${hl('gift','30 天內的生日紀念日')} <span class="more" data-go="events" data-tab="anniversaries">全部 ›</span></h3>${
+    ann.length ? ann.map(a => `<div class="row"><div class="l">${esc(a.title)}${a.kind==='生日'&&a.years>0?`（${a.years} 歲）`:''}</div><div class="r">${a.days===0?'<span class="tag red">今天</span>':`${a.days} 天後`}</div></div>`).join('')
+      : '<div class="empty">近期沒有</div>'}</div>`;
+
+  // 1-5 健康
+  const today = hd.find(x => x.log_date === t); const tot = healthTotals(today);
+  const lastW = hd.find(x => x.weight);
+  const goals = hg.filter(g => !g.is_achieved && ['短程','中程'].includes(g.goal_type));
+  const exK = ex.reduce((a,x)=>a+num(x.kcal),0);
+  const pct = (v, g) => Math.min(100, g ? v/g*100 : 0);
+  const hCard = `<div class="card"><h3>${hl('heart','健康')} <span class="more" data-go="health">紀錄 ›</span></h3>
+    <div class="kpis" style="margin-bottom:10px">
+      <div class="kpi"><div class="k">最新體重</div><div class="v">${lastW ? lastW.weight+' kg' : '—'}</div><div class="k">${lastW ? md(lastW.log_date) : ''}</div></div>
+      ${goals.slice(0,1).map(g => goalKpi(g, lastW)).join('') || '<div class="kpi"><div class="k">階段目標</div><div class="v">—</div><div class="k">到「健康 › 階段目標」新增</div></div>'}
+      ${goals.slice(1,2).map(g => goalKpi(g, lastW)).join('')}
+    </div>
+    ${meter('熱量', tot.kcal, S.kcal_target, 'kcal', true)}
+    ${meter('蛋白質', tot.protein, S.protein_target, 'g')}
+    ${meter('喝水', num(today?.water_ml), S.water_target, 'ml')}
+    <div class="row"><div class="l">步數</div><div class="r">${today?.steps ? num(today.steps).toLocaleString() : '—'}</div></div>
+    <div class="row"><div class="l">運動消耗</div><div class="r">${exK ? exK+' kcal（'+ex.map(x=>esc(x.activity)).join('、')+'）' : '—'}</div></div></div>`;
+
+  // 1-6 物品
+  const low = it.filter(lowStock);
+  const exp = it.filter(x => x.expiry_date && dayDiff(t, x.expiry_date) <= num(x.expiry_remind_days ?? 30)).sort((a,b)=>a.expiry_date.localeCompare(b.expiry_date));
+  const itCard = `<div class="card"><h3>${hl('box','物品提醒')} <span class="more" data-go="items">全部 ›</span></h3>${
+    (low.length + exp.length) ? [
+      ...low.map(x => `<div class="row"><div class="l">${esc(x.name)}</div><div class="r"><span class="tag red">剩 ${num(x.quantity)}</span></div></div>`),
+      ...exp.map(x => { const dd = dayDiff(t, x.expiry_date); return `<div class="row"><div class="l">${esc(x.name)}</div><div class="r"><span class="tag ${dd<0?'red':'clay'}">${dd<0?'已過期':dd+' 天後到期'}</span></div></div>`; })
+    ].slice(0,8).join('') : '<div class="empty">沒有需要補貨或快到期的東西</div>'}</div>`;
+
+  // 1-7 資產
+  const expense = tx.filter(x=>x.tx_type==='支出').reduce((a,x)=>a+num(x.amount),0);
+  const income = tx.filter(x=>x.tx_type==='收入').reduce((a,x)=>a+num(x.amount),0);
+  const pf = portfolio(tr, st, range);
+  const divM = dv.reduce((a,x)=>a+num(x.amount)-num(x.fee),0);
+  const totalBudget = bg.find(b => b.category === '總預算');
+  const mCard = `<div class="card"><h3>${hl('wallet','本月資產')} <span class="more" data-go="money">明細 ›</span></h3>
+    <div class="kpis">
+      <div class="kpi"><div class="k">本月支出</div><div class="v">${money(expense)}</div>${totalBudget?`<div class="bar ${expense>totalBudget.monthly_amount?'over':''}"><i style="width:${pct(expense,totalBudget.monthly_amount)}%"></i></div><div class="k">預算 ${money(totalBudget.monthly_amount)}</div>`:''}</div>
+      <div class="kpi"><div class="k">本月餘額</div><div class="v">${signMoney(income-expense)}</div><div class="k">收入 ${money(income)}</div></div>
+      <div class="kpi"><div class="k">本月投資金額</div><div class="v">${money(pf.investedMonth)}</div></div>
+      <div class="kpi"><div class="k">本月配息</div><div class="v">${money(divM)}</div></div>
+      <div class="kpi"><div class="k">整體未實現損益</div><div class="v ${pnlClass(pf.unrealized)}">${signMoney(pf.unrealized)}</div>${pf.missing.length?`<div class="k">缺現價：${esc(pf.missing.join('、'))}</div>`:''}</div>
+      <div class="kpi"><div class="k">本月已實現損益</div><div class="v ${pnlClass(pf.realizedMonth)}">${signMoney(pf.realizedMonth)}</div></div>
+    </div></div>`;
+
+  // 1-8 Kiwi
+  const lastM = km.filter(x=>x.height || x.weight).slice(-1)[0];
+  const se = sizeEstimate(km);
+  const kCard = `<div class="card"><h3>${hl('sprout','Kiwi')} <span class="more" data-go="kiwi">紀錄 ›</span></h3>${ lastM ? `
+    <div class="kpis" style="margin-bottom:10px">
+      <div class="kpi"><div class="k">身高</div><div class="v">${lastM.height ?? '—'} cm</div></div>
+      <div class="kpi"><div class="k">體重</div><div class="v">${lastM.weight ?? '—'} kg</div></div>
+    </div>
+    <div class="row"><div class="l">最新測量</div><div class="r">${lastM.measure_date}（${kiwiAgeAt(lastM.measure_date)}）</div></div>
+    ${(() => { const f = km.filter(x=>x.foot).slice(-1)[0]; return f ? `<div class="row"><div class="l">建議鞋長</div><div class="r">${(num(f.foot)+num(S.shoe_margin)).toFixed(1)} cm（腳長 ${f.foot}＋${S.shoe_margin}）</div></div>` : ''; })()}
+    ${se ? sizeRows(se) : ''}` : '<div class="empty">還沒有測量紀錄</div>'}</div>`;
+
+  main.innerHTML = `<header class="top"><div><h2>總覽</h2><div class="sub">${d.getFullYear()} 年 ${md(t)}</div></div></header>
+    <div class="grid">${hello}${quick}${evCard}${tdCard}${hCard}${mCard}${kCard}${itCard}${anCard}</div>
+    <div class="count" style="margin-top:18px;text-align:center">${VERSION}</div>`;
+  bindGo(main);
+  main.querySelectorAll('[data-q]').forEach(b => b.onclick = () => quickAdd(b.dataset.q));
+}
+function goalKpi(g, lastW){
+  const left = lastW ? (num(lastW.weight) - num(g.target_weight)) : null;
+  const days = dayDiff(todayStr(), g.target_date);
+  return `<div class="kpi"><div class="k">${esc(g.goal_type)}目標 ${g.target_weight} kg</div>
+    <div class="v">${left === null ? '—' : left <= 0 ? '已達標' : '差 ' + left.toFixed(1) + ' kg'}</div>
+    <div class="k">${days >= 0 ? '剩 ' + days + ' 天' : '已過期 ' + (-days) + ' 天'}（${md(g.target_date)}）</div></div>`;
+}
+function meter(name, v, goal, unit, upper){
+  const over = upper && goal && v > goal;
+  return `<div style="margin:6px 0 10px"><div class="row" style="border:0;padding:0"><div class="l">${name}</div>
+    <div class="r">${Math.round(v*10)/10} / ${goal} ${unit}${upper && goal ? `　${over ? '超過 '+Math.round(v-goal) : '剩 '+Math.round(goal-v)}` : ''}</div></div>
+    <div class="bar ${over?'over':''}"><i style="width:${Math.min(100, goal ? v/goal*100 : 0)}%"></i></div></div>`;
+}
+function sizeRows(se){
+  return `<div class="note" style="margin:10px 0 0"><b>衣服尺碼推估</b>（${se.basis}，每年約 ${se.rate.toFixed(1)} cm）<br>
+    ${se.y1} 年 7 月預估 ${se.pred1.toFixed(0)} cm → 夏季短袖 <b>${se.s1}</b>、冬季長袖 <b>${se.w1}</b><br>
+    ${se.y1+1} 年 7 月預估 ${se.pred2.toFixed(0)} cm → 夏季短袖 <b>${se.s2}</b>、冬季長袖 <b>${se.w2}</b></div>`;
+}
+function bindGo(root){ root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go, b.dataset.tab)); }
+
+async function quickAdd(kind){
+  if (kind === 'health'){
+    const { data } = await sb.from('health_daily').select('*').eq('log_date', todayStr()).maybeSingle();
+    return openForm('health_daily', data || null, renderHome);
+  }
+  openForm(kind, null, renderHome);
+}
+
+/* ---------- 區塊頁 ---------- */
+let rowsCache = [];
+async function renderSection(sec){
+  const tab = currentTab[sec.id] || sec.tabs[0]; const cfg = T[tab];
+  const main = $('#main');
+  main.innerHTML = `<header class="top"><div><h2>${sec.name}</h2></div></header>
+    ${sec.tabs.length > 1 ? `<div class="tabs">${sec.tabs.map(k => `<button data-tab="${k}" class="${k===tab?'on':''}">${T[k].label}</button>`).join('')}</div>` : ''}
+    <div id="secTop"></div>
+    <div class="toolbar">
+      <button class="btn" id="addBtn">＋ 新增${cfg.label}</button>
+      <input class="inp" id="search" placeholder="搜尋…">
+      <button class="btn ghost sm" id="expBtn">匯出 CSV</button>
+      <button class="btn ghost sm" id="impBtn">匯入 CSV</button>
+      <input type="file" id="impFile" accept=".csv,text/csv" class="hidden">
+    </div>
+    <div class="count" id="count"></div><div class="list" id="list"><div class="loading">載入中…</div></div>`;
+  main.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { currentTab[sec.id] = b.dataset.tab; renderSection(sec); });
+  $('#addBtn').onclick = () => openForm(tab, null, () => renderSection(sec));
+  $('#expBtn').onclick = () => exportCsv(tab);
+  $('#impBtn').onclick = () => $('#impFile').click();
+  $('#impFile').onchange = e => importCsv(tab, e.target.files[0], () => renderSection(sec));
+  $('#search').oninput = () => drawList(tab, sec);
+  try { rowsCache = await fetchAll(tab); } catch(e) { $('#list').innerHTML = `<div class="empty">讀取失敗：${esc(e.message)}</div>`; return; }
+  if (sec.id === 'kiwi' && tab === 'kiwi_measurements'){ const se = sizeEstimate(rowsCache); if (se) $('#secTop').innerHTML = sizeRows(se).replace('margin:10px 0 0','margin:0 0 12px'); }
+  drawList(tab, sec);
+}
+function drawList(tab, sec){
+  const cfg = T[tab]; const kw = ($('#search')?.value || '').trim().toLowerCase();
+  const rows = kw ? rowsCache.filter(r => JSON.stringify(r).toLowerCase().includes(kw)) : rowsCache;
+  $('#count').textContent = `共 ${rows.length} 筆`;
+  $('#list').innerHTML = rows.length ? rows.slice(0, 500).map(r => { const c = cfg.card(r);
+    return `<div class="item ${c.done?'done':''}" data-id="${r.id ?? ''}"><div style="min-width:0"><div class="t">${esc(c.t)}</div><div class="s">${esc(c.s)}</div></div><div class="x">${c.x||''}</div></div>`; }).join('')
+    : '<div class="empty">還沒有資料，按「新增」開始記錄</div>';
+  $('#list').querySelectorAll('.item').forEach(el => el.onclick = () => {
+    const r = rowsCache.find(x => String(x.id) === el.dataset.id); openForm(tab, r, () => renderSection(sec)); });
+}
+
+/* ---------- 表單 ---------- */
+function inputHtml(f, v){
+  const id = 'f_' + f.k; const val = v ?? '';
+  if (f.t === 'check') return `<label class="chk ${f.wide?'wide':''}"><input type="checkbox" id="${id}" ${v?'checked':''}> ${f.l}</label>`;
+  let inp;
+  if (f.t === 'select'){
+    const opts = f.o.map(o => Array.isArray(o) ? o : [o, o]);
+    inp = `<select id="${id}">${f.req ? '' : '<option value="">—</option>'}${opts.map(([k,l]) => `<option value="${esc(k)}" ${String(k)===String(val)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  } else if (f.t === 'area') inp = `<textarea id="${id}">${esc(val)}</textarea>`;
+  else {
+    const type = {date:'date', time:'time', number:'number', datetime:'datetime-local', month:'month'}[f.t] || 'text';
+    let vv = val;
+    if (f.t === 'datetime' && val && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(val))) { const d = new Date(val); vv = `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+    if (f.t === 'time' && val) vv = String(val).slice(0,5);
+    if (f.t === 'month' && val) vv = String(val).slice(0,7);
+    if (f.t === 'tags') vv = Array.isArray(val) ? val.join(', ') : val;
+    inp = `<input id="${id}" type="${type}" ${f.t==='number'?'step="any" inputmode="decimal"':''} value="${esc(vv)}" ${f.list?`list="dl_${f.k}"`:''}>`
+      + (f.list ? `<datalist id="dl_${f.k}">${f.list.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>` : '');
+  }
+  const wide = f.wide || f.t === 'area' || f.t === 'tags';
+  return `<label class="f ${wide?'wide':''}"><span>${f.l}${f.req?' *':''}</span>${inp}</label>`;
+}
+function readVal(f){
+  const el = $('#f_' + f.k); if (!el) return undefined;
+  if (f.t === 'check') return el.checked;
+  const v = el.value.trim();
+  if (v === '') return null;
+  if (f.t === 'number') return Number(v);
+  if (f.t === 'datetime') return new Date(v).toISOString();
+  if (f.t === 'month') return v + '-01';
+  if (f.t === 'tags') return v.split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
+  return v;
+}
+function openForm(table, row, after){
+  const cfg = T[table]; const isNew = !row;
+  const vals = {};
+  cfg.fields.forEach(f => { vals[f.k] = row ? row[f.k] : (typeof f.def === 'function' ? f.def() : f.def); });
+  $('#mbox').innerHTML = `<h3>${isNew ? '新增' : '編輯'}${cfg.label}</h3>
+    <form id="mform"><div class="fgrid">${cfg.fields.map(f => inputHtml(f, vals[f.k])).join('')}</div>
+    ${table==='health_daily' ? '<div class="note" id="hsum"></div>' : ''}
+    <div class="err" id="ferr"></div>
+    <div class="mbtns">${isNew ? '' : '<button type="button" class="btn red sm" id="delBtn">刪除</button>'}<span class="sp"></span>
+      <button type="button" class="btn ghost" id="cancelBtn">取消</button><button type="submit" class="btn">儲存</button></div></form>`;
+  $('#modal').classList.remove('hidden');
+  if (table === 'health_daily'){ const upd = () => { const r = {}; cfg.fields.forEach(f => r[f.k] = readVal(f)); const h = healthTotals(r);
+      $('#hsum').innerHTML = `今日合計：<b>${h.kcal}</b> / ${S.kcal_target} kcal · 蛋白質 <b>${h.protein}</b> / ${S.protein_target} g`; };
+    $('#mform').oninput = upd; upd(); }
+  $('#cancelBtn').onclick = closeModal;
+  if (!isNew) $('#delBtn').onclick = async () => {
+    if (!confirm('確定要刪除這筆資料嗎？')) return;
+    const { error } = await sb.from(table).delete().eq('id', row.id);
+    if (error) return $('#ferr').textContent = '刪除失敗：' + error.message;
+    closeModal(); toast('已刪除'); after && after(); };
+  $('#mform').onsubmit = async e => {
+    e.preventDefault(); const rec = {};
+    for (const f of cfg.fields){ const v = readVal(f); if (f.req && (v === null || v === undefined)) return $('#ferr').textContent = `請填寫「${f.l}」`; rec[f.k] = v; }
+    if (table === 'todos') rec.done_at = rec.status === '完成' ? (row?.done_at || new Date().toISOString()) : null;
+    if (table === 'stocks' && rec.current_price !== (row?.current_price ?? null)) rec.price_updated_at = new Date().toISOString();
+    const q = isNew ? sb.from(table).insert(rec) : sb.from(table).update(rec).eq('id', row.id);
+    const { error } = await q;
+    if (error) return $('#ferr').textContent = '儲存失敗：' + friendlyErr(error);
+    closeModal(); toast('已儲存 ✓'); after && after();
+  };
+}
+function closeModal(){ $('#modal').classList.add('hidden'); $('#mbox').innerHTML = ''; }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+function friendlyErr(e){
+  if (/duplicate key/.test(e.message)) return '這個日期（或名稱）已經有一筆了，請改成編輯原本那筆';
+  return e.message;
+}
+
+/* ---------- CSV 匯出／匯入 ---------- */
+function csvCell(v){ if (v === null || v === undefined) return ''; if (Array.isArray(v)) v = v.join(', '); v = String(v);
+  return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; }
+function download(name, text, type='text/csv;charset=utf-8'){
+  const blob = new Blob(['﻿' + text], {type}); const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+function cols(table){ const cfg = T[table]; return [...cfg.fields.map(f=>f.k), ...(cfg.extra||[])]; }
+async function exportCsv(table){
+  try { const rows = await fetchAll(table); const c = cols(table);
+    const head = c.map(k => T[table].fields.find(f=>f.k===k)?.l.replace(/（.*?）/g,'') || k);
+    const text = [head.map(csvCell).join(','), c.map(csvCell).join(','), ...rows.map(r => c.map(k => csvCell(r[k])).join(','))].join('\r\n');
+    download(`${T[table].label}_${todayStr()}.csv`, text); toast(`已匯出 ${rows.length} 筆`);
+  } catch(e){ toast('匯出失敗：' + e.message); }
+}
+function parseCsv(text){
+  text = text.replace(/^﻿/, ''); const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++){ const c = text[i];
+    if (q){ if (c === '"'){ if (text[i+1] === '"'){ cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true; else if (c === ','){ row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r'){ if (c === '\r' && text[i+1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c; }
+  if (cell !== '' || row.length){ row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim() !== ''));
+}
+function normDate(v){ const m = String(v).trim().match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/); return m ? `${m[1]}-${pad(m[2])}-${pad(m[3])}` : null; }
+function convert(f, v){
+  v = String(v ?? '').trim(); if (v === '') return null;
+  if (!f) return v;
+  switch(f.t){
+    case 'number': { const n = Number(v.replace(/[,\s$]/g,'')); return isNaN(n) ? null : n; }
+    case 'check': return /^(true|1|y|yes|是|v|✓|已完成|已達成)$/i.test(v);
+    case 'date': return normDate(v);
+    case 'month': { const m = v.match(/^(\d{4})[\/\-.](\d{1,2})/); return m ? `${m[1]}-${pad(m[2])}-01` : null; }
+    case 'datetime': { const d = normDate(v); if (!d) return null; const tm = v.match(/(\d{1,2}):(\d{2})/);
+      return new Date(`${d}T${tm ? pad(tm[1])+':'+tm[2] : '12:00'}:00`).toISOString(); }
+    case 'tags': return v.split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
+    default: return v;
+  }
+}
+async function importCsv(table, file, after){
+  if (!file) return; const cfg = T[table];
+  const rows = parseCsv(await file.text()); if (rows.length < 2) return toast('檔案裡沒有資料');
+  const keys = cols(table);
+  const byLabel = Object.fromEntries(cfg.fields.map(f => [f.l.replace(/（.*?）/g,'').trim(), f.k]));
+  const map = rows[0].map(h => { h = h.trim(); return keys.includes(h) ? h : (byLabel[h] || null); });
+  let start = 1; if (rows[1] && rows[1].every((c,i) => !c || c.trim() === map[i])) start = 2; // 跳過第二列的欄位代號
+  if (!map.some(Boolean)) return toast('找不到對應的欄位名稱，請先「匯出 CSV」看格式');
+  const recs = rows.slice(start).map(r => { const o = {}; map.forEach((k,i) => { if (k) o[k] = convert(cfg.fields.find(f=>f.k===k), r[i]); }); return o; });
+  const miss = cfg.fields.filter(f => f.req).find(f => recs.some(o => o[f.k] === null || o[f.k] === undefined));
+  if (miss) return toast(`有資料缺少必填欄位「${miss.l}」，請檢查後再匯入`);
+  if (!confirm(`要匯入 ${recs.length} 筆到「${cfg.label}」嗎？`)) return;
+  for (let i = 0; i < recs.length; i += 300){
+    const { error } = await sb.from(table).insert(recs.slice(i, i+300));
+    if (error) { toast(`第 ${i+1} 筆附近匯入失敗：${friendlyErr(error)}`); return after && after(); }
+  }
+  toast(`已匯入 ${recs.length} 筆 ✓`); after && after();
+}
+async function exportAllXlsx(){
+  toast('準備中…');
+  if (!window.XLSX) await new Promise((ok, no) => { const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  const wb = XLSX.utils.book_new();
+  for (const tb of Object.keys(T)){
+    const rows = await fetchAll(tb); const c = cols(tb);
+    const ws = XLSX.utils.aoa_to_sheet([c, ...rows.map(r => c.map(k => Array.isArray(r[k]) ? r[k].join(', ') : r[k]))]);
+    XLSX.utils.book_append_sheet(wb, ws, T[tb].label.slice(0, 30));
+  }
+  XLSX.writeFile(wb, `生活管理_全部備份_${todayStr()}.xlsx`); toast('已匯出全部資料 ✓');
+}
+
+/* ---------- 設定頁 ---------- */
+function renderSettings(){
+  const F = [
+    ['kiwi_birthday','Kiwi 生日','date'],['shoe_margin','買鞋預留（cm）','number'],
+    ['growth_rate_default','每年長高預設值（cm，紀錄不足一年時使用）','number'],['growth_rate_override','手動指定每年長高（cm，留空＝自動計算）','number'],
+    ['kcal_target','每日熱量上限（kcal）','number'],['protein_target','每日蛋白質目標（g）','number'],['water_target','每日喝水目標（ml）','number'],
+  ];
+  $('#main').innerHTML = `<header class="top"><div><h2>設定</h2><div class="sub">登入帳號：${esc(USER.email)}</div></div></header>
+    <div class="grid">
+      <div class="card"><h3>基本設定</h3><form id="sform">${F.map(([k,l,t]) => `<label class="f"><span>${l}</span><input id="s_${k}" type="${t}" step="any" value="${esc(S[k] ?? '')}"></label>`).join('')}
+        <button class="btn" type="submit">儲存設定</button></form></div>
+      <div class="card"><h3>備份</h3><p class="empty">把所有資料匯出成一個 Excel 檔，每個區塊一個分頁。建議每個月備份一次。</p>
+        <button class="btn" id="allBtn">匯出全部資料（Excel）</button></div>
+      <div class="card"><h3>帳號</h3><button class="btn ghost" id="outBtn">登出</button><div class="count" style="margin-top:10px">${VERSION}</div></div>
+    </div>`;
+  $('#sform').onsubmit = async e => { e.preventDefault(); const next = {...S};
+    F.forEach(([k,,t]) => { const v = $('#s_'+k).value.trim(); next[k] = t === 'number' ? (v === '' ? '' : Number(v)) : v; });
+    try { await saveSettings(next); toast('設定已儲存 ✓'); } catch(err){ toast('儲存失敗：' + err.message); } };
+  $('#allBtn').onclick = () => exportAllXlsx().catch(e => toast('匯出失敗：' + e.message));
+  $('#outBtn').onclick = async () => { await sb.auth.signOut(); };
+}
+
+/* ---------- 登入流程 ---------- */
+$('#loginForm').onsubmit = async e => {
+  e.preventDefault(); $('#lErr').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lPass').value });
+  if (error) $('#lErr').textContent = /Invalid login/i.test(error.message) ? 'Email 或密碼不正確' : error.message;
+};
+async function start(session){
+  USER = session?.user || null;
+  if (!USER){ $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); return; }
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  try { await loadSettings(); } catch(e){}
+  const h = location.hash.slice(1); go(SECTIONS.some(s => s.id === h) ? h : 'home');
+}
+let started = false;
+sb.auth.onAuthStateChange((ev, session) => {
+  if (ev === 'SIGNED_IN' && started && USER) return;   // 避免重複刷新
+  if (ev === 'TOKEN_REFRESHED') return;
+  started = true; setTimeout(() => start(session), 0);   // 官方建議：不要在回呼裡直接等待資料庫呼叫
+});
+</script>
+</body>
+</html>
