@@ -43,7 +43,7 @@ nav#nav a.on .ic{color:var(--green-d)}
 .svg{display:inline-block;vertical-align:-0.2em;flex:none}
 .card h3 .hl{display:flex;align-items:center;gap:7px}.card h3 .hl .svg{color:var(--green)}
 nav#nav a.on{background:var(--green-l);color:var(--green-d);font-weight:600}
-main{flex:1;margin-left:200px;padding:26px 28px 60px;max-width:1180px}
+main{flex:1;min-width:0;margin-left:200px;padding:26px 28px 60px;max-width:1180px}
 header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
 header.top h2{margin:0;font-size:24px;font-weight:600}
 header.top .sub{color:var(--muted);font-size:14px}
@@ -112,6 +112,11 @@ label.chk input{width:18px;height:18px;accent-color:var(--green)}
 .item .x{text-align:right;white-space:nowrap;font-size:14px}
 .item.done .t{color:var(--muted);text-decoration:line-through}
 .count{font-size:13px;color:var(--muted);margin:2px 0 8px}
+.selbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--clay-l);border-radius:14px;padding:10px 14px;margin-bottom:10px}
+.selbar label{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
+.selbar .sp{flex:1}
+input.ck{width:18px;height:18px;accent-color:var(--green);flex:none;margin:0}
+.item.sel{outline:2px solid var(--green)!important;background:var(--green-l)}
 /* ---------- modal & toast ---------- */
 #modal{position:fixed;inset:0;background:rgba(40,38,32,.35);display:flex;align-items:flex-end;justify-content:center;z-index:50}
 #modal .box{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
@@ -157,7 +162,7 @@ label.chk input{width:18px;height:18px;accent-color:var(--green)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v0.5';
+const VERSION = 'v0.6';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -592,7 +597,7 @@ async function quickAdd(kind){
 }
 
 /* ---------- 區塊頁 ---------- */
-let rowsCache = [];
+let rowsCache = [], selMode = false, selected = new Set();
 async function renderSection(sec){
   const tab = currentTab[sec.id] || sec.tabs[0]; const cfg = T[tab];
   const main = $('#main');
@@ -604,15 +609,18 @@ async function renderSection(sec){
       <input class="inp" id="search" placeholder="搜尋…">
       <button class="btn ghost sm" id="expBtn">匯出 CSV</button>
       <button class="btn ghost sm" id="impBtn">匯入 CSV</button>
+      <button class="btn ghost sm" id="selBtn">選取</button>
       <input type="file" id="impFile" accept=".csv,text/csv" class="hidden">
     </div>
-    <div class="count" id="count"></div><div class="list" id="list"><div class="loading">載入中…</div></div>`;
+    <div id="selbar"></div><div class="count" id="count"></div><div class="list" id="list"><div class="loading">載入中…</div></div>`;
   main.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { currentTab[sec.id] = b.dataset.tab; renderSection(sec); });
   $('#addBtn').onclick = () => openForm(tab, null, () => renderSection(sec));
   $('#expBtn').onclick = () => exportCsv(tab);
   $('#impBtn').onclick = () => $('#impFile').click();
   $('#impFile').onchange = e => importCsv(tab, e.target.files[0], () => renderSection(sec));
-  $('#search').oninput = () => drawList(tab, sec);
+  $('#search').oninput = () => { selected = new Set(); drawList(tab, sec); };   // 換搜尋條件時清除已選，避免刪到看不到的資料
+  selMode = false; selected = new Set();
+  $('#selBtn').onclick = () => { selMode = !selMode; selected = new Set(); drawList(tab, sec); };
   try { rowsCache = await fetchAll(tab); } catch(e) { $('#list').innerHTML = `<div class="empty">讀取失敗：${esc(e.message)}</div>`; return; }
   if (sec.id === 'kiwi' && tab === 'kiwi_measurements'){ const se = sizeEstimate(rowsCache); if (se) $('#secTop').innerHTML = sizeRows(se).replace('margin:10px 0 0','margin:0 0 12px'); }
   drawList(tab, sec);
@@ -620,12 +628,33 @@ async function renderSection(sec){
 function drawList(tab, sec){
   const cfg = T[tab]; const kw = ($('#search')?.value || '').trim().toLowerCase();
   const rows = kw ? rowsCache.filter(r => JSON.stringify(r).toLowerCase().includes(kw)) : rowsCache;
-  $('#count').textContent = `共 ${rows.length} 筆`;
-  $('#list').innerHTML = rows.length ? rows.slice(0, 500).map(r => { const c = cfg.card(r);
-    return `<div class="item ${c.done?'done':''}" data-id="${r.id ?? ''}"><div style="min-width:0"><div class="t">${esc(c.t)}</div><div class="s">${esc(c.s)}</div></div><div class="x">${c.x||''}</div></div>`; }).join('')
+  $('#count').textContent = `共 ${rows.length} 筆${rows.length > 500 ? '（只顯示前 500 筆，可用搜尋縮小範圍）' : ''}`;
+  $('#selBtn').textContent = selMode ? '完成' : '選取';
+  // 選取工具列
+  if (selMode){
+    const allOn = rows.length > 0 && rows.every(r => selected.has(r.id));
+    $('#selbar').innerHTML = `<div class="selbar"><label><input type="checkbox" class="ck" id="selAll" ${allOn?'checked':''}> 全選${kw?'（搜尋結果）':''}</label>
+      <span>已選 <b>${selected.size}</b> 筆</span><span class="sp"></span>
+      <button class="btn red sm" id="delSel" ${selected.size?'':'disabled style="opacity:.45"'}>刪除所選</button></div>`;
+    $('#selAll').onchange = e => { rows.forEach(r => e.target.checked ? selected.add(r.id) : selected.delete(r.id)); drawList(tab, sec); };
+    $('#delSel').onclick = () => deleteSelected(tab, sec);
+  } else $('#selbar').innerHTML = '';
+  $('#list').innerHTML = rows.length ? rows.slice(0, 500).map(r => { const c = cfg.card(r); const on = selected.has(r.id);
+    return `<div class="item ${c.done?'done':''} ${on?'sel':''}" data-id="${r.id ?? ''}">${selMode?`<input type="checkbox" class="ck" ${on?'checked':''} tabindex="-1">`:''}<div style="min-width:0;flex:1"><div class="t">${esc(c.t)}</div><div class="s">${esc(c.s)}</div></div><div class="x">${c.x||''}</div></div>`; }).join('')
     : '<div class="empty">還沒有資料，按「新增」開始記錄</div>';
   $('#list').querySelectorAll('.item').forEach(el => el.onclick = () => {
-    const r = rowsCache.find(x => String(x.id) === el.dataset.id); openForm(tab, r, () => renderSection(sec)); });
+    const r = rowsCache.find(x => String(x.id) === el.dataset.id); if (!r) return;
+    if (selMode){ selected.has(r.id) ? selected.delete(r.id) : selected.add(r.id); drawList(tab, sec); return; }
+    openForm(tab, r, () => renderSection(sec)); });
+}
+async function deleteSelected(tab, sec){
+  const ids = [...selected]; if (!ids.length) return;
+  if (!confirm(`確定要刪除這 ${ids.length} 筆「${T[tab].label}」嗎？刪除後無法復原。\n（建議先按「匯出 CSV」備份）`)) return;
+  for (let i = 0; i < ids.length; i += 200){
+    const { error } = await sb.from(tab).delete().in('id', ids.slice(i, i+200));
+    if (error){ toast('刪除失敗：' + error.message); break; }
+  }
+  toast(`已刪除 ${ids.length} 筆`); selMode = false; selected = new Set(); renderSection(sec);
 }
 
 /* ---------- 表單 ---------- */
