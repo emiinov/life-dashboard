@@ -244,7 +244,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v1.8';
+const VERSION = 'v1.9';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -422,7 +422,7 @@ const SECTIONS = [
 /* ---------- 設定（存在 app_settings） ---------- */
 const DEFAULT_SETTINGS = {
   kiwi_birthday:'2024-07-03', shoe_margin:1, growth_rate_default:7, growth_rate_override:'',
-  kcal_target:1500, protein_target:100, water_target:2330, start_weight:66.6, father_height:180, mother_height:173, cash:'', cash_date:'', item_categories:['生活用品','衣物','玩具','書籍','教具','保養品','其他'], summer_start:'05-01', winter_start:'10-15', season_remind_days:30,
+  kcal_target:1500, protein_target:100, water_target:2330, start_weight:66.6, father_height:180, mother_height:173, cash:'', cash_date:'', item_categories:['生活用品','衣物','玩具','書籍','教具','保養品','其他'], summer_start:'05-01', winter_start:'10-15', season_remind_days:30, gas_url:'', last_backup:'', last_backup_count:'',
   event_categories:['醫療','表演','課程','出遊','個人','工作','其他'], exp_categories:[...EXP_CATS], inc_categories:[...INC_CATS],
 };
 let S = {...DEFAULT_SETTINGS};
@@ -432,6 +432,10 @@ async function loadSettings(){
   S = {...DEFAULT_SETTINGS, ...(data?.data || {})};
 }
 async function saveSettings(next){
+  // 備份時間由 Apps Script 寫入，儲存設定時保留資料庫裡較新的那個
+  const cur = await sb.from('app_settings').select('data').maybeSingle();
+  const lb = cur.data?.data?.last_backup;
+  if (lb && (!next.last_backup || lb > next.last_backup)) { next = { ...next, last_backup: lb, last_backup_count: cur.data.data.last_backup_count }; }
   const { error } = await sb.from('app_settings').upsert({ user_id: USER.id, data: next, updated_at: new Date().toISOString() });
   if (error) throw error;
   S = {...DEFAULT_SETTINGS, ...next};
@@ -553,6 +557,32 @@ function go(id, tab){
 }
 
 /* ---------- 總覽儀表板 ---------- */
+/* ---------- 雲端備份（呼叫 Apps Script，存到 Google 雲端硬碟） ---------- */
+function backupAge(){ if (!S.last_backup) return null; return Math.floor((Date.now() - new Date(S.last_backup)) / 86400000); }
+function backupCard(){
+  const age = backupAge(); const late = age === null || age >= 7;
+  return `<div class="card" ${late ? 'style="background:var(--clay-l)"' : ''}><h3>${hl('box','雲端備份')}</h3>
+    <div class="row"><div class="l">上次備份</div><div class="r">${age === null ? '<span class="tag red">還沒備份過</span>' : `${fmtTime(S.last_backup)}　${age === 0 ? '今天' : age + ' 天前'}${late ? ' <span class="tag clay">該備份囉</span>' : ''}`}</div></div>
+    ${S.last_backup_count ? `<div class="row"><div class="l">資料筆數</div><div class="r">${num(S.last_backup_count).toLocaleString()} 筆</div></div>` : ''}
+    <div class="count" style="margin:8px 0">每週日凌晨會自動備份到雲端硬碟「日日 Hibi 備份」</div>
+    <button class="btn sm" data-backup>立即備份</button></div>`;
+}
+async function cloudBackup(btn){
+  if (!S.gas_url) { toast('請先到「設定」貼上 Apps Script 網址'); return go('settings'); }
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return toast('請重新登入');
+  const old = btn.textContent; btn.disabled = true; btn.textContent = '備份中…（約 30 秒）';
+  try {
+    const res = await fetch(S.gas_url, { method: 'POST', body: JSON.stringify({ action: 'backup', token: session.access_token }) });
+    const r = await res.json();
+    if (!r.ok) throw new Error(r.error || '備份失敗');
+    S = { ...S, last_backup: r.at, last_backup_count: r.total };
+    toast(`已備份 ${num(r.total).toLocaleString()} 筆到雲端硬碟 ✓` + (r.failed?.length ? `（${r.failed.join('、')} 沒備份到）` : ''));
+    if (location.hash.slice(1) === 'settings') renderSettings(); else renderHome();
+  } catch (e) {
+    toast('備份失敗：' + e.message); btn.disabled = false; btn.textContent = old;
+  }
+}
 async function renderHome(){
   const main = $('#main'); const t = todayStr(); const d = new Date();
   main.innerHTML = `<header class="top"><div><h2>總覽</h2><div class="sub">${d.getFullYear()} 年 ${md(t)}</div></div></header><div class="loading">載入中…</div>`;
@@ -670,10 +700,11 @@ async function renderHome(){
       <div style="margin-top:6px"><button class="btn sm" id="seasonBuy" data-t="Kiwi ${sr.kind} ${sr.size}cm" data-d="${sr.start}">＋ 加到待買清單</button></div></div>` : ''; })()}` : '<div class="empty">還沒有測量紀錄</div>'}</div>`;
 
   main.innerHTML = `<header class="top"><div><h2>總覽</h2><div class="sub">${d.getFullYear()} 年 ${md(t)}</div></div><button class="btn ghost sm mob-only" id="homeOut">登出</button></header>
-    <div class="grid">${congrats}${hello}${quick}${evCard}${tdCard}${hCard}${mCard}${kCard}${itCard}${anCard}</div>
+    <div class="grid">${congrats}${hello}${quick}${evCard}${tdCard}${hCard}${mCard}${kCard}${itCard}${anCard}${backupCard()}</div>
     <div class="count" style="margin-top:18px;text-align:center">${VERSION}</div>`;
   bindGo(main);
   main.querySelectorAll('[data-q]').forEach(b => b.onclick = () => quickAdd(b.dataset.q));
+  main.querySelectorAll('[data-backup]').forEach(b => b.onclick = () => cloudBackup(b));
   if ($('#seasonBuy')) $('#seasonBuy').onclick = async () => { const b = $('#seasonBuy');
     const { data } = await sb.from('todos').select('id').eq('title', b.dataset.t).neq('status', '完成');
     if (data && data.length) return toast('已經在待買清單了');
@@ -1624,6 +1655,7 @@ function renderSettings(){
     ['start_weight','減重起始體重（kg）','number'],['father_height','爸爸身高（cm，預估成年身高用）','number'],['mother_height','媽媽身高（cm）','number'],
     ['kcal_target','每日熱量上限（kcal）','number'],['protein_target','每日蛋白質目標（g）','number'],['water_target','每日喝水目標（ml）','number'],
     ['summer_start','換季：夏天從幾月幾號開始（例如 05-01）','text'],['winter_start','換季：冬天從幾月幾號開始（例如 10-15）','text'],['season_remind_days','換季前幾天開始提醒買衣服','number'],
+    ['gas_url','Apps Script 網址（雲端備份用，結尾是 /exec）','url'],
   ];
   $('#main').innerHTML = `<header class="top"><div><h2>設定</h2><div class="sub">登入帳號：${esc(USER.email)}</div></div></header>
     <div class="grid">
@@ -1633,8 +1665,9 @@ function renderSettings(){
         <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${Object.entries(CUSTOM_NAMES).map(([k, l]) =>
           `<label class="f"><span>${l}</span><textarea data-ck="${k}" style="min-height:220px">${esc((S[k] || []).join('\n'))}</textarea></label>`).join('')}</div>
         <button class="btn" id="catBtn">儲存分類</button></div>
-      <div class="card"><h3>備份</h3><p class="empty">把所有資料匯出成一個 Excel 檔，每個區塊一個分頁。建議每個月備份一次。</p>
-        <button class="btn" id="allBtn">匯出全部資料（Excel）</button></div>
+      ${backupCard()}
+      <div class="card"><h3>下載到這台裝置</h3><p class="empty">把所有資料匯出成一個 Excel 檔，每個區塊一個分頁，直接存在手機或電腦。</p>
+        <button class="btn ghost" id="allBtn">匯出全部資料（Excel）</button></div>
       <div class="card"><h3>帳號</h3><button class="btn ghost" id="outBtn">登出</button><div class="count" style="margin-top:10px">${VERSION}</div></div>
     </div>`;
   $('#sform').onsubmit = async e => { e.preventDefault(); const next = {...S};
@@ -1644,6 +1677,7 @@ function renderSettings(){
     for (const el of document.querySelectorAll('[data-ck]')){ const list = [...new Set(el.value.split('\n').map(x => x.trim()).filter(Boolean))];
       if (!list.length) return toast(`「${CUSTOM_NAMES[el.dataset.ck]}」至少要有一個`); next[el.dataset.ck] = list; }
     try { await saveSettings(next); toast('分類已儲存 ✓'); } catch(e){ toast('儲存失敗：' + e.message); } };
+  document.querySelectorAll('[data-backup]').forEach(b => b.onclick = () => cloudBackup(b));
   $('#allBtn').onclick = () => exportAllXlsx().catch(e => toast('匯出失敗：' + e.message));
   $('#outBtn').onclick = logout;
 }
