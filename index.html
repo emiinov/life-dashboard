@@ -257,7 +257,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v2.1';
+const VERSION = 'v2.2';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -435,7 +435,7 @@ const SECTIONS = [
 /* ---------- 設定（存在 app_settings） ---------- */
 const DEFAULT_SETTINGS = {
   kiwi_birthday:'2024-07-03', shoe_margin:1, growth_rate_default:7, growth_rate_override:'',
-  kcal_target:1500, protein_target:100, water_target:2330, start_weight:66.6, father_height:180, mother_height:173, cash:'', cash_date:'', item_categories:['生活用品','衣物','玩具','書籍','教具','保養品','其他'], summer_start:'05-01', winter_start:'10-15', season_remind_days:30, gas_url:'', last_backup:'', home_cards:[], outgrow_margin:3, kiwi_care_done:{}, last_backup_count:'',
+  kcal_target:1500, protein_target:100, water_target:2330, start_weight:66.6, father_height:180, mother_height:173, cash:'', cash_date:'', item_categories:['生活用品','衣物','玩具','書籍','教具','保養品','其他'], summer_start:'05-01', winter_start:'10-15', season_remind_days:30, gas_url:'', last_backup:'', home_cards:[], outgrow_margin:3, kiwi_care_done:{}, kiwi_care_edit:{}, kiwi_care_custom:[], last_backup_count:'',
   event_categories:['醫療','表演','課程','出遊','個人','工作','其他'], exp_categories:[...EXP_CATS], inc_categories:[...INC_CATS],
 };
 let S = {...DEFAULT_SETTINGS};
@@ -1292,78 +1292,143 @@ function addMonthsStr(s, n){ const d = parseYmd(s); const day = d.getDate(); d.s
 function addDaysStr(s, n){ const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); }
 function schoolStart(){ const b = parseYmd(S.kiwi_birthday); // 9/1 前滿 6 歲就入學
   const y = b.getFullYear() + ((b.getMonth() + 1) * 100 + b.getDate() <= 901 ? 6 : 7); return `${y}-09-01`; }
-function careItems(ev){
-  const B = S.kiwi_birthday, t = todayStr(), sch = schoolStart(), preSch = addDaysStr(sch, -1);
+function careDefs(ev){
+  const B = S.kiwi_care_edit || {}, t = todayStr(), BD = S.kiwi_birthday, sch = schoolStart(), preSch = addDaysStr(sch, -1);
   const kiwiEv = ev.filter(e => e.who === 'Kiwi' || /kiwi/i.test(e.title || ''));
-  const list = [
-    { key:'check_2_3', type:'健檢', name:'兒童預防保健（2–3 歲）', from:addMonthsStr(B,24), to:addDaysStr(addMonthsStr(B,36),-1), kw:/健檢|預防保健|健康檢查/, note:'含兒童發展篩檢，記得帶兒童健康手冊' },
-    { key:'check_3_5', type:'健檢', name:'兒童預防保健（3–5 歲）', from:addMonthsStr(B,36), to:addDaysStr(addMonthsStr(B,60),-1), kw:/健檢|預防保健|健康檢查/, note:'含兒童發展篩檢，記得帶兒童健康手冊' },
-    { key:'check_5_7', type:'健檢', name:'兒童預防保健（5–7 歲）', from:addMonthsStr(B,60), to:addDaysStr(addMonthsStr(B,84),-1), kw:/健檢|預防保健|健康檢查/, note:'含兒童發展篩檢，記得帶兒童健康手冊' },
-    { key:'vax_je2', type:'疫苗', name:'日本腦炎疫苗 第 2 劑', from:addMonthsStr(B,27), to:null, kw:/日本腦炎|腦炎/, note:'建議滿 27 個月，與第 1 劑間隔 12 個月' },
-    { key:'vax_hepa2', type:'疫苗', name:'A 型肝炎疫苗 第 2 劑', from:addMonthsStr(B,27), to:null, kw:/A\s*型?肝|A肝/i, note:'建議滿 27 個月，與第 1 劑間隔至少 6 個月' },
-    { key:'vax_mmr2', type:'疫苗', name:'MMR 麻疹腮腺炎德國麻疹 第 2 劑', from:addMonthsStr(B,60), to:preSch, kw:/MMR|麻疹/i, note:'滿 5 歲到入國小前，可和 DTaP-IPV 同一天打' },
-    { key:'vax_dtap', type:'疫苗', name:'DTaP-IPV 白喉破傷風百日咳小兒麻痺', from:addMonthsStr(B,60), to:preSch, kw:/DTaP|Tdap|白喉|破傷風|小兒麻痺|四合一/i, note:'滿 5 歲到入國小前' },
-  ];
-  // 流感：每年 10 月開打，以「季」計算
-  const y = Number(t.slice(0, 4)), mo = Number(t.slice(5, 7));
-  const season = mo >= 10 ? y : (mo <= 3 ? y - 1 : y);
-  const sFrom = `${season}-10-01`, sTo = `${season + 1}-03-31`;
-  list.push({ key:'flu_' + season, type:'疫苗', name:`流感疫苗（${season}–${season + 1} 季）`, from:sFrom, to:sTo, kw:/流感/, note:'每年 10 月開打；未滿 3 歲且累計只打過 1 劑、或第一次打的幼兒，要再打第 2 劑（間隔 28 天以上）' });
+  const fluStart = (() => { const six = addMonthsStr(BD, 6); const y = Number(six.slice(0, 4)); return six <= `${y}-10-01` ? `${y}-10-01` : `${y + 1}-10-01`; })();
+  const defs = [
+    { base:'check_2_3', type:'健檢', name:'兒童預防保健（2–3 歲）', from:addMonthsStr(BD,24), to:addDaysStr(addMonthsStr(BD,36),-1), kw:'健檢|預防保健|健康檢查', note:'含兒童發展篩檢，記得帶兒童健康手冊' },
+    { base:'check_3_5', type:'健檢', name:'兒童預防保健（3–5 歲）', from:addMonthsStr(BD,36), to:addDaysStr(addMonthsStr(BD,60),-1), kw:'健檢|預防保健|健康檢查', note:'含兒童發展篩檢，記得帶兒童健康手冊' },
+    { base:'check_5_7', type:'健檢', name:'兒童預防保健（5–7 歲）', from:addMonthsStr(BD,60), to:addDaysStr(addMonthsStr(BD,84),-1), kw:'健檢|預防保健|健康檢查', note:'含兒童發展篩檢，記得帶兒童健康手冊' },
+    { base:'vax_je2', type:'疫苗', name:'日本腦炎疫苗 第 2 劑', from:addMonthsStr(BD,27), to:'', kw:'日本腦炎|腦炎', note:'建議滿 27 個月，與第 1 劑間隔 12 個月' },
+    { base:'vax_hepa2', type:'疫苗', name:'A 型肝炎疫苗 第 2 劑', from:addMonthsStr(BD,27), to:'', kw:'A\\s*型?肝|A肝', note:'建議滿 27 個月，與第 1 劑間隔至少 6 個月' },
+    { base:'vax_mmr2', type:'疫苗', name:'MMR 麻疹腮腺炎德國麻疹 第 2 劑', from:addMonthsStr(BD,60), to:preSch, kw:'MMR|麻疹', note:'滿 5 歲到入國小前，可和 DTaP-IPV 同一天打' },
+    { base:'vax_dtap', type:'疫苗', name:'DTaP-IPV 白喉破傷風百日咳小兒麻痺', from:addMonthsStr(BD,60), to:preSch, kw:'DTaP|Tdap|白喉|破傷風|小兒麻痺|四合一', note:'滿 5 歲到入國小前' },
+    { base:'flu', type:'疫苗', name:'流感疫苗', from:fluStart, to:'', every:12, len:6, kw:'流感', note:'每年 10 月開打；未滿 3 歲且累計只打過 1 劑、或第一次打的幼兒，要再打第 2 劑（間隔 28 天以上）' },
+  ].map(d => ({ ...d, builtin:true, ...(B[d.base] || {}) }));
+  (S.kiwi_care_custom || []).forEach(c => defs.push({ ...c, base:c.id, builtin:false, kw: c.kw || c.name }));
   // 塗氟：上次塗氟 + 6 個月，補助到入國小前
   const fl = kiwiEv.filter(e => /塗氟/.test(e.title || '')).sort((a, b) => a.event_date.localeCompare(b.event_date));
   const lastF = fl.filter(e => e.event_date <= t).slice(-1)[0];
   const fNext = lastF ? addMonthsStr(lastF.event_date, 6) : t;
-  if (fNext <= preSch) list.push({ key:'fluor_' + fNext.slice(0, 7), type:'塗氟', name:'塗氟', from: lastF ? addDaysStr(fNext, -30) : t, to:null, due:fNext, kw:/塗氟/, after: lastF ? lastF.event_date : null,
-    note: lastF ? `上次 ${lastF.event_date}，每半年一次，補助到入國小前` : '找不到上次塗氟的行程；記錄後就會自動算下次日期' });
-
+  const fo = B.fluor || {};
+  if (fNext <= preSch) defs.push({ base:'fluor', builtin:true, type:'塗氟', name:'塗氟', ...fo, key:'fluor_' + fNext.slice(0, 7), from: lastF ? addDaysStr(fNext, -30) : t, to:'', due:fNext, kw:'塗氟', after: lastF ? lastF.event_date : null,
+    note: fo.note || (lastF ? `上次 ${lastF.event_date}，每半年一次，補助到入國小前` : '找不到上次塗氟的行程；按「已完成」填上次日期，就會自動算下次') });
+  return { defs, kiwiEv };
+}
+function careItems(ev, withHidden){
+  const t = todayStr(), { defs, kiwiEv } = careDefs(ev);
+  const list = [];
+  defs.forEach(d => {
+    if (d.hidden && !withHidden) return;
+    const every = num(d.every);
+    if (!every){ list.push({ ...d, key: d.key || d.base }); return; }
+    // 重複項目：顯示「這一期」和「下一期」
+    let k = 0, o = d.from;
+    while (addMonthsStr(d.from, (k + 1) * every) <= t && k < 200) k++;
+    o = addMonthsStr(d.from, k * every);
+    [0, 1].forEach(j => { const from = j ? addMonthsStr(d.from, (k + 1) * every) : o;
+      if (d.to && from > d.to) return;
+      const end = addDaysStr(addMonthsStr(from, num(d.len) || every), -1);
+      const label = d.base === 'flu' ? `（${from.slice(0, 4)}–${Number(from.slice(0, 4)) + 1} 季）` : `（${from.slice(0, 7).replace('-', '/')}）`;
+      list.push({ ...d, key: d.base + '_' + from, name: d.name + label, from, to: end, repeat:true }); });
+  });
   const done = S.kiwi_care_done || {};
+  // 舊版流感的完成紀錄（flu_2026）也要認得
   return list.map(it => {
-    const due = it.due || it.from;
-    const lo = it.after ? addDaysStr(it.after, 1) : addDaysStr(it.from, it.type === '健檢' ? 0 : -60);
-    const hits = kiwiEv.filter(e => it.kw.test(e.title || '') && e.event_date >= lo && (!it.to || e.event_date <= addDaysStr(it.to, 60)));
+    const due = it.due || it.from, re = new RegExp(it.kw || it.name, 'i');
+    const lo = it.after ? addDaysStr(it.after, 1) : (it.repeat ? it.from : addDaysStr(it.from, it.type === '健檢' ? 0 : -60));
+    const hi = it.to ? (it.repeat ? it.to : addDaysStr(it.to, 60)) : null;
+    const hits = kiwiEv.filter(e => re.test(e.title || '') && e.event_date >= lo && (!hi || e.event_date <= hi));
     const past = hits.filter(e => e.event_date < t || e.is_done).slice(-1)[0], next = hits.find(e => e.event_date >= t && !e.is_done);
+    const oldFlu = it.base === 'flu' ? done['flu_' + it.from.slice(0, 4)] : null;
     let st;
-    if (done[it.key]) st = { s:'done', txt:'已完成 ' + done[it.key], manual:true };
+    if (done[it.key] || oldFlu) st = { s:'done', txt:'已完成 ' + (done[it.key] || oldFlu), manual:true, mkey: done[it.key] ? it.key : 'flu_' + it.from.slice(0, 4) };
     else if (past) st = { s:'done', txt:'已完成 ' + past.event_date };
     else if (next) st = { s:'booked', txt:'已排 ' + md(next.event_date) };
-    else if (it.to && t > it.to) st = { s:'late', txt:'已過補助期限' };
-    else if (!it.to && t > addMonthsStr(due, 3)) st = { s:'check', txt:'請確認是否已打' };
+    else if (it.to && t > it.to) st = { s:'late', txt: it.repeat ? '這一期沒有紀錄' : '已過期限' };
+    else if (!it.to && t > addMonthsStr(due, 3)) st = { s:'check', txt:'請確認是否已完成' };
     else if (t >= it.from) st = { s:'now', txt: it.due && t < it.due ? `${dayDiff(t, it.due)} 天後到期` : '可以安排了' };
     else st = { s:'later', txt:`${dayDiff(t, it.from)} 天後` };
     return { ...it, due, st };
   });
 }
 const CARE_TAG = { done:'', booked:'', now:'clay', check:'red', late:'gray', later:'gray' };
+const CARE_TYPES = ['疫苗','健檢','塗氟','牙科','眼科','其他'];
+function openCareEdit(base, el){
+  const isNew = !base;
+  const ev = [], { defs } = careDefs(ev);
+  const d = isNew ? { type:'疫苗', name:'', from: todayStr(), to:'', every:0, kw:'', note:'' } : defs.find(x => x.base === base);
+  if (!d) return;
+  const lock = d.builtin && (num(d.every) || d.base === 'fluor'); // 重複或自動計算的內建項目不改日期
+  $('#mbox').innerHTML = `<h3>${isNew ? '新增健康時程項目' : '編輯「' + esc(d.name) + '」'}</h3>
+    <label class="f"><span>名稱</span><input id="ce_name" value="${esc(d.name)}"></label>
+    ${d.builtin ? '' : `<label class="f"><span>類型</span><select id="ce_type">${CARE_TYPES.map(x => `<option ${x === d.type ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`}
+    ${lock ? '<div class="count">日期會自動計算（流感每年 10 月、塗氟依上次日期＋6 個月）</div>' : `
+    <label class="f"><span>${d.builtin ? '開始日期' : '開始日期（重複的話填第一次）'}</span><input type="date" id="ce_from" value="${esc(d.from || '')}"></label>
+    <label class="f"><span>截止日期（可空白）</span><input type="date" id="ce_to" value="${esc(d.to || '')}"></label>`}
+    ${d.builtin ? '' : `<label class="f"><span>每幾個月重複一次（0 = 不重複，每年 = 12）</span><input type="number" id="ce_every" min="0" value="${num(d.every)}"></label>
+    <label class="f"><span>比對行程的關鍵字（行程標題有這個字就算已排／已完成；多個用 | 分開）</span><input id="ce_kw" value="${esc(d.kw || '')}" placeholder="例如：牙醫|看牙"></label>`}
+    <label class="f"><span>備註</span><textarea id="ce_note">${esc(d.note || '')}</textarea></label>
+    ${isNew ? '' : `<label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ce_hide" ${d.hidden ? 'checked' : ''} style="width:auto"><span style="margin:0">隱藏這一項</span></label>`}
+    <div class="mbtns">${isNew ? '' : d.builtin ? '<button class="btn ghost sm" id="ceReset">恢復預設</button>' : '<button class="btn ghost sm" id="ceDel" style="color:#B5544A">刪除</button>'}
+      <span class="sp"></span><button class="btn ghost" id="ceCancel">取消</button><button class="btn" id="ceSave">儲存</button></div>`;
+  $('#modal').classList.remove('hidden');
+  const close = () => $('#modal').classList.add('hidden');
+  const save = async next => { try { await saveSettings({ ...S, ...next }); close(); toast('已儲存 ✓'); renderKiwiCare(el); } catch (e) { toast('儲存失敗：' + e.message); } };
+  $('#ceCancel').onclick = close;
+  $('#ceSave').onclick = () => {
+    const v = id => { const x = $('#' + id); return x ? x.value.trim() : undefined; };
+    const name = v('ce_name'); if (!name) return toast('請填名稱');
+    if (v('ce_kw')) { try { new RegExp(v('ce_kw')); } catch (e) { return toast('關鍵字格式有誤'); } }
+    if (d.builtin){
+      const o = { name, note: v('ce_note'), hidden: $('#ce_hide')?.checked || false };
+      if (!lock){ o.from = v('ce_from') || d.from; o.to = v('ce_to'); }
+      return save({ kiwi_care_edit: { ...(S.kiwi_care_edit || {}), [d.base]: o } });
+    }
+    const from = v('ce_from'); if (!from) return toast('請填開始日期');
+    const item = { id: d.id || 'c' + Date.now(), name, type: v('ce_type'), from, to: v('ce_to'), every: num(v('ce_every')), kw: v('ce_kw'), note: v('ce_note'), hidden: $('#ce_hide')?.checked || false };
+    const arr = (S.kiwi_care_custom || []).filter(x => x.id !== item.id); arr.push(item);
+    save({ kiwi_care_custom: arr });
+  };
+  if ($('#ceReset')) $('#ceReset').onclick = () => { const m = { ...(S.kiwi_care_edit || {}) }; delete m[d.base]; save({ kiwi_care_edit: m }); };
+  if ($('#ceDel')) $('#ceDel').onclick = () => { if (confirm('確定刪除「' + d.name + '」？')) save({ kiwi_care_custom: (S.kiwi_care_custom || []).filter(x => x.id !== d.id) }); };
+}
 async function renderKiwiCare(el){
   const ev = await q('events', x => x.order('event_date'));
   const items = careItems(ev);
+  const hidden = careDefs(ev).defs.filter(d => d.hidden);
   const order = { now:0, check:1, booked:2, later:3, done:4, late:5 };
   items.sort((a, b) => order[a.st.s] - order[b.st.s] || a.due.localeCompare(b.due));
-  const row = it => `<div class="row" style="align-items:flex-start"><div class="l"><div><span class="tag gray">${it.type}</span>${esc(it.name)}</div>
-      <div class="count" style="margin:4px 0 0">${it.to ? `${it.from} ～ ${it.to}` : `建議 ${it.due}`}　${esc(it.note)}</div></div>
+  const row = it => `<div class="row" style="align-items:flex-start"><div class="l"><div><span class="tag gray">${esc(it.type || '其他')}</span>${esc(it.name)}${it.builtin ? '' : ' <span class="count">自訂</span>'}</div>
+      <div class="count" style="margin:4px 0 0">${it.to ? `${it.from} ～ ${it.to}` : `建議 ${it.due}`}　${esc(it.note || '')}</div></div>
     <div class="r" style="text-align:right;white-space:nowrap"><span class="tag ${CARE_TAG[it.st.s]}">${it.st.txt}</span>
-      <div style="margin-top:6px">${it.st.s === 'done' ? (it.st.manual ? `<button class="btn ghost sm" data-undo="${it.key}">取消</button>` : '')
-        : `<button class="btn sm" data-add="${it.key}">＋行程</button> <button class="btn ghost sm" data-done="${it.key}">已完成</button>`}</div></div></div>`;
+      <div style="margin-top:6px">${it.st.s === 'done' ? (it.st.manual ? `<button class="btn ghost sm" data-undo="${it.st.mkey}">取消完成</button>` : '')
+        : `<button class="btn sm" data-add="${it.key}">＋行程</button> <button class="btn ghost sm" data-done="${it.key}">已完成</button>`}
+        <button class="btn ghost sm" data-edit="${it.base}" title="編輯">✎</button></div></div></div>`;
   const grp = (title, f) => { const a = items.filter(f); return a.length ? `<div class="card" style="grid-column:1/-1"><h3>${hl('sprout', title)}</h3>${a.map(row).join('')}</div>` : ''; };
-  el.innerHTML = `<div class="note">依疾管署兒童預防接種時程、國健署兒童預防保健（2026/7/1 起 7+2 新制）和塗氟補助（到入國小前）自動計算。按「＋行程」會建立一般行程，日期、時間都可以自己改。已經做過但沒有記在網站的，按「已完成」就好。</div>
+  el.innerHTML = `<div class="toolbar"><button class="btn sm" id="careNew">＋ 自訂項目</button></div>
+    <div class="note">依疾管署兒童預防接種時程、國健署兒童預防保健（2026/7/1 起 7+2 新制）和塗氟補助（到入國小前）自動計算。按「＋行程」會建立一般行程，日期、時間都可以自己改；按 ✎ 可以修改名稱、日期、備註或隱藏。已經做過但沒有記在網站的，按「已完成」就好。</div>
     <div class="grid">${grp('現在要安排', it => ['now','check'].includes(it.st.s))}${grp('已排進行程', it => it.st.s === 'booked')}
     ${grp('之後', it => it.st.s === 'later')}${grp('已完成／已過期', it => ['done','late'].includes(it.st.s))}</div>
+    ${hidden.length ? `<div class="card" style="margin-top:14px"><h3>已隱藏</h3>${hidden.map(d => `<div class="row"><div class="l">${esc(d.name)}</div><div class="r"><button class="btn ghost sm" data-edit="${d.base}">✎ 編輯／取消隱藏</button></div></div>`).join('')}</div>` : ''}
     <div class="count" style="margin-top:10px">接種時程以兒童健康手冊和醫師建議為準。</div>`;
   const find = k => items.find(i => i.key === k);
+  $('#careNew').onclick = () => openCareEdit(null, el);
+  el.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openCareEdit(b.dataset.edit, el));
   el.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const it = find(b.dataset.add);
     const d = it.due < todayStr() ? todayStr() : it.due;
-    openForm('events', null, () => renderKiwiCare(el), { event_date: d, title: 'Kiwi ' + it.name.replace(/（.*?）/, '').trim(), who: 'Kiwi', category: '醫療', repeat_rule: 'none', note: it.note + '（健康時程自動建立）' }); });
+    openForm('events', null, () => renderKiwiCare(el), { event_date: d, title: 'Kiwi ' + it.name.replace(/（.*?）/, '').trim(), who: 'Kiwi', category: '醫療', repeat_rule: 'none', note: (it.note || '') + '（健康時程自動建立）' }); });
   el.querySelectorAll('[data-done]').forEach(b => b.onclick = async () => { const it = find(b.dataset.done);
     const d = prompt(`「${it.name}」完成日期（YYYY-MM-DD）`, todayStr()); if (!d) return;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.trim())) return toast('日期格式要像 2026-12-10');
-    if (it.type === '塗氟') { const { error } = await sb.from('events').insert({ event_date: d.trim(), title: 'Kiwi 塗氟', who: 'Kiwi', category: '醫療', repeat_rule: 'none', is_done: true, note: '健康時程補記' });
+    if (it.type === '塗氟' && it.base === 'fluor') { const { error } = await sb.from('events').insert({ event_date: d.trim(), title: 'Kiwi 塗氟', who: 'Kiwi', category: '醫療', repeat_rule: 'none', is_done: true, note: '健康時程補記' });
       if (error) return toast('儲存失敗：' + error.message); }
     else { try { await saveSettings({ ...S, kiwi_care_done: { ...(S.kiwi_care_done || {}), [it.key]: d.trim() } }); } catch (e) { return toast('儲存失敗：' + e.message); } }
     toast('已標記完成 ✓'); renderKiwiCare(el); });
   el.querySelectorAll('[data-undo]').forEach(b => b.onclick = async () => { const m = { ...(S.kiwi_care_done || {}) }; delete m[b.dataset.undo];
     try { await saveSettings({ ...S, kiwi_care_done: m }); renderKiwiCare(el); } catch (e) { toast('儲存失敗：' + e.message); } });
 }
-
 /* ---------- Kiwi：衣服鞋子快穿不下提醒 ---------- */
 function outgrowAlerts(km, sz){
   const out = [], margin = S.outgrow_margin === '' || S.outgrow_margin == null ? 3 : num(S.outgrow_margin);
