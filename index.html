@@ -188,6 +188,7 @@ select.mini{width:auto;padding:4px 10px;font-size:13px;border-radius:18px;border
 .wk-h b{color:var(--text);font-size:14px}
 nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
 .mob-only{display:none}
+@media print{#nav,.tabs,.no-print,header.top button,#toast{display:none!important}body,main{background:#fff!important}main{padding:0!important;margin:0!important}.card{break-inside:avoid;box-shadow:none!important;border:1px solid #eee}}
 @media (max-width:860px){nav#nav a.nav-out{display:none}.mob-only{display:inline-block}
   /* iPhone 輸入框字小於 16px 會自動放大畫面，手機上統一用 16px */
   input,select,textarea,.inp,.filters .inp,.step-add .inp{font-size:16px!important}}
@@ -244,7 +245,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v1.9';
+const VERSION = 'v2.0';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -413,7 +414,7 @@ const SECTIONS = [
   {id:'events', name:'行程', ic:'calendar', tabs:['v_cal','v_week','events','anniversaries']},
   {id:'todos', name:'待辦', ic:'check', tabs:['todos']},
   {id:'health', name:'健康', ic:'heart', tabs:['v_health','health_daily','exercises','health_goals']},
-  {id:'kiwi', name:'Kiwi', ic:'sprout', tabs:['v_kiwi','v_kiwi_tl','kiwi_measurements','kiwi_milestones','kiwi_language','kiwi_size_changes']},
+  {id:'kiwi', name:'Kiwi', ic:'sprout', tabs:['v_kiwi','v_kiwi_care','v_kiwi_tl','v_kiwi_year','kiwi_measurements','kiwi_milestones','kiwi_language','kiwi_size_changes']},
   {id:'money', name:'資產', ic:'wallet', tabs:['v_money','transactions','recurring_expenses','budgets','category_keywords','v_year','v_invest','trades','dividends','stocks','asset_snapshots']},
   {id:'items', name:'物品', ic:'box', tabs:['v_items','items']},
   {id:'settings', name:'設定', ic:'sliders'},
@@ -422,7 +423,7 @@ const SECTIONS = [
 /* ---------- 設定（存在 app_settings） ---------- */
 const DEFAULT_SETTINGS = {
   kiwi_birthday:'2024-07-03', shoe_margin:1, growth_rate_default:7, growth_rate_override:'',
-  kcal_target:1500, protein_target:100, water_target:2330, start_weight:66.6, father_height:180, mother_height:173, cash:'', cash_date:'', item_categories:['生活用品','衣物','玩具','書籍','教具','保養品','其他'], summer_start:'05-01', winter_start:'10-15', season_remind_days:30, gas_url:'', last_backup:'', last_backup_count:'',
+  kcal_target:1500, protein_target:100, water_target:2330, start_weight:66.6, father_height:180, mother_height:173, cash:'', cash_date:'', item_categories:['生活用品','衣物','玩具','書籍','教具','保養品','其他'], summer_start:'05-01', winter_start:'10-15', season_remind_days:30, gas_url:'', last_backup:'', outgrow_margin:3, kiwi_care_done:{}, last_backup_count:'',
   event_categories:['醫療','表演','課程','出遊','個人','工作','其他'], exp_categories:[...EXP_CATS], inc_categories:[...INC_CATS],
 };
 let S = {...DEFAULT_SETTINGS};
@@ -602,9 +603,11 @@ async function renderHome(){
     q('dividends', x=>x.gte('pay_date', range.sStr).lt('pay_date', range.eStr)),
     q('kiwi_measurements', x=>x.order('measure_date')),
     q('budgets', x=>x),
+    q('events', x=>x.eq('who','Kiwi')),
+    q('kiwi_size_changes', x=>x),
   ]);
   const err = res.find(r => r.error); if (err) { main.querySelector('.loading').textContent = '讀取失敗：' + err.error.message; return; }
-  const [ev, td, an, hd, ex, hg, it, tx, tr, st, dv, km, bg] = res.map(r => r.data);
+  const [ev, td, an, hd, ex, hg, it, tx, tr, st, dv, km, bg, kev, ksz] = res.map(r => r.data);
 
   // 1-1 問候
   const age = kiwiAgeAt(t);
@@ -697,7 +700,10 @@ async function renderHome(){
     ${(() => { const f = km.filter(x=>x.foot).slice(-1)[0]; return f ? `<div class="row"><div class="l">建議鞋長</div><div class="r">${(num(f.foot)+num(S.shoe_margin)).toFixed(1)} cm（腳長 ${f.foot}＋${S.shoe_margin}）</div></div>` : ''; })()}
     ${se ? sizeRows(se) : ''}
     ${(() => { const sr = seasonReminder(km); return sr ? `<div class="note" style="margin:8px 0 0;background:var(--green-l)">再 <b>${sr.days}</b> 天換季（${md(sr.start)}），Kiwi 的${sr.kind}建議買 <b>${sr.size}</b> 公分
-      <div style="margin-top:6px"><button class="btn sm" id="seasonBuy" data-t="Kiwi ${sr.kind} ${sr.size}cm" data-d="${sr.start}">＋ 加到待買清單</button></div></div>` : ''; })()}` : '<div class="empty">還沒有測量紀錄</div>'}</div>`;
+      <div style="margin-top:6px"><button class="btn sm" id="seasonBuy" data-t="Kiwi ${sr.kind} ${sr.size}cm" data-d="${sr.start}">＋ 加到待買清單</button></div></div>` : ''; })()}` : '<div class="empty">還沒有測量紀錄</div>'}
+    ${outgrowHtml(outgrowAlerts(km, ksz))}
+    ${(() => { const c = careItems(kev).filter(i => ['now','check'].includes(i.st.s) || (i.st.s === 'later' && dayDiff(t, i.from) <= 30));
+      return c.length ? `<div style="margin-top:10px"><div class="count" style="margin:0 0 4px">健康時程</div>${c.map(i => `<div class="row" data-go="kiwi" data-tab="v_kiwi_care" style="cursor:pointer"><div class="l">${esc(i.name)}</div><div class="r"><span class="tag ${CARE_TAG[i.st.s]}">${i.st.txt}</span></div></div>`).join('')}</div>` : ''; })()}</div>`;
 
   main.innerHTML = `<header class="top"><div><h2>總覽</h2><div class="sub">${d.getFullYear()} 年 ${md(t)}</div></div><button class="btn ghost sm mob-only" id="homeOut">登出</button></header>
     <div class="grid">${congrats}${hello}${quick}${evCard}${tdCard}${hCard}${mCard}${kCard}${itCard}${anCard}${backupCard()}</div>
@@ -705,6 +711,7 @@ async function renderHome(){
   bindGo(main);
   main.querySelectorAll('[data-q]').forEach(b => b.onclick = () => quickAdd(b.dataset.q));
   main.querySelectorAll('[data-backup]').forEach(b => b.onclick = () => cloudBackup(b));
+  bindOutBuy(main);
   if ($('#seasonBuy')) $('#seasonBuy').onclick = async () => { const b = $('#seasonBuy');
     const { data } = await sb.from('todos').select('id').eq('title', b.dataset.t).neq('status', '完成');
     if (data && data.length) return toast('已經在待買清單了');
@@ -914,7 +921,7 @@ function whoPR(kind, months, x){ const t = WHO_BOY[kind][months]; if (!t || !x) 
 const prText = p => p === null ? '—' : (p >= 3 && p <= 97 ? '正常範圍' : '超出 P3–P97，可詢問醫師');
 
 async function renderKiwiView(el){
-  const km = (await q('kiwi_measurements', x => x.order('measure_date')));
+  const [km, ksz] = await Promise.all([q('kiwi_measurements', x => x.order('measure_date')), q('kiwi_size_changes')]);
   if (!km.length){ el.innerHTML = '<div class="empty">還沒有測量紀錄</div>'; return; }
   const lastOf = k => km.filter(r => r[k] != null).slice(-2);
   const row = (name, k, kind, unit) => { const [p, l] = lastOf(k).length === 2 ? lastOf(k) : [null, lastOf(k)[0]]; if (!l) return '';
@@ -944,6 +951,7 @@ async function renderKiwiView(el){
       <div class="count" style="margin-top:6px">百分位依 WHO 2006 兒童生長標準（男），僅供參考，不是醫療診斷。</div></div>
     <div class="card"><h3>${hl('sprout','買衣服鞋子')}</h3>
       ${foot ? `<div class="row"><div class="l">建議鞋長</div><div class="r"><b>${(num(foot.foot) + num(S.shoe_margin)).toFixed(1)} cm</b>（腳長 ${foot.foot}＋${S.shoe_margin}）</div></div>` : ''}
+      ${outgrowHtml(outgrowAlerts(km, ksz))}
       ${se ? sizeRows(se) : ''}
       ${adult ? `<div class="row" style="margin-top:8px"><div class="l">預估成年身高</div><div class="r">${adult} cm（±8 cm，僅供參考）</div></div>` : ''}</div>
     <div class="card"><h3>${hl('sprout','每歲成長比較')}</h3><div class="tbl"><table><tr><th>區間</th><th>身高 cm</th><th>體重 kg</th><th>每月身高</th><th>每月體重</th></tr>${cmpRows}</table></div></div>
@@ -960,6 +968,7 @@ async function renderKiwiView(el){
       { label:'Kiwi', data: km.filter(r => r[k] != null).map(r => ({ x: monthsAt(r.measure_date), y: num(r[k]) })), borderColor:'#7C9A86', backgroundColor:'#7C9A86', pointRadius:2.5, borderWidth:2, tension:.25 }] },
     options:{ parsing:false, scales:{ x:{ type:'linear', min:0, max:maxM, ticks:{ stepSize:6, callback: v => v % 12 === 0 ? (v / 12) + '歲' : v + '月' } } },
       plugins:{ tooltip:{ callbacks:{ title: it => it[0].raw.x + ' 個月' } } } } });
+  bindOutBuy(el);
   draw('cH', 'h', 'height'); draw('cWt', 'w', 'weight'); draw('cHc', 'hc', 'head');
 }
 
@@ -1235,12 +1244,171 @@ async function renderWeek(el){
   el.querySelectorAll('.wk-d').forEach(c => c.onclick = () => openForm('events', null, () => renderWeek(el), { event_date: c.dataset.d }));
 }
 
+/* ---------- Kiwi：健康時程（疫苗、健檢、塗氟） ---------- */
+// 依 2026 年疾管署兒童預防接種時程、國健署兒童預防保健 7+2 新制（2026/7/1 起）、塗氟補助到入國小前
+function addMonthsStr(s, n){ const d = parseYmd(s); const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n);
+  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return ymd(d); }
+function addDaysStr(s, n){ const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); }
+function schoolStart(){ const b = parseYmd(S.kiwi_birthday); // 9/1 前滿 6 歲就入學
+  const y = b.getFullYear() + ((b.getMonth() + 1) * 100 + b.getDate() <= 901 ? 6 : 7); return `${y}-09-01`; }
+function careItems(ev){
+  const B = S.kiwi_birthday, t = todayStr(), sch = schoolStart(), preSch = addDaysStr(sch, -1);
+  const kiwiEv = ev.filter(e => e.who === 'Kiwi' || /kiwi/i.test(e.title || ''));
+  const list = [
+    { key:'check_2_3', type:'健檢', name:'兒童預防保健（2–3 歲）', from:addMonthsStr(B,24), to:addDaysStr(addMonthsStr(B,36),-1), kw:/健檢|預防保健|健康檢查/, note:'含兒童發展篩檢，記得帶兒童健康手冊' },
+    { key:'check_3_5', type:'健檢', name:'兒童預防保健（3–5 歲）', from:addMonthsStr(B,36), to:addDaysStr(addMonthsStr(B,60),-1), kw:/健檢|預防保健|健康檢查/, note:'含兒童發展篩檢，記得帶兒童健康手冊' },
+    { key:'check_5_7', type:'健檢', name:'兒童預防保健（5–7 歲）', from:addMonthsStr(B,60), to:addDaysStr(addMonthsStr(B,84),-1), kw:/健檢|預防保健|健康檢查/, note:'含兒童發展篩檢，記得帶兒童健康手冊' },
+    { key:'vax_je2', type:'疫苗', name:'日本腦炎疫苗 第 2 劑', from:addMonthsStr(B,27), to:null, kw:/日本腦炎|腦炎/, note:'建議滿 27 個月，與第 1 劑間隔 12 個月' },
+    { key:'vax_hepa2', type:'疫苗', name:'A 型肝炎疫苗 第 2 劑', from:addMonthsStr(B,27), to:null, kw:/A\s*型?肝|A肝/i, note:'建議滿 27 個月，與第 1 劑間隔至少 6 個月' },
+    { key:'vax_mmr2', type:'疫苗', name:'MMR 麻疹腮腺炎德國麻疹 第 2 劑', from:addMonthsStr(B,60), to:preSch, kw:/MMR|麻疹/i, note:'滿 5 歲到入國小前，可和 DTaP-IPV 同一天打' },
+    { key:'vax_dtap', type:'疫苗', name:'DTaP-IPV 白喉破傷風百日咳小兒麻痺', from:addMonthsStr(B,60), to:preSch, kw:/DTaP|Tdap|白喉|破傷風|小兒麻痺|四合一/i, note:'滿 5 歲到入國小前' },
+  ];
+  // 流感：每年 10 月開打，以「季」計算
+  const y = Number(t.slice(0, 4)), mo = Number(t.slice(5, 7));
+  const season = mo >= 10 ? y : (mo <= 3 ? y - 1 : y);
+  const sFrom = `${season}-10-01`, sTo = `${season + 1}-03-31`;
+  list.push({ key:'flu_' + season, type:'疫苗', name:`流感疫苗（${season}–${season + 1} 季）`, from:sFrom, to:sTo, kw:/流感/, note:'每年 10 月開打；未滿 3 歲且累計只打過 1 劑、或第一次打的幼兒，要再打第 2 劑（間隔 28 天以上）' });
+  // 塗氟：上次塗氟 + 6 個月，補助到入國小前
+  const fl = kiwiEv.filter(e => /塗氟/.test(e.title || '')).sort((a, b) => a.event_date.localeCompare(b.event_date));
+  const lastF = fl.filter(e => e.event_date <= t).slice(-1)[0];
+  const fNext = lastF ? addMonthsStr(lastF.event_date, 6) : t;
+  if (fNext <= preSch) list.push({ key:'fluor_' + fNext.slice(0, 7), type:'塗氟', name:'塗氟', from: lastF ? addDaysStr(fNext, -30) : t, to:null, due:fNext, kw:/塗氟/, after: lastF ? lastF.event_date : null,
+    note: lastF ? `上次 ${lastF.event_date}，每半年一次，補助到入國小前` : '找不到上次塗氟的行程；記錄後就會自動算下次日期' });
+
+  const done = S.kiwi_care_done || {};
+  return list.map(it => {
+    const due = it.due || it.from;
+    const lo = it.after ? addDaysStr(it.after, 1) : addDaysStr(it.from, it.type === '健檢' ? 0 : -60);
+    const hits = kiwiEv.filter(e => it.kw.test(e.title || '') && e.event_date >= lo && (!it.to || e.event_date <= addDaysStr(it.to, 60)));
+    const past = hits.filter(e => e.event_date < t || e.is_done).slice(-1)[0], next = hits.find(e => e.event_date >= t && !e.is_done);
+    let st;
+    if (done[it.key]) st = { s:'done', txt:'已完成 ' + done[it.key], manual:true };
+    else if (past) st = { s:'done', txt:'已完成 ' + past.event_date };
+    else if (next) st = { s:'booked', txt:'已排 ' + md(next.event_date) };
+    else if (it.to && t > it.to) st = { s:'late', txt:'已過補助期限' };
+    else if (!it.to && t > addMonthsStr(due, 3)) st = { s:'check', txt:'請確認是否已打' };
+    else if (t >= it.from) st = { s:'now', txt: it.due && t < it.due ? `${dayDiff(t, it.due)} 天後到期` : '可以安排了' };
+    else st = { s:'later', txt:`${dayDiff(t, it.from)} 天後` };
+    return { ...it, due, st };
+  });
+}
+const CARE_TAG = { done:'', booked:'', now:'clay', check:'red', late:'gray', later:'gray' };
+async function renderKiwiCare(el){
+  const ev = await q('events', x => x.order('event_date'));
+  const items = careItems(ev);
+  const order = { now:0, check:1, booked:2, later:3, done:4, late:5 };
+  items.sort((a, b) => order[a.st.s] - order[b.st.s] || a.due.localeCompare(b.due));
+  const row = it => `<div class="row" style="align-items:flex-start"><div class="l"><div><span class="tag gray">${it.type}</span>${esc(it.name)}</div>
+      <div class="count" style="margin:4px 0 0">${it.to ? `${it.from} ～ ${it.to}` : `建議 ${it.due}`}　${esc(it.note)}</div></div>
+    <div class="r" style="text-align:right;white-space:nowrap"><span class="tag ${CARE_TAG[it.st.s]}">${it.st.txt}</span>
+      <div style="margin-top:6px">${it.st.s === 'done' ? (it.st.manual ? `<button class="btn ghost sm" data-undo="${it.key}">取消</button>` : '')
+        : `<button class="btn sm" data-add="${it.key}">＋行程</button> <button class="btn ghost sm" data-done="${it.key}">已完成</button>`}</div></div></div>`;
+  const grp = (title, f) => { const a = items.filter(f); return a.length ? `<div class="card" style="grid-column:1/-1"><h3>${hl('sprout', title)}</h3>${a.map(row).join('')}</div>` : ''; };
+  el.innerHTML = `<div class="note">依疾管署兒童預防接種時程、國健署兒童預防保健（2026/7/1 起 7+2 新制）和塗氟補助（到入國小前）自動計算。按「＋行程」會建立一般行程，日期、時間都可以自己改。已經做過但沒有記在網站的，按「已完成」就好。</div>
+    <div class="grid">${grp('現在要安排', it => ['now','check'].includes(it.st.s))}${grp('已排進行程', it => it.st.s === 'booked')}
+    ${grp('之後', it => it.st.s === 'later')}${grp('已完成／已過期', it => ['done','late'].includes(it.st.s))}</div>
+    <div class="count" style="margin-top:10px">接種時程以兒童健康手冊和醫師建議為準。</div>`;
+  const find = k => items.find(i => i.key === k);
+  el.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const it = find(b.dataset.add);
+    const d = it.due < todayStr() ? todayStr() : it.due;
+    openForm('events', null, () => renderKiwiCare(el), { event_date: d, title: 'Kiwi ' + it.name.replace(/（.*?）/, '').trim(), who: 'Kiwi', category: '醫療', repeat_rule: 'none', note: it.note + '（健康時程自動建立）' }); });
+  el.querySelectorAll('[data-done]').forEach(b => b.onclick = async () => { const it = find(b.dataset.done);
+    const d = prompt(`「${it.name}」完成日期（YYYY-MM-DD）`, todayStr()); if (!d) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.trim())) return toast('日期格式要像 2026-12-10');
+    if (it.type === '塗氟') { const { error } = await sb.from('events').insert({ event_date: d.trim(), title: 'Kiwi 塗氟', who: 'Kiwi', category: '醫療', repeat_rule: 'none', is_done: true, note: '健康時程補記' });
+      if (error) return toast('儲存失敗：' + error.message); }
+    else { try { await saveSettings({ ...S, kiwi_care_done: { ...(S.kiwi_care_done || {}), [it.key]: d.trim() } }); } catch (e) { return toast('儲存失敗：' + e.message); } }
+    toast('已標記完成 ✓'); renderKiwiCare(el); });
+  el.querySelectorAll('[data-undo]').forEach(b => b.onclick = async () => { const m = { ...(S.kiwi_care_done || {}) }; delete m[b.dataset.undo];
+    try { await saveSettings({ ...S, kiwi_care_done: m }); renderKiwiCare(el); } catch (e) { toast('儲存失敗：' + e.message); } });
+}
+
+/* ---------- Kiwi：衣服鞋子快穿不下提醒 ---------- */
+function outgrowAlerts(km, sz){
+  const out = [], margin = S.outgrow_margin === '' || S.outgrow_margin == null ? 3 : num(S.outgrow_margin);
+  const h = km.filter(x => x.height).sort((a, b) => a.measure_date.localeCompare(b.measure_date)).slice(-1)[0];
+  const f = km.filter(x => x.foot).sort((a, b) => a.measure_date.localeCompare(b.measure_date)).slice(-1)[0];
+  const lastOf = kind => sz.filter(x => x.kind === kind).sort((a, b) => a.change_date.localeCompare(b.change_date)).slice(-1)[0];
+  const cl = lastOf('衣服'), sh = lastOf('鞋子');
+  const n = v => { const m = String(v || '').match(/\d+(\.\d+)?/); return m ? Number(m[0]) : null; };
+  if (h && cl && n(cl.size)){ const s = n(cl.size), hh = num(h.height), gap = s - hh;
+    let ns = Math.ceil((hh + margin) / 10) * 10; if (ns <= s) ns = s + 10;
+    if (gap <= margin) out.push({ kind:'衣服', level: gap <= 0 ? 'red' : 'clay', size: ns,
+      text: gap <= 0 ? `身高 ${hh} cm 已經超過衣服尺寸 ${s}，該換 ${ns} 號了` : `身高 ${hh} cm，離衣服尺寸 ${s} 只剩 ${gap.toFixed(1)} cm，快穿不下了，下一個尺寸是 ${ns}` }); }
+  if (f && sh && n(sh.size)){ const need = num(f.foot) + num(S.shoe_margin), s = n(sh.size);
+    if (need > s) out.push({ kind:'鞋子', level:'red', text:`腳長 ${f.foot} cm＋預留 ${S.shoe_margin} = ${need.toFixed(1)} cm，目前鞋子 ${s} 太小了`, size: need.toFixed(1) });
+    else if (need > s - 0.5) out.push({ kind:'鞋子', level:'clay', text:`腳長 ${f.foot} cm，目前鞋子 ${s} 只剩 ${(s - need + num(S.shoe_margin)).toFixed(1)} cm 空間，快穿不下了`, size: (need + 0.5).toFixed(1) }); }
+  return out;
+}
+function outgrowHtml(al){
+  return al.map(a => `<div class="note" style="margin:8px 0 0;${a.level === 'red' ? 'background:#F3DEDA' : ''}">👕 ${esc(a.text)}
+    <div style="margin-top:6px"><button class="btn sm" data-outbuy="Kiwi ${a.kind} ${a.size}${a.kind === '衣服' ? '號' : ' cm'}">＋ 加到待買清單</button></div></div>`).join('');
+}
+function bindOutBuy(root){
+  root.querySelectorAll('[data-outbuy]').forEach(b => b.onclick = async e => { e.stopPropagation(); const t = b.dataset.outbuy;
+    const { data } = await sb.from('todos').select('id').eq('title', t).neq('status', '完成');
+    if (data && data.length) return toast('已經在待買清單了');
+    const { error } = await sb.from('todos').insert({ title: t, todo_type:'待買', who:'Kiwi', priority:'中', status:'未開始', note:'快穿不下提醒自動建立' });
+    toast(error ? '加入失敗：' + error.message : '已加到待買清單 ✓'); });
+}
+
+/* ---------- Kiwi：年度回顧 ---------- */
+let kiwiYear = null;
+async function renderKiwiYear(el){
+  const [km, ms, lg, sz, ev, tx] = await Promise.all([q('kiwi_measurements', x => x.order('measure_date')), q('kiwi_milestones', x => x.order('month')),
+    q('kiwi_language', x => x.order('log_date')), q('kiwi_size_changes', x => x.order('change_date')), q('events', x => x.order('event_date')),
+    q('transactions', x => x.eq('who', 'Kiwi').eq('tx_type', '支出'))]);
+  const years = [...new Set([...km.map(r => r.measure_date), ...ms.map(r => r.month), ...lg.map(r => r.log_date), ...ev.filter(e => e.who === 'Kiwi').map(e => e.event_date)]
+    .map(d => d.slice(0, 4)).filter(y => y <= todayStr().slice(0, 4)))].sort().reverse();
+  if (!years.length){ el.innerHTML = '<div class="empty">還沒有紀錄</div>'; return; }
+  kiwiYear = years.includes(kiwiYear) ? kiwiYear : years[0];
+  const Y = kiwiYear, inY = d => d && d.slice(0, 4) === Y;
+  const yEnd = Y === todayStr().slice(0, 4) ? todayStr() : `${Y}-12-31`;
+  const kmY = km.filter(r => inY(r.measure_date)), msY = ms.filter(r => inY(r.month)), lgY = lg.filter(r => inY(r.log_date)), szY = sz.filter(r => inY(r.change_date));
+  const evY = ev.filter(e => e.who === 'Kiwi' && inY(e.event_date) && e.event_date <= todayStr()), txY = tx.filter(x => inY(ymd(new Date(x.tx_time))));
+  const split = s => String(s || '').split(/[、，,\n]+/).map(x => x.trim()).filter(Boolean);
+  const learned = msY.flatMap(r => split(r.learned)), firsts = msY.flatMap(r => split(r.firsts)), places = [...new Set(msY.flatMap(r => split(r.places)))];
+  const grow = k => { const a = kmY.filter(r => r[k] != null); if (a.length < 2) return null; return { a: a[0], b: a[a.length - 1], d: num(a[a.length - 1][k]) - num(a[0][k]) }; };
+  const gh = grow('height'), gw = grow('weight');
+  const spend = txY.reduce((a, x) => a + num(x.amount), 0);
+  const byCat = {}; txY.forEach(x => byCat[x.category || '其他'] = (byCat[x.category || '其他'] || 0) + num(x.amount));
+  const evCat = {}; evY.forEach(e => (evCat[e.category || '其他'] ||= []).push(e));
+  const kpi = (k, v, s = '') => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div>${s ? `<div class="k">${s}</div>` : ''}</div>`;
+  const bStart = `${Y}-01-01` < S.kiwi_birthday ? S.kiwi_birthday : `${Y}-01-01`;
+  el.innerHTML = `<div class="toolbar no-print"><select class="inp" id="kyYear" style="max-width:120px">${years.map(y => `<option ${y === Y ? 'selected' : ''}>${y}</option>`).join('')}</select>
+      <button class="btn ghost sm" id="kyPrint">列印／存成 PDF</button></div>
+    <div class="card hello" style="margin-bottom:14px"><div style="opacity:.9;font-size:14px">年度回顧</div><div class="big">Kiwi 的 ${Y}</div>
+      <div style="margin-top:6px">${kiwiAgeAt(bStart) || '出生'} → ${kiwiAgeAt(yEnd)}</div></div>
+    <div class="grid">
+      <div class="card" style="grid-column:1/-1"><h3>${hl('sprout','這一年')}</h3><div class="kpis">
+        ${kpi('長高', gh ? `+${gh.d.toFixed(1)} cm` : '—', gh ? `${gh.a.height} → ${gh.b.height} cm` : '')}
+        ${kpi('體重', gw ? `${gw.d >= 0 ? '+' : ''}${gw.d.toFixed(2)} kg` : '—', gw ? `${gw.a.weight} → ${gw.b.weight} kg` : '')}
+        ${kpi('學會的事', learned.length + ' 件')}${kpi('第一次', firsts.length + ' 次')}${kpi('去過的地方', places.length + ' 處')}
+        ${kpi('記下的話', lgY.length + ' 句')}${kpi('行程', evY.length + ' 個')}${kpi('Kiwi 花費', money(spend))}</div></div>
+      ${msY.length ? `<div class="card" style="grid-column:1/-1"><h3>${hl('sprout','每個月')}</h3>${msY.map(r => `<div class="row" style="align-items:flex-start"><div class="l" style="flex:none;width:92px"><b>${Number(r.month.slice(5, 7))} 月</b><div class="count" style="margin:2px 0 0">${kiwiAgeAt(r.month.slice(0, 8) + '28')}</div></div>
+        <div style="flex:1;font-size:14px">${[r.learned && `<div><span class="tag">學會</span>${esc(r.learned)}</div>`, r.firsts && `<div><span class="tag clay">第一次</span>${esc(r.firsts)}</div>`, r.places && `<div><span class="tag gray">去過</span>${esc(r.places)}</div>`, r.note && `<div class="count">${esc(r.note)}</div>`].filter(Boolean).join('')}</div></div>`).join('')}</div>` : ''}
+      ${lgY.length ? `<div class="card"><h3>${hl('sprout','Kiwi 說')}</h3>${lgY.map(r => `<div class="row"><div class="l">「${esc(r.words)}」${r.context ? `<span class="count">　${esc(r.context)}</span>` : ''}</div><div class="r">${kiwiAgeAt(r.log_date)}</div></div>`).join('')}</div>` : ''}
+      ${evY.length ? `<div class="card"><h3>${hl('calendar','一起做的事')}</h3>${Object.entries(evCat).sort((a, b) => b[1].length - a[1].length).map(([c, a]) => `<div class="row" style="align-items:flex-start"><div class="l"><b>${esc(c)}</b> ${a.length} 次<div class="count" style="margin:2px 0 0">${esc([...new Set(a.map(e => e.title.replace(/^kiwi\s*/i, '')))].slice(0, 12).join('、'))}</div></div></div>`).join('')}</div>` : ''}
+      ${kmY.length ? `<div class="card"><h3>${hl('sprout','身高體重')}</h3>${chartBox('kyChart', 220)}</div>` : ''}
+      ${spend ? `<div class="card"><h3>${hl('wallet','Kiwi 的花費')}</h3>${Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div class="row"><div class="l">${esc(c)}</div><div class="r">${money(v)}　<span class="count">${Math.round(v / spend * 100)}%</span></div></div>`).join('')}</div>` : ''}
+      ${szY.length ? `<div class="card"><h3>${hl('sprout','換尺寸')}</h3>${szY.map(r => `<div class="row"><div class="l">${esc(r.kind)} 換成 <b>${esc(r.size)}</b></div><div class="r">${md(r.change_date)}</div></div>`).join('')}</div>` : ''}
+    </div>`;
+  $('#kyYear').onchange = e => { kiwiYear = e.target.value; renderKiwiYear(el); };
+  $('#kyPrint').onclick = () => window.print();
+  if (kmY.length) mkChart('kyChart', { type:'line', data:{ labels: kmY.map(r => r.measure_date.slice(5)), datasets:[
+      { label:'身高 cm', data: kmY.map(r => r.height ?? null), borderColor:'#7C9A86', backgroundColor:'#7C9A86', yAxisID:'y', spanGaps:true, tension:.25 },
+      { label:'體重 kg', data: kmY.map(r => r.weight ?? null), borderColor:'#C9A27E', backgroundColor:'#C9A27E', yAxisID:'y1', spanGaps:true, tension:.25 }] },
+    options:{ scales:{ y:{ position:'left' }, y1:{ position:'right', grid:{ drawOnChartArea:false } } } } });
+}
+
 const VIEWS = {
   v_week:{ label:'週曆', render: renderWeek },
   v_cal:{ label:'月曆', render: renderCalendar },
   v_health:{ label:'總覽', render: renderHealthView },
   v_kiwi:{ label:'總覽', render: renderKiwiView },
+  v_kiwi_care:{ label:'健康時程', render: renderKiwiCare },
   v_kiwi_tl:{ label:'時間軸', render: renderKiwiTimeline },
+  v_kiwi_year:{ label:'年度回顧', render: renderKiwiYear },
   v_money:{ label:'本月', render: renderMoneyMonth },
   v_year:{ label:'年度統計', render: renderMoneyYear },
   v_invest:{ label:'投資總覽', render: renderInvest },
@@ -1655,6 +1823,7 @@ function renderSettings(){
     ['start_weight','減重起始體重（kg）','number'],['father_height','爸爸身高（cm，預估成年身高用）','number'],['mother_height','媽媽身高（cm）','number'],
     ['kcal_target','每日熱量上限（kcal）','number'],['protein_target','每日蛋白質目標（g）','number'],['water_target','每日喝水目標（ml）','number'],
     ['summer_start','換季：夏天從幾月幾號開始（例如 05-01）','text'],['winter_start','換季：冬天從幾月幾號開始（例如 10-15）','text'],['season_remind_days','換季前幾天開始提醒買衣服','number'],
+    ['outgrow_margin','衣服快穿不下提醒：身高離尺寸剩幾公分就提醒','number'],
     ['gas_url','Apps Script 網址（雲端備份用，結尾是 /exec）','url'],
   ];
   $('#main').innerHTML = `<header class="top"><div><h2>設定</h2><div class="sub">登入帳號：${esc(USER.email)}</div></div></header>
