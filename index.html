@@ -8,7 +8,10 @@
 <meta name="apple-mobile-web-app-title" content="日日 Hibi">
 <meta name="theme-color" content="#F4F1EA">
 <title>Emi &amp; Kiwi 日日 Hibi</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%237C9A86'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white'>日</text></svg>">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
@@ -188,6 +191,14 @@ select.mini{width:auto;padding:4px 10px;font-size:13px;border-radius:18px;border
 .wk-h b{color:var(--text);font-size:14px}
 nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
 .mob-only{display:none}
+#splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:opacity .45s}
+#splash img{width:96px;height:96px;border-radius:24px;margin-bottom:14px;box-shadow:0 6px 20px rgba(124,154,134,.25)}
+#splash h1{margin:0;font-size:26px;color:var(--green-d);letter-spacing:1px}
+#splash p{margin:6px 0 0;color:var(--muted);font-size:14px;letter-spacing:2px}
+#splash.out{opacity:0;pointer-events:none}
+.lay-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.lay-row .nm{flex:1}.lay-row.off .nm{color:var(--muted);text-decoration:line-through}
+.lay-row button{min-width:36px}
 @media print{#nav,.tabs,.no-print,header.top button,#toast{display:none!important}body,main{background:#fff!important}main{padding:0!important;margin:0!important}.card{break-inside:avoid;box-shadow:none!important;border:1px solid #eee}}
 @media (max-width:860px){nav#nav a.nav-out{display:none}.mob-only{display:inline-block}
   /* iPhone 輸入框字小於 16px 會自動放大畫面，手機上統一用 16px */
@@ -216,6 +227,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
 <body>
 
 <!-- 登入畫面 -->
+<div id="splash"><img src="icon-192.png" alt=""><div class="duo">Emi &amp; Kiwi</div><h1>日日 Hibi</h1><p>今天也好好過日子</p></div>
 <section id="login" class="hidden">
   <form class="login-box" id="loginForm">
     <div class="login-head">
@@ -245,7 +257,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v2.0';
+const VERSION = 'v2.1';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -423,7 +435,7 @@ const SECTIONS = [
 /* ---------- 設定（存在 app_settings） ---------- */
 const DEFAULT_SETTINGS = {
   kiwi_birthday:'2024-07-03', shoe_margin:1, growth_rate_default:7, growth_rate_override:'',
-  kcal_target:1500, protein_target:100, water_target:2330, start_weight:66.6, father_height:180, mother_height:173, cash:'', cash_date:'', item_categories:['生活用品','衣物','玩具','書籍','教具','保養品','其他'], summer_start:'05-01', winter_start:'10-15', season_remind_days:30, gas_url:'', last_backup:'', outgrow_margin:3, kiwi_care_done:{}, last_backup_count:'',
+  kcal_target:1500, protein_target:100, water_target:2330, start_weight:66.6, father_height:180, mother_height:173, cash:'', cash_date:'', item_categories:['生活用品','衣物','玩具','書籍','教具','保養品','其他'], summer_start:'05-01', winter_start:'10-15', season_remind_days:30, gas_url:'', last_backup:'', home_cards:[], outgrow_margin:3, kiwi_care_done:{}, last_backup_count:'',
   event_categories:['醫療','表演','課程','出遊','個人','工作','其他'], exp_categories:[...EXP_CATS], inc_categories:[...INC_CATS],
 };
 let S = {...DEFAULT_SETTINGS};
@@ -584,6 +596,33 @@ async function cloudBackup(btn){
     toast('備份失敗：' + e.message); btn.disabled = false; btn.textContent = old;
   }
 }
+/* ---------- 儀表板卡片：排序與隱藏 ---------- */
+const HOME_CARDS = [['hello','今天'],['quick','快速新增'],['events','接下來 7 天'],['todos','今日待辦'],['health','健康'],['money','本月資產'],
+  ['kiwi','Kiwi'],['items','物品提醒'],['anniv','生日紀念日'],['backup','雲端備份']];
+function homeLayout(){
+  const saved = Array.isArray(S.home_cards) ? S.home_cards.filter(c => HOME_CARDS.some(h => h[0] === c.id)) : [];
+  HOME_CARDS.forEach(([id]) => { if (!saved.some(c => c.id === id)) saved.push({ id, show: true }); });
+  return saved;
+}
+function openLayout(){
+  let lay = homeLayout().map(c => ({ ...c }));
+  const name = id => HOME_CARDS.find(h => h[0] === id)[1];
+  const draw = () => {
+    $('#mbox').innerHTML = `<h3>調整總覽版面</h3><div class="count" style="margin:0 0 6px">用箭頭調整順序，取消勾選就會隱藏</div>
+      ${lay.map((c, i) => `<div class="lay-row ${c.show ? '' : 'off'}"><input type="checkbox" data-show="${i}" ${c.show ? 'checked' : ''}><span class="nm">${name(c.id)}</span>
+        <button class="btn ghost sm" data-up="${i}" ${i ? '' : 'disabled'}>↑</button><button class="btn ghost sm" data-dn="${i}" ${i < lay.length - 1 ? '' : 'disabled'}>↓</button></div>`).join('')}
+      <div class="mbtns"><button class="btn ghost sm" id="layReset">恢復預設</button><span class="sp"></span><button class="btn ghost" id="layCancel">取消</button><button class="btn" id="laySave">儲存</button></div>`;
+    $('#mbox').querySelectorAll('[data-show]').forEach(b => b.onchange = () => { lay[+b.dataset.show].show = b.checked; draw(); });
+    $('#mbox').querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i = +b.dataset.up; [lay[i - 1], lay[i]] = [lay[i], lay[i - 1]]; draw(); });
+    $('#mbox').querySelectorAll('[data-dn]').forEach(b => b.onclick = () => { const i = +b.dataset.dn; [lay[i + 1], lay[i]] = [lay[i], lay[i + 1]]; draw(); });
+    $('#layReset').onclick = () => { lay = HOME_CARDS.map(([id]) => ({ id, show: true })); draw(); };
+    $('#layCancel').onclick = () => $('#modal').classList.add('hidden');
+    $('#laySave').onclick = async () => {
+      try { await saveSettings({ ...S, home_cards: lay }); $('#modal').classList.add('hidden'); toast('版面已儲存 ✓'); renderHome(); }
+      catch (e) { toast('儲存失敗：' + e.message); } };
+  };
+  draw(); $('#modal').classList.remove('hidden');
+}
 async function renderHome(){
   const main = $('#main'); const t = todayStr(); const d = new Date();
   main.innerHTML = `<header class="top"><div><h2>總覽</h2><div class="sub">${d.getFullYear()} 年 ${md(t)}</div></div></header><div class="loading">載入中…</div>`;
@@ -705,13 +744,15 @@ async function renderHome(){
     ${(() => { const c = careItems(kev).filter(i => ['now','check'].includes(i.st.s) || (i.st.s === 'later' && dayDiff(t, i.from) <= 30));
       return c.length ? `<div style="margin-top:10px"><div class="count" style="margin:0 0 4px">健康時程</div>${c.map(i => `<div class="row" data-go="kiwi" data-tab="v_kiwi_care" style="cursor:pointer"><div class="l">${esc(i.name)}</div><div class="r"><span class="tag ${CARE_TAG[i.st.s]}">${i.st.txt}</span></div></div>`).join('')}</div>` : ''; })()}</div>`;
 
-  main.innerHTML = `<header class="top"><div><h2>總覽</h2><div class="sub">${d.getFullYear()} 年 ${md(t)}</div></div><button class="btn ghost sm mob-only" id="homeOut">登出</button></header>
-    <div class="grid">${congrats}${hello}${quick}${evCard}${tdCard}${hCard}${mCard}${kCard}${itCard}${anCard}${backupCard()}</div>
+  main.innerHTML = `<header class="top"><div><h2>總覽</h2><div class="sub">${d.getFullYear()} 年 ${md(t)}</div></div><div><button class="btn ghost sm" id="homeLay">調整版面</button> <button class="btn ghost sm mob-only" id="homeOut">登出</button></div></header>
+    <div class="grid">${congrats}${(() => { const map = { hello, quick, events: evCard, todos: tdCard, health: hCard, money: mCard, kiwi: kCard, items: itCard, anniv: anCard, backup: backupCard() };
+      return homeLayout().filter(c => c.show).map(c => map[c.id]).join(''); })()}</div>
     <div class="count" style="margin-top:18px;text-align:center">${VERSION}</div>`;
   bindGo(main);
   main.querySelectorAll('[data-q]').forEach(b => b.onclick = () => quickAdd(b.dataset.q));
   main.querySelectorAll('[data-backup]').forEach(b => b.onclick = () => cloudBackup(b));
   bindOutBuy(main);
+  $('#homeLay').onclick = openLayout;
   if ($('#seasonBuy')) $('#seasonBuy').onclick = async () => { const b = $('#seasonBuy');
     const { data } = await sb.from('todos').select('id').eq('title', b.dataset.t).neq('status', '完成');
     if (data && data.length) return toast('已經在待買清單了');
@@ -1873,12 +1914,16 @@ $('#loginForm').onsubmit = async e => {
   const { error } = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lPass').value });
   if (error) $('#lErr').textContent = /Invalid login/i.test(error.message) ? 'Email 或密碼不正確' : error.message;
 };
+const splashAt = Date.now();
+function hideSplash(){ const el = $('#splash'); if (!el || el.classList.contains('out')) return;
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 500); }, Math.max(0, 700 - (Date.now() - splashAt))); }
+setTimeout(hideSplash, 6000); // 網路很慢時也不要一直卡在開啟畫面
 async function start(session){
   USER = session?.user || null;
-  if (!USER){ $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); return; }
+  if (!USER){ $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); hideSplash(); return; }
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   try { await loadSettings(); } catch(e){}
-  const h = location.hash.slice(1); go(SECTIONS.some(s => s.id === h) ? h : 'home');
+  const h = location.hash.slice(1); await go(SECTIONS.some(s => s.id === h) ? h : 'home'); hideSplash();
 }
 let started = false;
 sb.auth.onAuthStateChange((ev, session) => {
