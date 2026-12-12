@@ -258,7 +258,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v2.4';
+const VERSION = 'v2.5';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -302,7 +302,7 @@ const hl = (n, t) => `<span class="hl">${ic(n, 18)}${t}</span>`;
 const WHO = ['我','Kiwi'];
 const EXP_CATS = ['餐飲','交通','衣物鞋包','日用品','育兒用品','保養美妝','醫療','保險','玩具','書籍學習','課程教育','娛樂休閒','通訊訂閱','信仰','美容美髮','其他','歷史彙總'];
 const INC_CATS = ['薪資','其他收入'];
-const PAY = ['信用卡','現金','轉帳','行動支付','其他'];
+const PAY = ['信用卡','現金','轉帳','未標記'];
 const REPEAT = [['none','不重複'],['weekly','每週'],['monthly','每月'],['every_n_months','每 N 個月'],['yearly','每年']];
 
 /* ---------- 每張資料表的欄位設定 ---------- */
@@ -1593,7 +1593,7 @@ function filteredRows(tab){
   const df = dateField(cfg);
   let rows = rowsCache.filter(r => !(tab === 'todos' && r.parent_id));
   if (kw) rows = rows.filter(r => JSON.stringify(r).toLowerCase().includes(kw));
-  Object.entries(st.f).forEach(([k, v]) => { if (v) rows = rows.filter(r => String(r[k] ?? '') === v); });
+  Object.entries(st.f).forEach(([k, v]) => { if (v) rows = rows.filter(r => String(r[k] ?? (k === 'payment' ? '未標記' : '')) === v); });
   if (st.year && df) rows = rows.filter(r => { const v = r[df.k]; if (!v) return false; return (df.t === 'datetime' ? ymd(new Date(v)) : String(v)).slice(0, 4) === st.year; });
   if (st.month && df) rows = rows.filter(r => { const v = r[df.k]; if (!v) return false; return (df.t === 'datetime' ? ymd(new Date(v)) : String(v)).slice(0, 7) === st.month; });
   const sorter = SORTS[tab] && SORTS[tab][st.sort] && SORTS[tab][st.sort][1];
@@ -1690,7 +1690,8 @@ function batchEdit(tab, sec){
   $('#bCancel').onclick = () => closeModal();
   $('#bOk').onclick = async () => {
     const f = cur(); const v = readVal(f);
-    if (v === null || v === undefined || v === '__new__') return $('#ferr').textContent = '請選擇要改成什麼';
+    const unmarked = f.k === 'payment' && ($('#f_payment')?.value === '未標記');
+    if ((v === null && !unmarked) || v === undefined || v === '__new__') return $('#ferr').textContent = '請選擇要改成什麼';
     const patch = { [f.k]: v };
     if (tab === 'todos' && f.k === 'status') patch.done_at = v === '完成' ? new Date().toISOString() : null;
     for (let i = 0; i < ids.length; i += 200){
@@ -1739,7 +1740,7 @@ function readVal(f){
   const el = $('#f_' + f.k); if (!el) return undefined;
   if (f.t === 'check') return el.checked;
   const v = el.value.trim();
-  if (v === '') return null;
+  if (v === '' || (f.k === 'payment' && v === '未標記')) return null;
   if (f.t === 'number') return Number(v);
   if (f.t === 'datetime') return new Date(v).toISOString();
   if (f.t === 'month') return v + '-01';
@@ -1810,6 +1811,7 @@ function openForm(table, row, after, presets, mode){
   const cfg = T[table]; const isNew = !row; pendingAfter = null;
   const vals = {};
   cfg.fields.forEach(f => { vals[f.k] = row ? row[f.k] : (presets && presets[f.k] !== undefined ? presets[f.k] : (typeof f.def === 'function' ? f.def() : f.def)); });
+  if ('payment' in vals && !vals.payment && cfg.fields.some(f => f.k === 'payment')) vals.payment = '未標記';
   const toItemBtn = '';
   $('#mbox').innerHTML = `<h3>${isNew ? '新增' : '編輯'}${cfg.label}</h3>
     <form id="mform"><div class="fgrid">${cfg.fields.map(f => inputHtml(f, vals[f.k])).join('')}</div>
