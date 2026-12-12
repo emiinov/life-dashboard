@@ -92,7 +92,11 @@ header.top .sub{color:var(--muted);font-size:14px}
 .btn.red{background:var(--red)}
 .btn.sm{padding:6px 12px;font-size:13px;border-radius:10px}
 .btn.full{width:100%;padding:12px}
-label.f{display:block;font-size:13px;color:var(--muted);margin:0 0 12px}
+label.f{display:block;font-size:13px;color:var(--muted);margin:0 0 12px;min-width:0}
+label.f input,label.f select,label.f textarea{min-width:0;max-width:100%;display:block}
+input[type=date],input[type=time],input[type=datetime-local],input[type=month]{-webkit-appearance:none;appearance:none;min-height:42px;text-align:left}
+#modal .box *{max-width:100%}
+body.modal-open{overflow:hidden;position:fixed;width:100%}
 label.f>span{display:block;margin-bottom:4px}
 label.f input,label.f select,label.f textarea,.inp{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;outline:none;font-size:15px}
 label.f input:focus,label.f select:focus,label.f textarea:focus,.inp:focus{border-color:var(--green)}
@@ -123,7 +127,7 @@ input.ck{width:18px;height:18px;accent-color:var(--green);flex:none;margin:0}
 .item.sel{outline:2px solid var(--green)!important;background:var(--green-l)}
 /* ---------- modal & toast ---------- */
 #modal{position:fixed;inset:0;background:rgba(40,38,32,.35);display:flex;align-items:flex-end;justify-content:center;z-index:50}
-#modal .box{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
+#modal .box{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;border-radius:22px 22px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
 @media (min-width:861px){#modal{align-items:center}#modal .box{border-radius:22px}}
 #modal h3{margin:0 0 14px;font-size:18px}
 .mbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
@@ -258,7 +262,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v2.5';
+const VERSION = 'v2.6';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -1871,6 +1875,12 @@ async function renderSteps(parent, after){
   $('#stepBtn').onclick = add;
   $('#stepIn').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); add(); } };
 }
+// 視窗打開時，背後的頁面不能滑動；視窗只能上下捲動
+(() => { let y = 0; const m = $('#modal');
+  new MutationObserver(() => { const open = !m.classList.contains('hidden');
+    if (open && !document.body.classList.contains('modal-open')) { y = window.scrollY; document.body.style.top = -y + 'px'; document.body.classList.add('modal-open'); }
+    else if (!open && document.body.classList.contains('modal-open')) { document.body.classList.remove('modal-open'); document.body.style.top = ''; window.scrollTo(0, y); }
+  }).observe(m, { attributes: true, attributeFilter: ['class'] }); })();
 function closeModal(){ $('#modal').classList.add('hidden'); $('#mbox').innerHTML = ''; if (pendingAfter){ const f = pendingAfter; pendingAfter = null; f(); } }
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 function friendlyErr(e){
