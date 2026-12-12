@@ -258,7 +258,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v2.3';
+const VERSION = 'v2.4';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -1600,6 +1600,17 @@ function filteredRows(tab){
   if (sorter) rows = [...rows].sort(sorter);
   return rows;
 }
+function budgetSummary(){
+  const all = rowsCache, tot = all.find(r => r.category === '總預算');
+  const cats = all.filter(r => r.category !== '總預算'), sumC = cats.reduce((a, r) => a + num(r.monthly_amount), 0);
+  const T = tot ? num(tot.monthly_amount) : 0, diff = T - sumC;
+  return `<div class="card" style="margin-bottom:12px"><h3>${hl('wallet','預算總覽')}</h3>
+    <div class="row"><div class="l">分類預算合計（${cats.length} 項）</div><div class="r"><b>${money(sumC)}</b></div></div>
+    <div class="row"><div class="l">總預算</div><div class="r">${tot ? `<b>${money(T)}</b>` : '<span class="tag gray">還沒設定</span>'}</div></div>
+    ${tot ? `<div class="row"><div class="l">${diff >= 0 ? '還沒分配到分類' : '分類加起來超過總預算'}</div><div class="r"><span class="tag ${diff >= 0 ? '' : 'red'}">${diff >= 0 ? money(diff) : '超過 ' + money(-diff)}</span></div></div>
+      <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100, T ? sumC / T * 100 : 0)}%;${diff < 0 ? 'background:#B5544A' : ''}"></i></div>` : ''}
+    <div class="count" style="margin:8px 0 0">沒有設預算的分類，不會算在合計裡。</div></div>`;
+}
 function drawList(tab, sec){
   const cfg = T[tab]; const st = listState[tab] ||= { f:{}, month:'', sort:0, showDone:false };
   let rows = filteredRows(tab);
@@ -1646,6 +1657,7 @@ function drawList(tab, sec){
     html += `<div class="done-toggle" id="doneTg">${st.showDone ? '▾' : '▸'} 已完成（${doneRows.length}）</div>`;
     if (st.showDone) html += doneRows.slice(0, 300).map(itemHtml).join('');
   }
+  if (tab === 'budgets' && rowsCache.length) html = budgetSummary() + html;
   $('#list').innerHTML = html || `<div class="empty">${filtered ? '沒有符合條件的資料' : '還沒有資料，按「新增」開始記錄'}</div>`;
   if ($('#doneTg')) $('#doneTg').onclick = () => { st.showDone = !st.showDone; drawList(tab, sec); };
   $('#list').querySelectorAll('.item').forEach(el => el.onclick = () => {
