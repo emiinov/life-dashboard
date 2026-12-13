@@ -201,6 +201,15 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
 #splash h1{margin:0;font-size:26px;color:var(--green-d);letter-spacing:1px}
 #splash p{margin:6px 0 0;color:var(--muted);font-size:14px;letter-spacing:2px}
 #splash.out{opacity:0;pointer-events:none}
+.pitem{border-top:1px dashed var(--line);padding:12px 0}
+.step-add .btn{white-space:nowrap;flex:none}
+.linkbtn{border:0;background:none;color:var(--green-d);font-size:14px;padding:6px 4px;cursor:pointer}
+.pitem:first-of-type{border-top:0}
+.pstep{display:flex;align-items:center;gap:10px;padding:6px 0 6px 4px;font-size:15px;color:var(--text)}
+.pstep input{width:20px;height:20px;accent-color:var(--green);flex:none}
+.pstep span{flex:1}
+.pstep .sdone{color:var(--muted);text-decoration:line-through}
+.pstep .sx{border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer}
 .lay-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
 .lay-row .nm{flex:1}.lay-row.off .nm{color:var(--muted);text-decoration:line-through}
 .lay-row button{min-width:36px}
@@ -262,7 +271,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v2.6';
+const VERSION = 'v2.7';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -295,6 +304,13 @@ const ICON = {
   sprout:'<path d="M12 20.5v-8"/><path d="M12 12.5c0-3.8-2.8-6-7-6 0 3.8 2.8 6 7 6z"/><path d="M12 10.5c0-3.4 2.4-5.8 6.5-5.8 0 3.4-2.4 5.8-6.5 5.8z"/>',
   wallet:'<rect x="3.5" y="6.5" width="17" height="13.5" rx="3.5"/><path d="M3.5 10.5h17"/><path d="M15.5 15h2"/><path d="M6.5 6.5 15 3.8a1.5 1.5 0 0 1 1.9 1.1l.4 1.6"/>',
   box:'<path d="M3.8 7.8 12 4l8.2 3.8v8.6L12 20.5l-8.2-4.1z"/><path d="M3.8 7.8 12 11.8l8.2-4M12 11.8v8.7"/>',
+  plane:'<path d="M10.5 13.5 4 11l1.2-1.4 7 .4 4.3-4.6a1.9 1.9 0 0 1 2.7 2.7L14.6 12.4l.4 7-1.4 1.2-2.5-6.5"/><path d="m7.5 16.5-2 .5-.5 2"/>',
+  suitcase:'<rect x="4" y="7.5" width="16" height="12" rx="3"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M9 12v3M15 12v3"/>',
+  school:'<path d="M3 9.5 12 5l9 4.5-9 4.5z"/><path d="M7 11.5v4.2c1.4 1.3 3 2 5 2s3.6-.7 5-2v-4.2M21 9.5v5"/>',
+  cart:'<path d="M3.5 4.5h2.2l2 10.5h10.3l1.8-7.5H7"/><circle cx="9.5" cy="18.8" r="1.3"/><circle cx="16.5" cy="18.8" r="1.3"/>',
+  book:'<path d="M12 6.5C10.3 5.2 7.8 4.8 4.5 5v13.5c3.3-.2 5.8.2 7.5 1.5 1.7-1.3 4.2-1.7 7.5-1.5V5c-3.3-.2-5.8.2-7.5 1.5zM12 6.5V20"/>',
+  star:'<path d="m12 4.2 2.4 4.9 5.3.8-3.9 3.8.9 5.3-4.7-2.5-4.7 2.5.9-5.3-3.9-3.8 5.3-.8z"/>',
+  flag:'<path d="M5.5 20.5V4.5"/><path d="M5.5 5c4-2 6.5 2 11 0v8c-4.5 2-7-2-11 0"/>',
   logout:'<path d="M14 4h3.5A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14"/><path d="M10 16.5 5.5 12 10 7.5M5.5 12H15"/>',
   sliders:'<path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"/><circle cx="15" cy="7.5" r="2"/><circle cx="9" cy="16.5" r="2"/>',
   gift:'<rect x="4" y="9.5" width="16" height="10.5" rx="2.5"/><path d="M3.5 9.5h17M12 9.5V20"/><path d="M12 9.5C10 9.5 7.8 8.6 7.8 6.9c0-2.2 3.2-1.9 4.2 2.6 1-4.5 4.2-4.8 4.2-2.6 0 1.7-2.2 2.6-4.2 2.6z"/>',
@@ -328,8 +344,13 @@ const T = {
     fields:[{k:'title',l:'名稱',t:'text',req:1},{k:'the_date',l:'日期（含年份）',t:'date',req:1},
       {k:'kind',l:'類型',t:'select',o:['生日','紀念日'],def:'生日'},{k:'remind_days',l:'提前幾天提醒',t:'number',def:7},{k:'note',l:'備註',t:'area'}],
     card:r=>({t:r.title, s:`${r.the_date} · 每年 ${parseYmd(r.the_date).getMonth()+1}/${parseYmd(r.the_date).getDate()}`, x:`<span class="tag clay">${esc(r.kind)}</span>`}) },
+  projects: { label:'專案', icon:'📁', order:['created_at',false],
+    fields:[{k:'name',l:'專案名稱',t:'text',req:1,wide:1},{k:'icon',l:'圖示',t:'select',o:()=>PROJ_ICONS,def:'flag',req:1},
+      {k:'status',l:'狀態',t:'select',o:['進行中','完成','封存'],def:'進行中',req:1},{k:'deadline',l:'期限',t:'date'},
+      {k:'budget',l:'預算（選填）',t:'number'},{k:'note',l:'備註',t:'area'}],
+    card:r=>({t:r.name, s:[r.deadline?`期限 ${md(r.deadline)}`:'', r.budget?`預算 ${money(r.budget)}`:''].filter(Boolean).join(' · '), x:`<span class="tag gray">${esc(r.status)}</span>`}) },
   todos: { label:'待辦清單', icon:'✅', order:['created_at',false],
-    fields:[{k:'title',l:'標題',t:'text',req:1,wide:1},{k:'todo_type',l:'類型',t:'select',o:['待辦','待規劃','待買'],def:'待辦'},
+    fields:[{k:'title',l:'標題',t:'text',req:1,wide:1},{k:'project_id',l:'專案',t:'select',o:()=>projOpts()},{k:'todo_type',l:'類型',t:'select',o:['待辦','待規劃','待買'],def:'待辦'},
       {k:'status',l:'狀態',t:'select',o:['未開始','進行中','完成'],def:'未開始'},{k:'who',l:'對象',t:'select',o:WHO,def:'我'},
       {k:'priority',l:'優先順序',t:'select',o:['高','中','低'],def:'中'},{k:'due_date',l:'期限',t:'date'},
       {k:'quantity',l:'數量（待買）',t:'number'},{k:'budget',l:'預算（待買）',t:'number'},{k:'brand',l:'想買的品牌（待買）',t:'text'},
@@ -337,7 +358,7 @@ const T = {
     sort:(a,b)=>{ const da=a.status==='完成', db=b.status==='完成'; if(da!==db) return da?1:-1;
       return (a.due_date||'9999').localeCompare(b.due_date||'9999'); },
     card:r=>{ const od = r.due_date && r.status!=='完成' && r.due_date<todayStr();
-      return {t:r.title, s:[r.todo_type, r.due_date?`期限 ${md(r.due_date)}`:'', r.brand].filter(Boolean).join(' · '),
+      return {t:r.title, s:[r.project_id?`📁 ${projName(r.project_id)}`:'', r.todo_type, r.due_date?`期限 ${md(r.due_date)}`:'', r.brand].filter(Boolean).join(' · '),
       x:`${od?'<span class="tag red">逾期</span>':''}<span class="tag ${r.status==='進行中'?'clay':'gray'}">${esc(r.status)}</span>`, done:r.status==='完成'}; } },
   health_daily: { label:'每日紀錄', icon:'💚', order:['log_date',false],
     fields:[{k:'log_date',l:'日期',t:'date',req:1,def:()=>todayStr()},{k:'weight',l:'體重 kg（每週填一次）',t:'number'},
@@ -376,8 +397,8 @@ const T = {
     fields:[{k:'tx_type',l:'收支',t:'select',o:['支出','收入'],def:'支出'},{k:'tx_time',l:'時間',t:'datetime',req:1,def:()=>nowLocal()},
       {k:'item',l:'項目',t:'text',req:1},{k:'amount',l:'金額',t:'number',req:1},
       {k:'who',l:'對象',t:'select',o:WHO,def:'我'},{k:'category',l:'分類',t:'select',o:()=>[...S.exp_categories,...S.inc_categories],custom:()=>($('#f_tx_type')?.value==='收入'?'inc_categories':'exp_categories')},
-      {k:'payment',l:'付款方式',t:'select',o:PAY},{k:'note',l:'備註',t:'area'}],
-    card:r=>({t:r.item||r.category, s:`${fmtTime(r.tx_time)} · ${r.category||'未分類'}${r.who==='Kiwi'?' · Kiwi':''}${r.payment?` · ${r.payment}`:''}`,
+      {k:'payment',l:'付款方式',t:'select',o:PAY},{k:'project_id',l:'專案（選填）',t:'select',o:()=>projOpts()},{k:'note',l:'備註',t:'area'}],
+    card:r=>({t:r.item||r.category, s:`${fmtTime(r.tx_time)} · ${r.category||'未分類'}${r.who==='Kiwi'?' · Kiwi':''}${r.payment?` · ${r.payment}`:''}${r.project_id?` · 📁 ${projName(r.project_id)}`:''}`,
       x:`<b class="${r.tx_type==='收入'?'neg':''}">${r.tx_type==='收入'?'+':'-'}${money(r.amount)}</b>`}) },
   recurring_expenses: { label:'固定支出', icon:'🔁', order:['day_of_month',true], extra:['last_posted_month'],
     fields:[{k:'item',l:'項目',t:'text',req:1},{k:'amount',l:'金額',t:'number',req:1},{k:'day_of_month',l:'每月幾號',t:'number',def:1},
@@ -429,7 +450,7 @@ const T = {
 const SECTIONS = [
   {id:'home', name:'總覽', ic:'home'},
   {id:'events', name:'行程', ic:'calendar', tabs:['v_cal','v_week','events','anniversaries']},
-  {id:'todos', name:'待辦', ic:'check', tabs:['todos']},
+  {id:'todos', name:'待辦', ic:'check', tabs:['todos','v_projects']},
   {id:'health', name:'健康', ic:'heart', tabs:['v_health','health_daily','exercises','health_goals']},
   {id:'kiwi', name:'Kiwi', ic:'sprout', tabs:['v_kiwi','v_kiwi_care','v_kiwi_tl','v_kiwi_year','kiwi_measurements','kiwi_milestones','kiwi_language','kiwi_size_changes']},
   {id:'money', name:'資產', ic:'wallet', tabs:['v_money','transactions','recurring_expenses','budgets','category_keywords','v_year','v_invest','trades','dividends','stocks','asset_snapshots']},
@@ -603,7 +624,7 @@ async function cloudBackup(btn){
 }
 /* ---------- 儀表板卡片：排序與隱藏 ---------- */
 const HOME_CARDS = [['hello','今天'],['quick','快速新增'],['events','接下來 7 天'],['todos','今日待辦'],['health','健康'],['money','本月資產'],
-  ['kiwi','Kiwi'],['items','物品提醒'],['anniv','生日紀念日'],['backup','雲端備份']];
+  ['kiwi','Kiwi'],['items','物品提醒'],['anniv','生日紀念日'],['projects','進行中專案'],['backup','雲端備份']];
 function homeLayout(){
   const saved = Array.isArray(S.home_cards) ? S.home_cards.filter(c => HOME_CARDS.some(h => h[0] === c.id)) : [];
   HOME_CARDS.forEach(([id]) => { if (!saved.some(c => c.id === id)) saved.push({ id, show: true }); });
@@ -651,6 +672,16 @@ async function renderHome(){
     q('kiwi_size_changes', x=>x),
   ]);
   const err = res.find(r => r.error); if (err) { main.querySelector('.loading').textContent = '讀取失敗：' + err.error.message; return; }
+  // 專案（資料庫還沒加專案表時也不影響總覽）
+  let pjCard = '';
+  try {
+    const [pr, pt, px] = await Promise.all([q('projects', x=>x.eq('status','進行中').order('deadline',{nullsFirst:false})), q('todos', x=>x), q('transactions', x=>x.not('project_id','is',null))]);
+    if (!pr.error){ PROJECTS = pr.data || [];
+      pjCard = `<div class="card"><h3>${hl('flag','進行中專案')} <span class="more" data-go="todos" data-tab="v_projects">全部 ›</span></h3>${
+        PROJECTS.length ? PROJECTS.slice(0, 5).map(p => { const st = projStats(p, pt.data || [], px.data || []);
+          return `<div class="hproj" data-hpid="${p.id}" style="cursor:pointer;padding:8px 0;border-bottom:1px dashed var(--line)"><div class="row" style="border:0;padding:0"><div class="l">${ic(p.icon||'flag',18)} ${esc(p.name)}</div><div class="r"><span class="count" style="margin:0">${st.pct}%${p.deadline?`・${md(p.deadline)}`:''}</span></div></div><div class="bar" style="margin-top:6px"><i style="width:${st.pct}%"></i></div></div>`; }).join('')
+        : '<div class="empty" style="padding:8px 0">還沒有進行中的專案</div>'}</div>`; }
+  } catch(e){}
   const [ev, td, an, hd, ex, hg, it, tx, tr, st, dv, km, bg, kev, ksz] = res.map(r => r.data);
 
   // 1-1 問候
@@ -750,7 +781,7 @@ async function renderHome(){
       return c.length ? `<div style="margin-top:10px"><div class="count" style="margin:0 0 4px">健康時程</div>${c.map(i => `<div class="row" data-go="kiwi" data-tab="v_kiwi_care" style="cursor:pointer"><div class="l">${esc(i.name)}</div><div class="r"><span class="tag ${CARE_TAG[i.st.s]}">${i.st.txt}</span></div></div>`).join('')}</div>` : ''; })()}</div>`;
 
   main.innerHTML = `<header class="top"><div><h2>總覽</h2><div class="sub">${d.getFullYear()} 年 ${md(t)}</div></div><div><button class="btn ghost sm" id="homeLay">調整版面</button> <button class="btn ghost sm mob-only" id="homeOut">登出</button></div></header>
-    <div class="grid">${congrats}${(() => { const map = { hello, quick, events: evCard, todos: tdCard, health: hCard, money: mCard, kiwi: kCard, items: itCard, anniv: anCard, backup: backupCard() };
+    <div class="grid">${congrats}${(() => { const map = { hello, quick, events: evCard, todos: tdCard, health: hCard, money: mCard, kiwi: kCard, items: itCard, anniv: anCard, projects: pjCard, backup: backupCard() };
       return homeLayout().filter(c => c.show).map(c => map[c.id]).join(''); })()}</div>
     <div class="count" style="margin-top:18px;text-align:center">${VERSION}</div>`;
   bindGo(main);
@@ -758,6 +789,7 @@ async function renderHome(){
   main.querySelectorAll('[data-backup]').forEach(b => b.onclick = () => cloudBackup(b));
   bindOutBuy(main);
   $('#homeLay').onclick = openLayout;
+  main.querySelectorAll('[data-hpid]').forEach(b => b.onclick = () => { projOpen = +b.dataset.hpid; currentTab.todos = 'v_projects'; go('todos'); });
   if ($('#seasonBuy')) $('#seasonBuy').onclick = async () => { const b = $('#seasonBuy');
     const { data } = await sb.from('todos').select('id').eq('title', b.dataset.t).neq('status', '完成');
     if (data && data.length) return toast('已經在待買清單了');
@@ -1512,11 +1544,118 @@ async function renderKiwiYear(el){
     options:{ scales:{ y:{ position:'left' }, y1:{ position:'right', grid:{ drawOnChartArea:false } } } } });
 }
 
+/* ---------- 待辦：專案（資料夾 → 項目 → 小步驟） ---------- */
+let PROJECTS = [];
+const PROJ_ICONS = [['plane','飛機・旅行'],['suitcase','行李箱・出遊'],['school','學校・報名'],['home','房子・居家'],['gift','禮物・節日'],['cart','購物'],
+  ['book','書本・學習'],['star','星星・願望'],['flag','旗子・目標'],['heart','愛心・健康'],['sprout','小芽・Kiwi'],['wallet','錢包・理財'],['calendar','日曆・活動'],['box','箱子・整理']];
+async function loadProjects(){ try { const { data } = await sb.from('projects').select('*').order('created_at'); PROJECTS = data || []; } catch(e){ PROJECTS = []; } return PROJECTS; }
+const projOpts = () => PROJECTS.filter(p => p.status !== '封存').map(p => [String(p.id), p.name]);
+const projName = id => (PROJECTS.find(p => String(p.id) === String(id)) || {}).name || '';
+// 小步驟勾選後，自動更新上層狀態：勾了一部分＝進行中，全部勾完＝完成
+async function syncParentStatus(parentId){
+  const { data } = await sb.from('todos').select('status').eq('parent_id', parentId);
+  const steps = data || []; if (!steps.length) return;
+  const d = steps.filter(s => s.status === '完成').length;
+  const st = d === steps.length ? '完成' : d > 0 ? '進行中' : '未開始';
+  await sb.from('todos').update({ status: st, done_at: st === '完成' ? new Date().toISOString() : null }).eq('id', parentId);
+}
+function projStats(p, todos, txs){
+  const items = todos.filter(t => String(t.project_id) === String(p.id) && !t.parent_id);
+  const ids = new Set(items.map(t => t.id));
+  const steps = todos.filter(t => ids.has(t.parent_id));
+  const spent = txs.filter(x => String(x.project_id) === String(p.id) && x.tx_type !== '收入').reduce((a, x) => a + num(x.amount), 0);
+  // 進度：有小步驟的項目看步驟，沒有的看項目本身
+  let tot = 0, done = 0;
+  items.forEach(it => { const ss = steps.filter(s => s.parent_id === it.id);
+    if (ss.length){ tot += ss.length; done += ss.filter(s => s.status === '完成').length; } else { tot += 1; done += it.status === '完成' ? 1 : 0; } });
+  return { items, steps, spent, tot, done, pct: tot ? Math.round(done / tot * 100) : 0, itemsDone: items.filter(i => i.status === '完成').length };
+}
+function projCardHtml(p, s){
+  const od = p.deadline && p.status === '進行中' && p.deadline < todayStr();
+  return `<div class="card proj" data-pid="${p.id}" style="cursor:pointer">
+    <div class="row" style="border:0;padding:0"><div class="l" style="font-weight:600;font-size:16px;color:var(--text)">${ic(p.icon || 'flag', 20)} ${esc(p.name)}</div>
+      <div class="r">${p.status !== '進行中' ? `<span class="tag gray">${esc(p.status)}</span>` : od ? '<span class="tag red">逾期</span>' : p.deadline ? `<span class="count" style="margin:0">期限 ${md(p.deadline)}</span>` : ''}</div></div>
+    <div class="bar" style="margin:10px 0 6px"><i style="width:${s.pct}%"></i></div>
+    <div class="count" style="margin:0">${s.items.length} 個項目・${s.tot ? `進度 ${s.done}/${s.tot}（${s.pct}%）` : '還沒有項目'}${p.budget ? `・花費 ${money(s.spent)} / ${money(p.budget)}` : s.spent ? `・花費 ${money(s.spent)}` : ''}</div></div>`;
+}
+let projShowAll = false, projOpen = null;
+async function renderProjects(el){
+  await loadProjects();
+  const [todos, txs] = await Promise.all([q('todos', x => x.order('created_at')), q('transactions', x => x.not('project_id', 'is', null))]);
+  if (projOpen && PROJECTS.some(p => p.id === projOpen)) return renderProjectDetail(el, PROJECTS.find(p => p.id === projOpen), todos, txs);
+  projOpen = null;
+  const list = PROJECTS.filter(p => projShowAll || p.status === '進行中');
+  const hidden = PROJECTS.length - list.length;
+  el.innerHTML = `<div class="toolbar"><button class="btn" id="projNew">＋ 新增專案</button>
+      ${hidden || projShowAll ? `<button class="btn ghost sm" id="projAll">${projShowAll ? '只看進行中' : `顯示已完成／封存（${hidden}）`}</button>` : ''}</div>
+    ${list.length ? `<div class="grid">${list.map(p => projCardHtml(p, projStats(p, todos, txs))).join('')}</div>`
+      : '<div class="empty">還沒有專案。旅行規劃、報名、搬家這種有很多項目的大事情，可以建成一個專案。</div>'}`;
+  $('#projNew').onclick = () => openForm('projects', null, () => renderProjects(el));
+  if ($('#projAll')) $('#projAll').onclick = () => { projShowAll = !projShowAll; renderProjects(el); };
+  el.querySelectorAll('[data-pid]').forEach(c => c.onclick = () => { projOpen = +c.dataset.pid; renderProjects(el); });
+}
+function renderProjectDetail(el, p, todos, txs){
+  const s = projStats(p, todos, txs);
+  const order = { '進行中':0, '未開始':1, '完成':2 };
+  const items = s.items.slice().sort((a, b) => order[a.status] - order[b.status] || (a.due_date || '9999').localeCompare(b.due_date || '9999'));
+  const pTx = txs.filter(x => String(x.project_id) === String(p.id)).sort((a, b) => String(b.tx_time).localeCompare(String(a.tx_time)));
+  const itemHtml = it => { const ss = s.steps.filter(x => x.parent_id === it.id); const dn = ss.filter(x => x.status === '完成').length;
+    const od = it.due_date && it.status !== '完成' && it.due_date < todayStr();
+    return `<div class="pitem" data-iid="${it.id}">
+      <div class="row" style="border:0;padding:0;align-items:flex-start"><div class="l" style="min-width:0">
+        <div style="font-weight:600;color:var(--text)${it.status === '完成' ? ';text-decoration:line-through;opacity:.6' : ''}">${esc(it.title)}</div>
+        <div class="count" style="margin:2px 0 0">${[it.due_date ? `期限 ${md(it.due_date)}` : '', it.who === 'Kiwi' ? 'Kiwi' : '', it.brand || ''].filter(Boolean).join(' · ')}</div></div>
+        <div class="r" style="white-space:nowrap">${od ? '<span class="tag red">逾期</span>' : ''}<span class="tag ${it.status === '完成' ? '' : it.status === '進行中' ? 'clay' : 'gray'}">${esc(it.status)}${ss.length ? ` ${dn}/${ss.length}` : ''}</span>
+          <button class="btn ghost sm" data-iedit="${it.id}" title="編輯">✎</button></div></div>
+      ${ss.map(x => `<label class="pstep"><input type="checkbox" data-sid="${x.id}" data-par="${it.id}" ${x.status === '完成' ? 'checked' : ''}><span class="${x.status === '完成' ? 'sdone' : ''}">${esc(x.title)}</span><button type="button" class="sx" data-sdel="${x.id}" data-par="${it.id}" title="刪除">×</button></label>`).join('')}
+      ${!ss.length ? `<label class="pstep"><input type="checkbox" data-self="${it.id}" ${it.status === '完成' ? 'checked' : ''}><span class="count" style="margin:0">${it.status === '完成' ? '已完成' : '完成就打勾'}</span></label>` : ''}
+      <button type="button" class="linkbtn" data-sopen="${it.id}">＋ 新增步驟</button>
+      <div class="step-add hidden" data-sbox="${it.id}" style="margin-top:6px"><input class="inp" data-sadd="${it.id}" placeholder="例如：比價、預約、付款"><button type="button" class="btn sm" data-sbtn="${it.id}">加入</button></div></div>`; };
+  el.innerHTML = `<div class="toolbar"><button class="btn ghost sm" id="projBack">‹ 所有專案</button><span class="sp"></span><button class="btn ghost sm" id="projEdit">編輯專案</button></div>
+    <div class="card" style="margin-bottom:14px"><h3 style="font-size:20px;justify-content:flex-start;gap:8px">${ic(p.icon || 'flag', 22)}<span>${esc(p.name)}</span> ${p.status !== '進行中' ? `<span class="tag gray">${esc(p.status)}</span>` : ''}</h3>
+      <div class="bar" style="margin:4px 0 6px"><i style="width:${s.pct}%"></i></div>
+      <div class="count" style="margin:0">進度 ${s.done}/${s.tot}（${s.pct}%）・項目完成 ${s.itemsDone}/${s.items.length}${p.deadline ? `・期限 ${p.deadline}（還有 ${Math.max(0, dayDiff(todayStr(), p.deadline))} 天）` : ''}</div>
+      ${p.budget ? `<div class="row" style="margin-top:10px"><div class="l">預算</div><div class="r"><b>${money(s.spent)}</b> / ${money(p.budget)}　<span class="tag ${s.spent > num(p.budget) ? 'red' : ''}">${s.spent > num(p.budget) ? '超過 ' + money(s.spent - num(p.budget)) : '還剩 ' + money(num(p.budget) - s.spent)}</span></div></div>
+        <div class="bar"><i style="width:${Math.min(100, s.spent / num(p.budget) * 100)}%;${s.spent > num(p.budget) ? 'background:#B5544A' : 'background:var(--clay)'}"></i></div>` : ''}
+      ${p.note ? `<div class="count" style="margin:10px 0 0;white-space:pre-wrap">${esc(p.note)}</div>` : ''}</div>
+    <div class="card"><h3>${hl('check', '項目')}</h3>
+      ${items.map(itemHtml).join('') || '<div class="empty" style="padding:10px 0">還沒有項目，先在下面新增，例如：機票、住宿、行程</div>'}
+      <div class="step-add" style="margin-top:12px"><input class="inp" id="itemIn" placeholder="新增項目，例如：機票、住宿、換匯"><button type="button" class="btn sm" id="itemBtn">新增項目</button></div></div>
+    <div class="card" style="margin-top:14px"><h3>${hl('wallet', '專案花費')}</h3>
+      ${pTx.length ? pTx.slice(0, 50).map(x => `<div class="row"><div class="l">${esc(x.item || x.category || '')}<div class="count" style="margin:2px 0 0">${fmtTime(x.tx_time)} · ${esc(x.category || '')}</div></div><div class="r"><b>${money(x.amount)}</b></div></div>`).join('')
+        : '<div class="count" style="margin:0">記帳時在「專案」欄選這個專案，花費就會出現在這裡。</div>'}</div>`;
+  const re = () => renderProjects(el);
+  $('#projBack').onclick = () => { projOpen = null; re(); };
+  $('#projEdit').onclick = () => openForm('projects', p, async () => { await loadProjects(); if (!PROJECTS.some(x => x.id === p.id)) projOpen = null; re(); });
+  const addItem = async () => { const v = $('#itemIn').value.trim(); if (!v) return;
+    const { error } = await sb.from('todos').insert({ title: v, project_id: p.id, todo_type: '待規劃', who: '我', priority: '中', status: '未開始' });
+    if (error) return toast('新增失敗：' + friendlyErr(error)); re(); };
+  $('#itemBtn').onclick = addItem; $('#itemIn').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); addItem(); } };
+  el.querySelectorAll('[data-iedit]').forEach(b => b.onclick = e => { e.stopPropagation(); const it = todos.find(t => t.id === +b.dataset.iedit); openForm('todos', it, re); });
+  el.querySelectorAll('[data-sid]').forEach(c => c.onchange = async () => { const done = c.checked;
+    await sb.from('todos').update({ status: done ? '完成' : '未開始', done_at: done ? new Date().toISOString() : null }).eq('id', +c.dataset.sid);
+    await syncParentStatus(+c.dataset.par); re(); });
+  el.querySelectorAll('[data-self]').forEach(c => c.onchange = async () => { const done = c.checked;
+    await sb.from('todos').update({ status: done ? '完成' : '未開始', done_at: done ? new Date().toISOString() : null }).eq('id', +c.dataset.self); re(); });
+  el.querySelectorAll('[data-sdel]').forEach(b => b.onclick = async e => { e.preventDefault();
+    await sb.from('todos').delete().eq('id', +b.dataset.sdel); await syncParentStatus(+b.dataset.par); re(); });
+  const addStep = async id => { const inp = el.querySelector(`[data-sadd="${id}"]`); const v = inp.value.trim(); if (!v) return;
+    const par = todos.find(t => t.id === id);
+    const { error } = await sb.from('todos').insert({ title: v, parent_id: id, todo_type: par.todo_type, who: par.who, priority: '中', status: '未開始' });
+    if (error) return toast('新增失敗：' + friendlyErr(error));
+    if (par.status === '完成') await sb.from('todos').update({ status: '進行中', done_at: null }).eq('id', id);
+    re(); };
+  el.querySelectorAll('[data-sbtn]').forEach(b => b.onclick = () => addStep(+b.dataset.sbtn));
+  el.querySelectorAll('[data-sopen]').forEach(b => b.onclick = () => { b.classList.add('hidden'); const bx = el.querySelector(`[data-sbox="${b.dataset.sopen}"]`); bx.classList.remove('hidden'); bx.querySelector('input').focus(); });
+  el.querySelectorAll('[data-sadd]').forEach(i => i.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); addStep(+i.dataset.sadd); } });
+}
+
 const VIEWS = {
   v_week:{ label:'週曆', render: renderWeek },
   v_cal:{ label:'月曆', render: renderCalendar },
   v_health:{ label:'總覽', render: renderHealthView },
   v_kiwi:{ label:'總覽', render: renderKiwiView },
+  v_projects:{ label:'專案', render: renderProjects },
   v_kiwi_care:{ label:'健康時程', render: renderKiwiCare },
   v_kiwi_tl:{ label:'時間軸', render: renderKiwiTimeline },
   v_kiwi_year:{ label:'年度回顧', render: renderKiwiYear },
@@ -1530,6 +1669,7 @@ const VIEWS = {
 let rowsCache = [], selMode = false, selected = new Set(), exByDay = {};
 async function renderSection(sec){
   killCharts();
+  if (['todos','money'].includes(sec.id)) await loadProjects();
   const tab = currentTab[sec.id] || sec.tabs[0]; const cfg = T[tab];
   const main = $('#main');
   const tabsHtml = sec.tabs.length > 1 ? `<div class="tabs">${sec.tabs.map(k => `<button data-tab="${k}" class="${k===tab?'on':''}">${VIEWS[k] ? VIEWS[k].label : T[k].label}</button>`).join('')}</div>` : '';
@@ -1866,8 +2006,8 @@ async function renderSteps(parent, after){
   const dirty = () => { pendingAfter = after; };
   box.querySelectorAll('.step').forEach(el => {
     el.querySelector('input').onchange = async e => { const done = e.target.checked;
-      await sb.from('todos').update({ status: done ? '完成' : '未開始', done_at: done ? new Date().toISOString() : null }).eq('id', el.dataset.id); dirty(); renderSteps(parent, after); };
-    el.querySelector('.sx').onclick = async () => { await sb.from('todos').delete().eq('id', el.dataset.id); dirty(); renderSteps(parent, after); };
+      await sb.from('todos').update({ status: done ? '完成' : '未開始', done_at: done ? new Date().toISOString() : null }).eq('id', el.dataset.id); await syncParentStatus(parent.id); dirty(); renderSteps(parent, after); };
+    el.querySelector('.sx').onclick = async () => { await sb.from('todos').delete().eq('id', el.dataset.id); await syncParentStatus(parent.id); dirty(); renderSteps(parent, after); };
   });
   const add = async () => { const v = $('#stepIn').value.trim(); if (!v) return;
     const { error } = await sb.from('todos').insert({ title: v, parent_id: parent.id, todo_type: parent.todo_type, who: parent.who, priority:'中', status:'未開始' });
