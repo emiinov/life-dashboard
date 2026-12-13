@@ -77,6 +77,14 @@ header.top .sub{color:var(--muted);font-size:14px}
 .kpi .v{font-size:18px;font-weight:600}
 .pos{color:#B4574F}.neg{color:#4C7A5E} /* 台股慣例：紅漲綠跌 */
 .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:20px;background:var(--green-l);color:var(--green-d);margin-right:4px;white-space:nowrap}
+.sec-h{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--green-d);margin:6px 2px 8px}
+.sec-h .ln{flex:1;height:1px;background:#E2DACB}.sec-a{font-weight:400;cursor:pointer}
+.pjc{background:var(--clay-l);border:1px solid #E6D3BC;border-radius:16px;padding:12px 14px;margin-bottom:10px;cursor:pointer}
+.pjc-t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;font-size:15px;color:#6E4A2A}
+.pjc-d{font-size:12px;font-weight:400;color:#9A7552;white-space:nowrap}
+.pjc-bar{height:6px;background:#EAD9C4;border-radius:3px;margin:9px 0 7px;overflow:hidden}.pjc-bar i{display:block;height:100%;background:var(--clay);border-radius:3px}
+.pjc-s{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#8E6845}
+.mwrap{position:relative;display:inline-flex;align-items:center}.mwrap input{position:absolute;inset:0;opacity:0;width:100%}
 .tag.clay{background:var(--clay-l);color:#8E6845}.tag.red{background:var(--red-l);color:#9B4F48}.tag.gray{background:#EEEBE4;color:var(--muted)}
 .bar{height:8px;background:var(--bg);border-radius:8px;overflow:hidden;margin-top:6px}
 .bar>i{display:block;height:100%;background:var(--green);border-radius:8px}
@@ -225,6 +233,16 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
 .tl-i .tag{flex:none;margin-top:1px}
 .cal-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .cal-top .sp{flex:1}
+.mp-t{display:inline-flex;align-items:center;gap:4px;background:#FFFDF8;border:1px solid #E2DACB;border-radius:20px;padding:5px 12px;font-weight:600;font-size:15px;color:var(--text);cursor:pointer;font-family:inherit}
+.mp-t svg{transition:transform .15s}.mp-t.open svg{transform:rotate(180deg)}
+.mpk{background:#FFFDF8;border:1px solid #E2DACB;border-radius:16px;padding:12px;margin:0 0 12px}
+.mpk-y{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:15px;font-weight:600}
+.mpk-y button{border:0;background:var(--green-l);color:var(--green-d);width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer}
+.mpk-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mpk-m{border:0;background:var(--bg);color:var(--text);border-radius:12px;padding:11px 0;font-size:14px;position:relative;cursor:pointer;font-family:inherit}
+.mpk-m.cur{background:var(--green);color:#fff}.mpk-m.now{box-shadow:inset 0 0 0 1.5px var(--clay)}
+.mpk-m i{position:absolute;top:5px;right:7px;width:5px;height:5px;border-radius:50%;background:var(--clay)}.mpk-m.cur i{background:#fff}
+.mpk-f{display:flex;justify-content:space-between;margin-top:10px;font-size:12px}.mpk-f a{color:var(--green-d);cursor:pointer}.mpk-f span{color:#9A7552}
 .cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cal-w{text-align:center;font-size:12px;color:var(--muted);padding:2px 0}
 .cal-c{min-height:78px;background:var(--bg);border-radius:10px;padding:4px 5px;cursor:pointer;overflow:hidden;border:1.5px solid transparent}
@@ -275,7 +293,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v3.1';
+const VERSION = 'v3.3';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -301,6 +319,8 @@ function monthRange(d = new Date()){
 
 /* ---------- 線條圖示 ---------- */
 const ICON = {
+  folder:'<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/>',
+  chevron:'<path d="m6 9.5 6 6 6-6"/>',
   home:'<path d="M3.5 10.5 12 3.8l8.5 6.7"/><path d="M5.5 9.2V20h13V9.2"/><path d="M10 20v-5.5h4V20"/>',
   calendar:'<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   check:'<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="m8.5 12.2 2.4 2.4 4.6-4.8"/>',
@@ -1278,6 +1298,21 @@ async function renderInvest(el){
 
 /* ---------- 行程月曆 ---------- */
 let calMonth = null, calDay = null;
+// 月份選單：點標題打開，上面切年份、下面 12 個月
+function monthPicker(btn, host, selY, selM, ev, onPick, onToday){
+  const has = new Set(ev.map(e => String(e.event_date || '').slice(0, 7)).filter(Boolean));
+  const now = new Date(), nY = now.getFullYear(), nM = now.getMonth() + 1;
+  let Y = selY;
+  const draw = () => {
+    host.innerHTML = `<div class="mpk"><div class="mpk-y"><button type="button" data-dy="-1" aria-label="前一年">‹</button><span>${Y} 年</span><button type="button" data-dy="1" aria-label="下一年">›</button></div>
+      <div class="mpk-g">${Array.from({ length: 12 }, (_, i) => i + 1).map(m => `<button type="button" class="mpk-m ${Y === selY && m === selM ? 'cur' : ''} ${Y === nY && m === nM ? 'now' : ''}" data-m="${m}">${m} 月${has.has(`${Y}-${pad(m)}`) ? '<i></i>' : ''}</button>`).join('')}</div>
+      <div class="mpk-f"><a data-today>回到今天</a><span>● 有行程的月份</span></div></div>`;
+    host.querySelectorAll('[data-dy]').forEach(b => b.onclick = () => { Y += +b.dataset.dy; draw(); });
+    host.querySelectorAll('[data-m]').forEach(b => b.onclick = () => onPick(Y, +b.dataset.m));
+    host.querySelector('[data-today]').onclick = onToday;
+  };
+  btn.onclick = () => { const open = !host.innerHTML; if (open){ Y = selY; draw(); } else host.innerHTML = ''; btn.classList.toggle('open', open); };
+}
 /* ---------- 國定假日（行政院人事行政總處辦公日曆，透過開放資料 CDN 取得，每週更新一次） ---------- */
 const HOLI = {};
 const HOLI_SRC = y => [`https://cdn.jsdelivr.net/gh/ruyut/TaiwanCalendar/data/${y}.json`, `https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/${y}.json`];
@@ -1312,8 +1347,8 @@ async function renderCalendar(el){
     cells += `<div class="cal-c ${ds === todayStr() ? 'today' : ''} ${ds === calDay ? 'on' : ''} ${ho && ho.off ? 'holi' : ''} ${ho && ho.work ? 'mkwk' : ''}" data-d="${ds}"><div class="cal-n">${d}</div>${ho ? `<div class="cal-h">${esc(ho.n)}</div>` : ''}
       ${list.slice(0, 3).map(x => `<div class="cal-e ${x.who === 'Kiwi' ? 'k' : ''} ${x.anniv ? 'a' : ''}">${esc(x.t)}</div>`).join('')}${list.length > 3 ? `<div class="cal-more">+${list.length - 3}</div>` : ''}</div>`; }
   const sel = onDay(calDay);
-  el.innerHTML = `<div class="card"><div class="cal-top"><button class="btn ghost sm" id="cPrev">‹</button><b>${y} 年 ${m} 月</b><button class="btn ghost sm" id="cNext">›</button>
-      <span class="sp"></span><button class="btn ghost sm" id="cToday">今天</button></div>
+  el.innerHTML = `<div class="card"><div class="cal-top"><button class="btn ghost sm" id="cPrev">‹</button><button type="button" class="mp-t" id="cTitle">${y} 年 ${m} 月 ${ic('chevron',14)}</button><button class="btn ghost sm" id="cNext">›</button>
+      <span class="sp"></span><button class="btn ghost sm" id="cToday">今天</button></div><div id="cMpk"></div>
     <div class="cal-g">${WEEK.map(w => `<div class="cal-w">${w}</div>`).join('')}${cells}</div></div>
   <div class="card" style="margin-top:14px"><h3>${hl('calendar', md(calDay))}<button class="btn sm" id="cAdd">＋ 新增這天的行程</button></h3>
     ${holiOf(calDay) ? `<div class="row"><div class="l"><span class="tag ${holiOf(calDay).off ? 'red' : 'gray'}">${holiOf(calDay).off ? '放假' : '補班'}</span> ${esc(holiOf(calDay).n)}</div></div>` : ''}
@@ -1321,6 +1356,7 @@ async function renderCalendar(el){
   const shift = n => { const d = new Date(y, m - 1 + n, 1); calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; renderCalendar(el); };
   $('#cPrev').onclick = () => shift(-1); $('#cNext').onclick = () => shift(1);
   $('#cToday').onclick = () => { calMonth = null; calDay = null; renderCalendar(el); };
+  monthPicker($('#cTitle'), $('#cMpk'), y, m, ev, (Y, M) => { calMonth = `${Y}-${pad(M)}`; calDay = `${Y}-${pad(M)}-01`; renderCalendar(el); }, () => { calMonth = null; calDay = null; renderCalendar(el); });
   el.querySelectorAll('.cal-c[data-d]').forEach(c => c.onclick = () => { calDay = c.dataset.d; renderCalendar(el); });
   $('#cAdd').onclick = () => openForm('events', null, () => renderCalendar(el), { event_date: calDay });
   el.querySelectorAll('.row.clk').forEach(r => r.onclick = () => { const e = ev.find(x => String(x.id) === r.dataset.id); if (e) openForm('events', e, () => renderCalendar(el)); });
@@ -1358,12 +1394,13 @@ async function renderWeek(el){
     ...an.filter(a => { const x = parseYmd(a.the_date), z = parseYmd(d); return x.getMonth() === z.getMonth() && x.getDate() === z.getDate() && d >= a.the_date; }).map(a => ({ t: '🎂 ' + a.title }))]
     .sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const end = days[6];
-  el.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="cal-top"><button class="btn ghost sm" id="wPrev">‹</button><b>${md(weekStart).replace(/（.*/, '')} – ${md(end).replace(/（.*/, '')}</b><button class="btn ghost sm" id="wNext">›</button>
-    <span class="sp"></span><button class="btn ghost sm" id="wToday">本週</button></div></div>
+  el.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="cal-top"><button class="btn ghost sm" id="wPrev">‹</button><button type="button" class="mp-t" id="wTitle">${md(weekStart).replace(/（.*/, '')} – ${md(end).replace(/（.*/, '')} ${ic('chevron',14)}</button><button class="btn ghost sm" id="wNext">›</button>
+    <span class="sp"></span><button class="btn ghost sm" id="wToday">本週</button></div><div id="wMpk"></div></div>
     <div class="week">${days.map(d => { const L = list(d); return `<div class="wk-d ${d === todayStr() ? 'today' : ''}" data-d="${d}"><div class="wk-h"><b>${md(d)}${holiOf(d) ? ` <span class="tag ${holiOf(d).off ? 'red' : 'gray'}">${esc(holiOf(d).n)}</span>` : ''}</b><span>${L.length ? L.length + ' 個行程' : ''}</span></div>
       ${L.length ? L.map(x => `<div class="row ${x.e ? 'clk' : ''}" data-id="${x.e ? x.e.id : ''}"><div class="l">${esc(x.t)}${x.who === 'Kiwi' ? ' <span class="tag clay">Kiwi</span>' : ''}${x.loc ? `<span class="count">　${esc(x.loc)}</span>` : ''}</div><div class="r">${x.time ? x.time.slice(0, 5) : ''}</div></div>`).join('') : '<div class="count" style="margin:0">點一下新增行程</div>'}</div>`; }).join('')}</div>`;
   const shift = n => { weekStart = ymd(addDays(parseYmd(weekStart), n * 7)); renderWeek(el); };
   $('#wPrev').onclick = () => shift(-1); $('#wNext').onclick = () => shift(1); $('#wToday').onclick = () => { weekStart = null; renderWeek(el); };
+  { const ws = parseYmd(weekStart); monthPicker($('#wTitle'), $('#wMpk'), ws.getFullYear(), ws.getMonth() + 1, ev, (Y, M) => { const f = new Date(Y, M - 1, 1); weekStart = mondayOf(ymd(f)); renderWeek(el); }, () => { weekStart = null; renderWeek(el); }); }
   el.querySelectorAll('.row.clk').forEach(r => r.onclick = e => { e.stopPropagation(); const x = ev.find(v => String(v.id) === r.dataset.id); if (x) openForm('events', x, () => renderWeek(el)); });
   el.querySelectorAll('.wk-d').forEach(c => c.onclick = () => openForm('events', null, () => renderWeek(el), { event_date: c.dataset.d }));
 }
@@ -1889,14 +1926,14 @@ function buildFilters(tab, sec){
   const df = dateField(cfg), sorts = SORTS[tab];
   let h = sels.map(f => { const opts = optsOf(f).map(o => Array.isArray(o) ? o : [o, o]);
     return `<select class="inp" data-fk="${f.k}"><option value="">全部${esc(f.l.replace(/（.*?）/g, ''))}</option>${opts.map(([k, l]) => `<option value="${esc(k)}" ${st.f[f.k] === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`; }).join('');
-  if (df) h += `<input type="month" class="inp" id="fMonth" value="${st.month}" title="依月份篩選">`;
+  if (df) h += `<label class="inp mwrap" title="依月份篩選">${ic('calendar',15)}&nbsp;${st.month ? st.month.replace('-', '/') : (tab === 'todos' ? '期限月份' : '月份')}<input type="month" id="fMonth" value="${st.month}"></label>`;
   if (st.year) h += `<button class="btn sm" id="fYear">${st.year} 年 ✕</button>`;
   if (sorts) h += `<select class="inp" id="fSort">${sorts.map(([l], i) => `<option value="${i}" ${+st.sort === i ? 'selected' : ''}>排序：${l}</option>`).join('')}</select>`;
   if (h) h += `<button class="btn ghost sm" id="fClear">清除篩選</button>`;
   $('#filters').innerHTML = h;
   const redraw = () => { selected = new Set(); drawList(tab, sec); };
   $('#filters').querySelectorAll('[data-fk]').forEach(el => el.onchange = () => { st.f[el.dataset.fk] = el.value; redraw(); });
-  if ($('#fMonth')) $('#fMonth').onchange = e => { st.month = e.target.value; redraw(); };
+  if ($('#fMonth')) $('#fMonth').onchange = e => { st.month = e.target.value; buildFilters(tab, sec); redraw(); };
   if ($('#fYear')) $('#fYear').onclick = () => { st.year = ''; buildFilters(tab, sec); redraw(); };
   if ($('#fSort')) $('#fSort').onchange = e => { st.sort = +e.target.value; redraw(); };
   if ($('#fClear')) $('#fClear').onclick = () => { listState[tab] = { f:{}, month:'', year:'', sort:0, showDone: st.showDone }; buildFilters(tab, sec); redraw(); };
@@ -1974,11 +2011,19 @@ function drawList(tab, sec){
   }
   if (tab === 'budgets' && rowsCache.length) html = budgetSummary() + html;
   if (tab === 'todos' && !(listState.todos?.f?.project_id) && !($('#search')?.value || '').trim()){
-    const pi = rowsCache.filter(r => r.project_id && !r.parent_id && r.status !== '完成');
-    if (pi.length){ const np = new Set(pi.map(r => r.project_id)).size;
-      html = `<div class="card clk" id="toProj" style="margin-bottom:12px;cursor:pointer;padding:12px 16px"><div class="row" style="border:0;padding:0"><div class="l">${ic('flag',18)} 另外有 ${np} 個專案、${pi.length} 個未完成項目收在「專案」</div><div class="r" style="color:var(--green-d)">看專案 ›</div></div></div>` + html; } }
+    const act = PROJECTS.filter(p => p.status === '進行中');
+    if (act.length){
+      const pc = act.map(p => { const s2 = projStats(p, rowsCache, []);
+        const nx = s2.items.filter(x => x.status !== '完成').sort((a, b) => (a.sort_order ?? 1e9) - (b.sort_order ?? 1e9) || String(a.created_at).localeCompare(String(b.created_at)))[0];
+        const od = p.deadline && p.deadline < todayStr();
+        return `<div class="pjc" data-lpid="${p.id}"><div class="pjc-t"><span>${ic(p.icon || 'flag', 18)} ${esc(p.name)}</span>${od ? '<span class="tag red">逾期</span>' : p.deadline ? `<span class="pjc-d">${md(p.deadline)} 前</span>` : ''}</div>
+          <div class="pjc-bar"><i style="width:${s2.pct}%"></i></div>
+          <div class="pjc-s"><span>${s2.tot ? `${s2.done} / ${s2.tot} 完成` : '還沒有項目'}${nx ? `・下一步：${esc(nx.title)}` : s2.tot ? '・全部完成' : ''}</span><span>›</span></div></div>`; }).join('');
+      html = `<div class="sec-h">${ic('folder',15)} 專案 ${act.length}<span class="ln"></span><span class="sec-a" id="toProj">全部 ›</span></div>${pc}
+        <div class="sec-h">${ic('check',15)} 我的待辦 ${rows.length}<span class="ln"></span></div>` + html; } }
   $('#list').innerHTML = html || `<div class="empty">${filtered ? '沒有符合條件的資料' : '還沒有資料，按「新增」開始記錄'}</div>`;
   if ($('#toProj')) $('#toProj').onclick = () => { currentTab.todos = 'v_projects'; projOpen = null; go('todos'); };
+  $('#list').querySelectorAll('[data-lpid]').forEach(c => c.onclick = () => { projOpen = +c.dataset.lpid; currentTab.todos = 'v_projects'; go('todos'); });
   if ($('#doneTg')) $('#doneTg').onclick = () => { st.showDone = !st.showDone; drawList(tab, sec); };
   $('#list').querySelectorAll('.item').forEach(el => el.onclick = () => {
     const r = rowsCache.find(x => String(x.id) === el.dataset.id); if (!r) return;
