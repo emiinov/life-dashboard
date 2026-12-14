@@ -313,7 +313,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v3.6';
+const VERSION = 'v3.7';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -472,8 +472,8 @@ const T = {
   trades: { label:'交易紀錄', icon:'💹', order:['trade_date',false],
     fields:[{k:'trade_date',l:'日期',t:'date',req:1,def:()=>todayStr()},{k:'code',l:'代號',t:'text',req:1},
       {k:'side',l:'買/賣',t:'select',o:['買','賣'],def:'買'},{k:'shares',l:'股數',t:'number',req:1},{k:'price',l:'成交價',t:'number',req:1},
-      {k:'fee',l:'手續費',t:'number',def:0},{k:'tax',l:'交易稅（賣出）',t:'number',def:0},{k:'is_reinvest',l:'配息再投入',t:'check'},{k:'note',l:'備註',t:'area'}],
-    card:r=>({t:`${r.code}　${r.side} ${num(r.shares).toLocaleString()} 股`, s:`${r.trade_date} · @${r.price}${r.is_reinvest?' · 再投入':''}`, x:money(num(r.shares)*num(r.price))}) },
+      {k:'fee',l:'手續費',t:'number',def:0},{k:'tax',l:'交易稅（賣出）',t:'number',def:0},{k:'is_reinvest',l:'配息再投入',t:'check'},{k:'via_brother',l:'弟弟代投資',t:'check'},{k:'note',l:'備註',t:'area'}],
+    card:r=>({t:`${r.code}　${r.side} ${num(r.shares).toLocaleString()} 股`, s:`${r.trade_date} · @${r.price}${r.is_reinvest?' · 再投入':''}${r.via_brother?' · 弟弟代投資':''}`, x:`${r.via_brother ? '<span class="tag clay">弟弟</span>' : ''}${money(num(r.shares)*num(r.price))}`}) },
   dividends: { label:'配息', icon:'🪙', order:['pay_date',false],
     fields:[{k:'pay_date',l:'入帳日',t:'date',req:1,def:()=>todayStr()},{k:'code',l:'代號',t:'text',req:1},
       {k:'per_share',l:'每股配息',t:'number'},{k:'shares',l:'配息股數',t:'number'},{k:'amount',l:'配息金額',t:'number',req:1},
@@ -2004,18 +2004,19 @@ let divYear = null, divSel = null;
 function divDash(el, divs, stocks, trades){
   const now = new Date(), cy = now.getFullYear(), cm = now.getMonth() + 1;
   divYear ||= cy; divSel ||= cm;
-  const held = portfolioDetail(trades).pos;
+  const held = portfolioDetail(trades).pos, heldB = portfolioDetail(trades.filter(t => t.via_brother)).pos;
   const net = x => num(x.amount) - num(x.fee);
   const byCode = {}; divs.forEach(x => (byCode[x.code] ||= []).push(x));
   const yearAgo = ymd(new Date(cy - 1, now.getMonth(), 1));
   const list = stocks.filter(s => !s.no_dividend).map(s => {
     const h = (byCode[s.code] || []).slice().sort((a, b) => b.pay_date.localeCompare(a.pay_date));
     const sh = held[s.code] ? Math.max(0, held[s.code].shares) : 0;
+    const shB = heldB[s.code] ? Math.max(0, heldB[s.code].shares) : 0, shO = Math.max(0, sh - shB);
     const last = h.find(x => num(x.per_share) > 0);
     const lastDay = h[0] ? h[0].pay_date : null;
-    const bro = h.filter(x => x.pay_date === lastDay && x.via_brother).reduce((a, x) => a + num(x.shares), 0);
-    let est = null;
-    if (last && (sh + bro) > 0) est = num(last.per_share) * (sh + bro) - num(last.fee || 0) * (bro && sh ? 2 : 1);
+    const fee = last ? num(last.fee) : 10;
+    let est = null;   // 自己和弟弟代投資分開入帳，各扣一次匯費
+    if (last && sh > 0) est = [shO, shB].filter(v => v > 0).reduce((a, v) => a + num(last.per_share) * v - fee, 0);
     else if (h[0]) est = h.filter(x => x.pay_date === lastDay).reduce((a, x) => a + net(x), 0);
     const active = sh > 0 || (lastDay && lastDay >= yearAgo);
     return { code: s.code, name: s.name || '', ex: parseMonths(s.ex_months), pay: parseMonths(s.pay_months), est: est != null ? Math.max(0, Math.round(est)) : null, active };
