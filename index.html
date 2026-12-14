@@ -76,6 +76,9 @@ header.top .sub{color:var(--muted);font-size:14px}
 .kpi .k{font-size:12px;color:var(--muted)}
 .kpi .v{font-size:18px;font-weight:600}
 .bad{color:#B4534B;font-weight:600}
+.gs-wrap{position:relative;margin:0 0 12px}.gs-wrap .inp{width:100%;padding-left:38px;border-radius:22px}.gs-ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);display:flex}
+.gs-res{margin-bottom:12px}.gs-row{cursor:pointer;align-items:flex-start}.gs-tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:8px;background:var(--green-l);color:var(--green-d);margin-right:6px;vertical-align:1px}
+.pred-box{margin:12px 0 4px;padding-top:10px;border-top:1px dashed var(--line)}.pred{font-size:13px;margin-top:8px;color:var(--muted)}.pred.ok{color:var(--green-d)}.pred.bad{color:#B4534B;font-weight:400}
 .pos{color:#B4574F}.neg{color:#4C7A5E} /* 台股慣例：紅漲綠跌 */
 .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:20px;background:var(--green-l);color:var(--green-d);margin-right:4px;white-space:nowrap}
 .sec-h{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--green-d);margin:6px 2px 8px}
@@ -313,7 +316,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v3.7';
+const VERSION = 'v3.8';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -340,6 +343,7 @@ function monthRange(d = new Date()){
 /* ---------- 線條圖示 ---------- */
 const ICON = {
   folder:'<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   bars:'<path d="M5 20V11M12 20V5M19 20v-6M3 20h18"/>',
   chevron:'<path d="m6 9.5 6 6 6-6"/>',
   home:'<path d="M3.5 10.5 12 3.8l8.5 6.7"/><path d="M5.5 9.2V20h13V9.2"/><path d="M10 20v-5.5h4V20"/>',
@@ -877,10 +881,11 @@ async function renderHome(){
       return c.length ? `<div style="margin-top:10px"><div class="count" style="margin:0 0 4px">健康時程</div>${c.map(i => `<div class="row" data-go="kiwi" data-tab="v_kiwi_care" style="cursor:pointer"><div class="l">${esc(i.name)}</div><div class="r"><span class="tag ${CARE_TAG[i.st.s]}">${i.st.txt}</span></div></div>`).join('')}</div>` : ''; })()}</div>`;
 
   main.innerHTML = `<header class="top"><div><h2>總覽</h2><div class="sub">${d.getFullYear()} 年 ${md(t)}</div></div><div><button class="btn ghost sm" id="homeLay">調整版面</button> <button class="btn ghost sm mob-only" id="homeOut">登出</button></div></header>
+    <div class="gs-wrap"><span class="gs-ic">${ic('search',17)}</span><input id="gSearch" class="inp" type="search" placeholder="搜尋全部：行程、記帳、待辦、配息、Kiwi…" autocomplete="off"></div><div id="gRes"></div>
     <div class="grid">${congrats}${(() => { const map = { hello, save: svCard, quick, events: evCard, todos: tdCard, health: hCard, money: mCard, kiwi: kCard + plCard, items: itCard, anniv: anCard, projects: pjCard, backup: backupCard() };
       return homeLayout().filter(c => c.show).map(c => map[c.id]).join(''); })()}</div>
     <div class="count" style="margin-top:18px;text-align:center">${VERSION}</div>`;
-  bindGo(main);
+  bindGo(main); bindGlobalSearch();
   main.querySelectorAll('[data-q]').forEach(b => b.onclick = () => quickAdd(b.dataset.q));
   main.querySelectorAll('[data-backup]').forEach(b => b.onclick = () => cloudBackup(b));
   bindOutBuy(main);
@@ -984,6 +989,35 @@ async function renderHealthView(el){
       <div class="r">${left <= 0 ? '<span class="tag">已達標</span>' : `差 ${left.toFixed(1)} kg · ${days >= 0 ? '剩 ' + days + ' 天' : '已過期'}`}</div></div>${pctBar(p)}<div class="count" style="margin:4px 0 0">完成 ${Math.max(0, Math.round(p))}%</div></div>`;
   }).join('');
 
+  // 減重預估：用最近 4 週體重算趨勢（最小平方法）
+  const predHtml = (() => {
+    if (!finalG || latest == null) return '';
+    const tgt = num(finalG.target_weight);
+    if (latest <= tgt) return `<div class="pred ok">已經達到最終目標 ${tgt} kg 🎉</div>`;
+    let pts = ws.filter(r => dayDiff(r.log_date, t) <= 28);
+    if (pts.length < 2 || dayDiff(pts[0].log_date, pts[pts.length - 1].log_date) < 7) pts = ws.slice(-6);
+    if (pts.length < 2) return '<div class="pred">再記錄幾次體重，就能算出預估達標日</div>';
+    const xs = pts.map(r => dayDiff(pts[0].log_date, r.log_date)), ys = pts.map(r => num(r.weight));
+    const mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length;
+    const den = xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+    const slope = den ? xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / den : 0;   // kg / 天
+    const perWeek = slope * 7, left = latest - tgt;
+    const daysLeft = dayDiff(t, finalG.target_date);
+    const need = daysLeft > 0 ? left / (daysLeft / 7) : null;
+    let msg, cls, eta = '—';
+    if (slope >= -0.005){ cls = 'bad'; msg = `最近 4 週體重沒有往下${need ? `，要在 ${md(finalG.target_date).replace(/（.*/, '')} 前達標，每週要減 ${need.toFixed(2)} kg` : ''}`; }
+    else {
+      const d = Math.ceil(left / -slope), etaD = ymd(addDays(parseYmd(t), d));
+      eta = `${etaD.slice(0, 4)}/${+etaD.slice(5, 7)}/${+etaD.slice(8, 10)}`;
+      const diffW = Math.round(dayDiff(etaD, finalG.target_date) / 7);
+      if (daysLeft <= 0){ cls = 'bad'; msg = '目標日期已經過了，可以到「階段目標」重新設定'; }
+      else if (diffW >= 1){ cls = 'ok'; msg = `比目標日 ${md(finalG.target_date).replace(/（.*/, '')} 早約 ${diffW} 週，照這樣走就對了`; }
+      else if (diffW > -1){ cls = 'ok'; msg = `剛好趕得上目標日 ${md(finalG.target_date).replace(/（.*/, '')}，繼續保持`; }
+      else { cls = 'bad'; msg = `會比目標日晚約 ${-diffW} 週；要準時達標，每週要減 ${need.toFixed(2)} kg`; }
+    }
+    return `<div class="pred-box"><div class="kpis">${kpi('近 4 週速度', (perWeek > 0 ? '+' : '') + perWeek.toFixed(2) + ' kg／週', '', perWeek > 0 ? 'pos' : 'neg')}${kpi('預估達標日', eta, `目標 ${tgt} kg`)}</div><div class="pred ${cls}">${msg}</div></div>`;
+  })();
+
   // 每週平均（週一到週日）
   const weeks = {};
   const exD = {}; ex.forEach(x => exD[x.log_date] = (exD[x.log_date] || 0) + num(x.kcal));
@@ -999,6 +1033,7 @@ async function renderHealthView(el){
       ${kpi('起始體重', start ? start + ' kg' : '—')}${kpi('最新體重', latest ? latest + ' kg' : '—', ws.length ? md(ws[ws.length-1].log_date) : '')}
       ${kpi('已減', start && latest ? (start - latest).toFixed(1) + ' kg' : '—', '', start - latest > 0 ? 'neg' : '')}
       ${kpi('距最終目標', finalG && latest ? Math.max(0, latest - finalG.target_weight).toFixed(1) + ' kg' : '—', finalG ? finalG.target_weight + ' kg' : '')}</div>
+      ${predHtml}
       ${goalRows || '<div class="empty" style="margin-top:10px">到「階段目標」新增短程、中程、最終目標</div>'}
       ${nextReward ? `<div class="note" style="margin:6px 0 0">下一個小獎勵：<b>${md(nextReward.target_date)}</b> 達到 <b>${nextReward.target_weight} kg</b>${nextReward.reward ? '（' + esc(nextReward.reward) + '）' : ''}</div>` : ''}</div>
     <div class="card" style="grid-column:span 2"><h3>${hl('heart','體重趨勢')}<span class="seg" id="wSeg"><button data-m="week">每週</button><button data-m="month">每月</button><button data-m="day">每日</button></span></h3>
@@ -1999,6 +2034,34 @@ async function renderSection(sec){
   drawList(tab, sec);
 }
 let listState = {};
+/* ---------- 全站搜尋 ---------- */
+let gsTimer = null, gsSeq = 0;
+function bindGlobalSearch(){
+  const inp = $('#gSearch'); if (!inp) return;
+  inp.oninput = () => { clearTimeout(gsTimer); gsTimer = setTimeout(() => globalSearch(inp.value.trim()), 350); };
+}
+async function globalSearch(kw){
+  const box = $('#gRes'); const seq = ++gsSeq;
+  if (!kw){ box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="card gs-res"><div class="count" style="margin:0">搜尋中…</div></div>';
+  const safe = kw.replace(/[%,()*]/g, ' ').trim(); if (!safe) return;
+  const tabs = Object.keys(T).filter(k => T[k].fields && T[k].card);
+  const res = await Promise.all(tabs.map(async tab => {
+    const cols = T[tab].fields.filter(f => ['text','area','select'].includes(f.t || 'text') && !f.virtual).map(f => f.k);
+    if (!cols.length) return [];
+    try { const { data, error } = await sb.from(tab).select('*').or(cols.map(c => `${c}.ilike.*${safe}*`).join(',')).limit(6);
+      return error ? [] : (data || []).map(r => ({ tab, r })); } catch(e){ return []; }
+  }));
+  if (seq !== gsSeq) return;
+  const all = res.flat();
+  const strip = h => String(h ?? '').replace(/<[^>]*>/g, '');
+  box.innerHTML = `<div class="card gs-res"><div class="row" style="border:0;padding:0 0 6px"><div class="l"><b>「${esc(kw)}」找到 ${all.length} 筆</b></div><div class="r"><a id="gsClear" style="cursor:pointer;color:var(--green-d)">清除</a></div></div>
+    ${all.length ? all.map((x, i) => { let c = {}; try { c = T[x.tab].card(x.r) || {}; } catch(e){}
+      return `<div class="row gs-row" data-gs="${i}"><div class="l"><span class="gs-tag">${esc(T[x.tab].label)}</span>${esc(strip(c.t))}<div class="count" style="margin:2px 0 0">${esc(strip(c.s))}</div></div><div class="r">${esc(strip(c.x))}</div></div>`; }).join('')
+      : '<div class="empty" style="padding:8px 0">沒有找到相關內容</div>'}</div>`;
+  box.querySelectorAll('[data-gs]').forEach(el => el.onclick = () => { const x = all[+el.dataset.gs]; openView(x.tab, x.r, () => globalSearch(kw)); });
+  $('#gsClear').onclick = () => { $('#gSearch').value = ''; box.innerHTML = ''; };
+}
 /* ---------- 配息：即將到來、配息月曆、每月配息總額 ---------- */
 let divYear = null, divSel = null;
 function divDash(el, divs, stocks, trades){
@@ -2530,7 +2593,9 @@ function renderSettings(){
   $('#outBtn').onclick = logout;
 }
 
-async function logout(){ if (!confirm('確定要登出嗎？')) return; await sb.auth.signOut(); }
+async function logout(){ if (!confirm('確定要登出嗎？')) return; try { navigator.serviceWorker?.controller?.postMessage('clear-data'); } catch(e){} await sb.auth.signOut(); }
+// 離線與快速開啟
+if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 async function addToBuy(item){
   if (!item) return;
   const { data } = await sb.from('todos').select('id').eq('todo_type','待買').neq('status','完成').eq('title', item.name);
