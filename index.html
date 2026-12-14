@@ -90,6 +90,10 @@ header.top .sub{color:var(--muted);font-size:14px}
 .bar{height:8px;background:var(--bg);border-radius:8px;overflow:hidden;margin-top:6px}
 .bar>i{display:block;height:100%;background:var(--green);border-radius:8px}
 .bar.over>i{background:var(--red)}
+.sv-big{display:flex;align-items:baseline;gap:8px}.sv-big b{font-size:28px;font-weight:600}.sv-big span{color:var(--muted);font-size:13px}
+.sv-hist{display:flex;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.sv-hist div{text-align:center;font-size:11px;color:var(--muted)}.sv-hist i{display:block;width:26px;height:26px;border-radius:50%;margin:0 auto 3px;line-height:26px;font-style:normal;font-size:13px}
+.sv-hist .ok{background:var(--green-l);color:var(--green-d)}.sv-hist .no{background:#F6E3E0;color:#B4534B}.sv-hist .na{background:var(--bg);color:#A8A396}
 .hello{background:linear-gradient(135deg,#7C9A86,#9BB3A1);color:#fff}
 .hello .big{font-size:22px}
 .quick{display:flex;flex-wrap:wrap;gap:8px}
@@ -294,7 +298,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v3.4';
+const VERSION = 'v3.5';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -498,7 +502,7 @@ const SECTIONS = [
 /* ---------- 設定（存在 app_settings） ---------- */
 const DEFAULT_SETTINGS = {
   kiwi_birthday:'2024-07-03', shoe_margin:1, growth_rate_default:7, growth_rate_override:'',
-  kcal_target:1500, protein_target:100, water_target:2330, start_weight:66.6, father_height:180, mother_height:173, cash:'', cash_date:'', item_categories:['生活用品','衣物','玩具','書籍','教具','保養品','其他'], summer_start:'05-01', winter_start:'10-15', season_remind_days:30, gas_url:'', last_backup:'', home_cards:[], outgrow_margin:3, kiwi_care_done:{}, kiwi_care_edit:{}, kiwi_care_custom:[], last_backup_count:'',
+  kcal_target:1500, protein_target:100, save_target:20000, water_target:2330, start_weight:66.6, father_height:180, mother_height:173, cash:'', cash_date:'', item_categories:['生活用品','衣物','玩具','書籍','教具','保養品','其他'], summer_start:'05-01', winter_start:'10-15', season_remind_days:30, gas_url:'', last_backup:'', home_cards:[], outgrow_margin:3, kiwi_care_done:{}, kiwi_care_edit:{}, kiwi_care_custom:[], last_backup_count:'',
   event_categories:['醫療','表演','課程','出遊','個人','工作','其他'], exp_categories:[...EXP_CATS], inc_categories:[...INC_CATS],
 };
 let S = {...DEFAULT_SETTINGS};
@@ -660,11 +664,14 @@ async function cloudBackup(btn){
   }
 }
 /* ---------- 儀表板卡片：排序與隱藏 ---------- */
-const HOME_CARDS = [['hello','今天'],['quick','快速新增'],['events','接下來 7 天'],['todos','今日待辦'],['health','健康'],['money','本月資產'],
+const HOME_CARDS = [['hello','今天'],['save','存錢目標'],['quick','快速新增'],['events','接下來 7 天'],['todos','今日待辦'],['health','健康'],['money','本月資產'],
   ['kiwi','Kiwi'],['items','物品提醒'],['anniv','生日紀念日'],['projects','進行中專案'],['backup','雲端備份']];
 function homeLayout(){
   const saved = Array.isArray(S.home_cards) ? S.home_cards.filter(c => HOME_CARDS.some(h => h[0] === c.id)) : [];
-  HOME_CARDS.forEach(([id]) => { if (!saved.some(c => c.id === id)) saved.push({ id, show: true }); });
+  // 新卡片放在預設位置（接在前一張預設卡片後面），不是丟到最後
+  HOME_CARDS.forEach(([id], i) => { if (saved.some(c => c.id === id)) return;
+    let at = saved.length; for (let j = i - 1; j >= 0; j--){ const k = saved.findIndex(c => c.id === HOME_CARDS[j][0]); if (k >= 0){ at = k + 1; break; } }
+    saved.splice(at, 0, { id, show: true }); });
   return saved;
 }
 function openLayout(){
@@ -707,6 +714,7 @@ async function renderHome(){
     q('budgets', x=>x),
     q('events', x=>x.eq('who','Kiwi')),
     q('kiwi_size_changes', x=>x),
+    q('transactions', x=>x.gte('tx_time', new Date(d.getFullYear(), d.getMonth() - 6, 1).toISOString()).lt('tx_time', range.s.toISOString())),
   ]);
   const err = res.find(r => r.error); if (err) { main.querySelector('.loading').textContent = '讀取失敗：' + err.error.message; return; }
   // 專案（資料庫還沒加專案表時也不影響總覽）
@@ -725,7 +733,7 @@ async function renderHome(){
     if (!pl.error){ const L = planReminders(pl.data || []);
       if (L.length) plCard = `<div class="card"><h3>${hl('calendar','Kiwi 計畫提醒')} <span class="more" data-go="kiwi" data-tab="v_kiwi_plans">年度計畫 ›</span></h3>${L.map(r => { const d = dayDiff(todayStr(), r.remind_date);
         return `<div class="row"><div class="l">🔔 ${esc(r.activity)}${r.note ? `<div class="count" style="margin:2px 0 0">${esc(r.note)}</div>` : ''}</div><div class="r"><span class="tag ${d <= 0 ? 'red' : 'clay'}">${d === 0 ? '今天' : d < 0 ? '已過 ' + (-d) + ' 天' : d + ' 天後'}</span></div></div>`; }).join('')}</div>`; } } catch(e){}
-  const [ev, td, an, hd, ex, hg, it, tx, tr, st, dv, km, bg, kev, ksz] = res.map(r => r.data);
+  const [ev, td, an, hd, ex, hg, it, tx, tr, st, dv, km, bg, kev, ksz, txh] = res.map(r => r.data);
 
   // 1-1 問候
   const age = kiwiAgeAt(t);
@@ -806,6 +814,34 @@ async function renderHome(){
       <div class="kpi"><div class="k">本月已實現損益</div><div class="v ${pnlClass(pf.realizedMonth)}">${signMoney(pf.realizedMonth)}</div></div>
     </div></div>`;
 
+  // 存錢目標：可存＝收入－支出；薪水還沒入帳先用平均收入估算
+  const svCard = (() => {
+    const T = num(S.save_target) || 20000;
+    const hm = {}; txh.forEach(x => { const k = String(x.tx_time).slice(0, 7); const o = hm[k] ||= { i: 0, e: 0 }; if (x.tx_type === '收入') o.i += num(x.amount); else if (x.tx_type === '支出') o.e += num(x.amount); });
+    const incs = Object.values(hm).map(o => o.i).filter(v => v > 0);
+    const avgInc = incs.length ? Math.round(incs.reduce((a, b) => a + b, 0) / incs.length / 100) * 100 : 0;
+    const est = !income && avgInc > 0, inc = income || avgInc;
+    const can = inc - expense;
+    const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), left = dim - d.getDate() + 1;
+    const perDay = Math.max(0, Math.floor((inc - T - expense) / left));
+    const ok = can >= T, col = est ? 'var(--clay)' : ok ? 'var(--green)' : 'var(--red)';
+    const msg = !inc ? '還沒有收入紀錄，記一筆薪資就能開始計算' : est ? `薪水還沒入帳，先用平均收入 ${money(avgInc)} 估算` : ok ? `照目前進度可以達標，多出 ${money(can - T)}` : `還差 ${money(T - can)} 才達標，這個月先別再花了`;
+    const msgC = est ? '#9A7552' : ok ? 'var(--green-d)' : '#B4534B';
+    const bl = totalBudget ? num(totalBudget.monthly_amount) - expense : null;
+    const hist = [];
+    for (let i = 5; i >= 1; i--){ const x = new Date(d.getFullYear(), d.getMonth() - i, 1); const k = `${x.getFullYear()}-${pad(x.getMonth() + 1)}`; const o = hm[k];
+      hist.push(`<div><i class="${!o || !o.i ? 'na' : o.i - o.e >= T ? 'ok' : 'no'}">${!o || !o.i ? '–' : o.i - o.e >= T ? '✓' : '✗'}</i>${x.getMonth() + 1}月</div>`); }
+    hist.push(`<div><i class="na">…</i>${d.getMonth() + 1}月</div>`);
+    return `<div class="card"><h3>${hl('wallet','本月存錢目標')} <span class="count" style="margin:0">${d.getMonth() + 1} 月 · 剩 ${left} 天</span></h3>
+      <div class="sv-big"><b style="color:${!inc ? 'var(--muted)' : ok || est ? 'var(--text)' : '#B4534B'}">${inc ? money(can) : '—'}</b><span>可存 / 目標 ${money(T)}</span></div>
+      <div class="bar" style="height:10px;margin:10px 0 6px"><i style="width:${Math.max(0, Math.min(100, can / T * 100))}%;background:${col}"></i></div>
+      <div class="count" style="margin:0 0 10px;color:${msgC}">${msg}</div>
+      <div class="kpis">${kpi(est ? '本月收入（估）' : '本月收入', money(inc))}${kpi('本月支出', money(expense))}
+        ${kpi('每天還能花', inc ? money(perDay) : '—', '', inc && !perDay ? 'pos' : '')}${bl != null ? kpi('總預算剩下', bl < 0 ? '−' + money(-bl) : money(bl), '', bl < 0 ? 'pos' : '') : ''}</div>
+      <div class="sv-hist">${hist.join('')}</div>
+      <div class="count" style="margin:6px 0 0">✓＝那個月有存到目標；目標在「設定」裡改</div></div>`;
+  })();
+
   // 1-8 Kiwi
   const lastM = km.filter(x=>x.height || x.weight).slice(-1)[0];
   const se = sizeEstimate(km);
@@ -824,7 +860,7 @@ async function renderHome(){
       return c.length ? `<div style="margin-top:10px"><div class="count" style="margin:0 0 4px">健康時程</div>${c.map(i => `<div class="row" data-go="kiwi" data-tab="v_kiwi_care" style="cursor:pointer"><div class="l">${esc(i.name)}</div><div class="r"><span class="tag ${CARE_TAG[i.st.s]}">${i.st.txt}</span></div></div>`).join('')}</div>` : ''; })()}</div>`;
 
   main.innerHTML = `<header class="top"><div><h2>總覽</h2><div class="sub">${d.getFullYear()} 年 ${md(t)}</div></div><div><button class="btn ghost sm" id="homeLay">調整版面</button> <button class="btn ghost sm mob-only" id="homeOut">登出</button></div></header>
-    <div class="grid">${congrats}${(() => { const map = { hello, quick, events: evCard, todos: tdCard, health: hCard, money: mCard, kiwi: kCard + plCard, items: itCard, anniv: anCard, projects: pjCard, backup: backupCard() };
+    <div class="grid">${congrats}${(() => { const map = { hello, save: svCard, quick, events: evCard, todos: tdCard, health: hCard, money: mCard, kiwi: kCard + plCard, items: itCard, anniv: anCard, projects: pjCard, backup: backupCard() };
       return homeLayout().filter(c => c.show).map(c => map[c.id]).join(''); })()}</div>
     <div class="count" style="margin-top:18px;text-align:center">${VERSION}</div>`;
   bindGo(main);
@@ -2356,6 +2392,7 @@ function renderSettings(){
     ['kiwi_birthday','Kiwi 生日','date'],['shoe_margin','買鞋預留（cm）','number'],
     ['growth_rate_default','每年長高預設值（cm，紀錄不足一年時使用）','number'],['growth_rate_override','手動指定每年長高（cm，留空＝自動計算）','number'],
     ['start_weight','減重起始體重（kg）','number'],['father_height','爸爸身高（cm，預估成年身高用）','number'],['mother_height','媽媽身高（cm）','number'],
+    ['save_target','每月存錢目標（元）','number'],
     ['kcal_target','每日熱量上限（kcal）','number'],['protein_target','每日蛋白質目標（g）','number'],['water_target','每日喝水目標（ml）','number'],
     ['summer_start','換季：夏天從幾月幾號開始（例如 05-01）','text'],['winter_start','換季：冬天從幾月幾號開始（例如 10-15）','text'],['season_remind_days','換季前幾天開始提醒買衣服','number'],
     ['outgrow_margin','衣服快穿不下提醒：身高離尺寸剩幾公分就提醒','number'],
