@@ -57,7 +57,8 @@ header.top .sub{color:var(--muted);font-size:14px}
   nav#nav a{flex:1 0 46px;flex-direction:column;gap:0;font-size:10.5px;padding:6px 2px;min-width:46px;justify-content:center;align-items:center}
   nav#nav a .ic{width:auto;height:24px}
   nav#nav a.on{background:transparent}
-  main{margin-left:0;padding:18px 14px calc(90px + env(safe-area-inset-bottom))}
+  main{margin-left:0;padding:calc(18px + env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom))}
+  body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:60}
   header.top h2{font-size:21px}
 }
 /* ---------- cards ---------- */
@@ -129,7 +130,8 @@ label.chk input{width:18px;height:18px;accent-color:var(--green)}
 .fgrid .wide{grid-column:1/-1}
 .err{color:var(--red);font-size:13px;min-height:18px}
 /* ---------- section page ---------- */
-.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px;position:relative}
+.mseg{display:flex;background:#E9E4D8;border-radius:14px;padding:3px;margin-bottom:10px}.mseg button{flex:1;border:0;background:transparent;padding:9px 0;border-radius:11px;font-size:14px;color:var(--muted);font-family:inherit;cursor:pointer}.mseg button.on{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .tabs button{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;cursor:pointer;white-space:nowrap;font-size:14px}
 .tabs button.on{background:var(--green);border-color:var(--green);color:#fff}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
@@ -322,7 +324,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v3.9';
+const VERSION = 'v4.0';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -1024,20 +1026,6 @@ async function renderHealthView(el){
     return `<div class="pred-box"><div class="kpis">${kpi('近 4 週速度', (perWeek > 0 ? '+' : '') + perWeek.toFixed(2) + ' kg／週', '', perWeek > 0 ? 'pos' : 'neg')}${kpi('預估達標日', eta, `目標 ${tgt} kg`)}</div><div class="pred ${cls}">${msg}</div></div>`;
   })();
 
-  // 連續達標（算到昨天；沒記錄的那天算中斷）
-  const streakHtml = (() => {
-    const byD = {}; hd.forEach(r => byD[r.log_date] = r);
-    const exS = {}; ex.forEach(x => exS[x.log_date] = (exS[x.log_date] || 0) + num(x.kcal));
-    const okK = d => { const r = byD[d]; if (!r) return false; const k = healthTotals(r).kcal; return k > 0 && k - (exS[d] || 0) <= num(S.kcal_target); };
-    const okW = d => { const r = byD[d]; return !!r && num(r.water_ml) >= num(S.water_target); };
-    const run = f => { let n = 0, d = addDaysStr(t, -1); if (f(t)) n++; while (f(d)){ n++; d = addDaysStr(d, -1); } return n; };
-    let best = 0, cur = 0; const all = hd.map(r => r.log_date).sort();
-    if (all.length){ let d = all[0]; while (d <= t){ cur = okK(d) ? cur + 1 : 0; best = Math.max(best, cur); d = addDaysStr(d, 1); } }
-    const k = run(okK), w = run(okW);
-    return `<div class="card"><h3>${hl('heart','連續達標')}</h3><div class="stk"><div><b>${k}${k >= 3 ? '🔥' : ''}</b><span>熱量連續達標</span></div><div><b>${w}${w >= 3 ? '💧' : ''}</b><span>喝水連續達標</span></div><div><b>${best}</b><span>熱量最長紀錄</span></div></div>
-      <div class="count" style="margin:8px 0 0">算到昨天為止，今天記好達標也會加進去；有一天沒記錄就重新計算</div></div>`;
-  })();
-
   // 每週平均（週一到週日）
   const weeks = {};
   const exD = {}; ex.forEach(x => exD[x.log_date] = (exD[x.log_date] || 0) + num(x.kcal));
@@ -1056,7 +1044,6 @@ async function renderHealthView(el){
       ${predHtml}
       ${goalRows || '<div class="empty" style="margin-top:10px">到「階段目標」新增短程、中程、最終目標</div>'}
       ${nextReward ? `<div class="note" style="margin:6px 0 0">下一個小獎勵：<b>${md(nextReward.target_date)}</b> 達到 <b>${nextReward.target_weight} kg</b>${nextReward.reward ? '（' + esc(nextReward.reward) + '）' : ''}</div>` : ''}</div>
-    ${streakHtml}
     <div class="card" style="grid-column:span 2"><h3>${hl('heart','體重趨勢')}<span class="seg" id="wSeg"><button data-m="week">每週</button><button data-m="month">每月</button><button data-m="day">每日</button></span></h3>
       <div class="kpis" id="wSum" style="margin-bottom:10px"></div>
       <div id="wInner" style="position:relative;height:260px"><canvas id="cW"></canvas></div>
@@ -2034,15 +2021,40 @@ const VIEWS = {
 
 /* ---------- 區塊頁 ---------- */
 let rowsCache = [], selMode = false, selected = new Set(), exByDay = {};
+// 資產分兩大塊：日常收支／投資
+const MONEY_GROUPS = {
+  daily:  { name: '💰 日常收支', tabs: ['v_money','transactions','budgets','recurring_expenses','v_year','category_keywords'] },
+  invest: { name: '📈 投資',     tabs: ['v_invest','dividends','trades','stocks','asset_snapshots'] },
+};
+let tabsScroll = {};
+function bindTabs(sec){
+  const main = $('#main'), bar = main.querySelector('.tabs');
+  main.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { if (bar) tabsScroll[sec.id] = bar.scrollLeft; currentTab[sec.id] = b.dataset.tab; renderSection(sec); });
+  main.querySelectorAll('[data-mg]').forEach(b => b.onclick = () => { const g = b.dataset.mg; let last = null;
+    try { last = localStorage.getItem('hibi_money_' + g); } catch(e){}
+    tabsScroll[sec.id] = 0; currentTab[sec.id] = MONEY_GROUPS[g].tabs.includes(last) ? last : MONEY_GROUPS[g].tabs[0]; renderSection(sec); });
+  // 選單停在剛剛的位置，並確保點的那顆按鈕看得到
+  if (bar){ bar.scrollLeft = tabsScroll[sec.id] || 0; const on = bar.querySelector('.on');
+    if (on){ const l = on.offsetLeft - bar.offsetLeft, r = l + on.offsetWidth;
+      if (l < bar.scrollLeft || r > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = Math.max(0, l - (bar.clientWidth - on.offsetWidth) / 2); } }
+}
 async function renderSection(sec){
   killCharts();
   if (['todos','money'].includes(sec.id)) await loadProjects();
   const tab = currentTab[sec.id] || sec.tabs[0]; const cfg = T[tab];
   const main = $('#main');
-  const tabsHtml = sec.tabs.length > 1 ? `<div class="tabs">${sec.tabs.map(k => `<button data-tab="${k}" class="${k===tab?'on':''}">${VIEWS[k] ? VIEWS[k].label : T[k].label}</button>`).join('')}</div>` : '';
+  const tabLabel = k => VIEWS[k] ? VIEWS[k].label : T[k].label;
+  let shown = sec.tabs, segHtml = '';
+  if (sec.id === 'money'){
+    const g = MONEY_GROUPS.invest.tabs.includes(tab) ? 'invest' : 'daily';
+    try { localStorage.setItem('hibi_money_' + g, tab); } catch(e){}
+    shown = MONEY_GROUPS[g].tabs;
+    segHtml = `<div class="mseg">${Object.entries(MONEY_GROUPS).map(([k, v]) => `<button data-mg="${k}" class="${k === g ? 'on' : ''}">${v.name}</button>`).join('')}</div>`;
+  }
+  const tabsHtml = segHtml + (shown.length > 1 ? `<div class="tabs">${shown.map(k => `<button data-tab="${k}" class="${k===tab?'on':''}">${tabLabel(k)}</button>`).join('')}</div>` : '');
   if (VIEWS[tab]){
     main.innerHTML = `<header class="top"><div><h2>${sec.name}</h2></div></header>${tabsHtml}<div id="view"><div class="loading">載入中…</div></div>`;
-    main.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { currentTab[sec.id] = b.dataset.tab; renderSection(sec); });
+    bindTabs(sec);
     try { await VIEWS[tab].render($('#view')); } catch(e){ $('#view').innerHTML = `<div class="empty">讀取失敗：${esc(e.message)}</div>`; }
     return;
   }
@@ -2058,7 +2070,7 @@ async function renderSection(sec){
       <input type="file" id="impFile" accept=".csv,text/csv" class="hidden">
     </div><div class="filters" id="filters"></div>
     <div id="selbar"></div><div class="count" id="count"></div><div class="list" id="list"><div class="loading">載入中…</div></div>`;
-  main.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { currentTab[sec.id] = b.dataset.tab; renderSection(sec); });
+  bindTabs(sec);
   $('#addBtn').onclick = () => openForm(tab, null, () => renderSection(sec));
   $('#expBtn').onclick = () => exportCsv(tab);
   $('#impBtn').onclick = () => $('#impFile').click();
@@ -2165,7 +2177,7 @@ function divDash(el, divs, stocks, trades){
     list.filter(x => x.pay.includes(m)).forEach(x => { const g = got(y, m, x.code);
       up.push(`<div class="row"><div class="l"><span class="dv-m">${m} 月</span><span class="dv-p pay">配</span>${nm(x)}</div><div class="r">${g.length ? `<span class="tag green">已入帳</span> ${money(g.reduce((a, z) => a + net(z), 0))}` : x.est != null ? '約 ' + money(x.est) : '—'}</div></div>`); });
     const ex = list.filter(x => x.ex.includes(m));
-    if (ex.length) up.push(`<div class="row"><div class="l"><span class="dv-m">${m} 月</span><span class="dv-p ex">除</span>${ex.map(x => esc(x.code)).join('、')}</div><div class="r" style="color:var(--muted);font-size:12px">除息前持有才有配</div></div>`); });
+    if (ex.length) up.push(`<div class="row"><div class="l"><span class="dv-m">${m} 月</span><span class="dv-p ex">除</span>${ex.map(x => esc(x.code)).join('、')}</div><div class="r"></div></div>`); });
   // 每月總額
   const Y = divYear;
   const act = Array(12).fill(0), estM = Array(12).fill(0);
@@ -2182,13 +2194,13 @@ function divDash(el, divs, stocks, trades){
   const calCell = m => { const p = list.filter(x => x.pay.includes(m)), e = list.filter(x => x.ex.includes(m));
     return `<div class="dv-c ${m === cm ? 'now' : ''} ${m === divSel ? 'sel' : ''}" data-dvm="${m}"><b>${m} 月</b>${p.map(x => `<span class="pay">${esc(x.code)}</span>`).join('')}${e.map(x => `<span class="ex">${esc(x.code)}</span>`).join('')}</div>`; };
   const calDet = m => { const p = list.filter(x => x.pay.includes(m)), e = list.filter(x => x.ex.includes(m));
-    return `<div class="dv-det"><b>${m} 月</b><div class="row"><div class="l"><span class="dv-p pay">配</span>入帳</div><div class="r" style="white-space:normal;text-align:right">${p.length ? p.map(x => esc(x.code) + (x.est != null ? `（約 ${money(x.est)}）` : '')).join('、') : '—'}</div></div>
-      <div class="row"><div class="l"><span class="dv-p ex">除</span>除息</div><div class="r" style="white-space:normal;text-align:right">${e.length ? e.map(x => esc(x.code)).join('、') : '—'}</div></div></div>`; };
+    return `<div class="dv-det"><b>${m} 月</b><div class="row"><div class="l"><span class="dv-p pay">配</span></div><div class="r" style="white-space:normal;text-align:right">${p.length ? p.map(x => esc(x.code) + (x.est != null ? `（約 ${money(x.est)}）` : '')).join('、') : '—'}</div></div>
+      <div class="row"><div class="l"><span class="dv-p ex">除</span></div><div class="r" style="white-space:normal;text-align:right">${e.length ? e.map(x => esc(x.code)).join('、') : '—'}</div></div></div>`; };
   el.innerHTML = `<div class="card" style="margin-bottom:12px"><h3>${hl('calendar','即將到來')} <span class="count" style="margin:0">本月和下個月</span></h3>${up.length ? up.join('') : '<div class="empty" style="padding:8px 0">這兩個月沒有配息</div>'}
       ${unset.length ? `<div class="note" style="margin:10px 0 0">${unset.map(x => esc(x.code)).join('、')} 還沒設定配息月，<a id="dvSet" style="color:var(--green-d);cursor:pointer;text-decoration:underline">到「持股現價」設定 ›</a></div>` : ''}</div>
     <div class="card" style="margin-bottom:12px"><h3>${hl('calendar','配息月曆')} <span class="count" style="margin:0">點月份看細節</span></h3>
       <div class="dv-g">${Array.from({ length: 12 }, (_, i) => calCell(i + 1)).join('')}</div><div id="dvCalDet">${calDet(divSel)}</div>
-      <div class="count" style="margin:8px 0 0"><span class="dv-p pay">配</span>入帳月　<span class="dv-p ex">除</span>除息月（要在除息日前持有才有配）</div></div>
+      <div class="count" style="margin:8px 0 0"><span class="dv-p pay">配</span>入帳月　<span class="dv-p ex">除</span>除息月</div></div>
     <div class="card" style="margin-bottom:12px"><h3>${hl('bars','每月配息總額')} <span class="dv-yn"><button class="btn ghost sm" data-dvy="-1" ${years[0] >= Y ? 'disabled' : ''}>‹</button>${Y}<button class="btn ghost sm" data-dvy="1" ${Y >= cy ? 'disabled' : ''}>›</button></span></h3>
       <div class="kpis" style="margin-bottom:10px">${kpi(Y === cy ? '今年已入帳' : `${Y} 年合計`, money(tot), '扣除匯費')}${Y === cy ? kpi('本月', money(act[cm - 1]), estM[cm - 1] ? `還有約 ${money(estM[cm - 1])} 未入帳` : '') + kpi('全年預估', money(tot + totE), '已入帳＋還沒入帳的預估') + kpi('月平均', money((tot + totE) / 12)) : kpi('月平均', money(tot / 12))}</div>
       <div class="dv-bars">${act.map((v, i) => `<div data-dvb="${i + 1}" title="${i + 1} 月"><i class="e" style="height:${estM[i] / mx * 100}%"></i><i style="height:${v / mx * 100}%"></i></div>`).join('')}</div>
@@ -2501,6 +2513,13 @@ function openForm(table, row, after, presets, mode){
       if ($('#hsum')) $('#hsum').innerHTML = `攝取 <b>${h.kcal}</b> − 運動 <b>${exK}</b> ＝ 淨熱量 <b>${net}</b> / ${S.kcal_target} kcal（${left >= 0 ? '還剩 ' + left : '超過 ' + (-left)}）<br>蛋白質 <b>${h.protein}</b> / ${S.protein_target} g`; };
     $('#mform').oninput = upd; upd(); }
   bindCustom(cfg.fields);
+  if (table === 'dividends' && $('#f_amount')){
+    let manual = !isNew && !!$('#f_amount').value;
+    $('#f_amount').addEventListener('input', () => { manual = true; });
+    const calc = () => { const sh = parseFloat($('#f_shares').value), ps = parseFloat($('#f_per_share').value);
+      if (sh > 0 && ps > 0 && !manual) $('#f_amount').value = Math.floor(sh * ps + 1e-6); };
+    ['f_shares','f_per_share'].forEach(k => $('#' + k).addEventListener('input', () => { manual = false; calc(); }));
+  }
   $('#cancelBtn').onclick = () => { if (row){ const keep = pendingAfter; openView(table, row, after); pendingAfter = keep; } else closeModal(); };
   if (!isNew) $('#delBtn').onclick = async () => {
     if (!confirm('確定要刪除這筆資料嗎？' + (table === 'todos' ? '（小步驟也會一起刪除）' : ''))) return;
