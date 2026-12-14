@@ -324,7 +324,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.0';
+const VERSION = 'v4.1';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -502,7 +502,7 @@ const T = {
         <div class="ts">${r.price_updated_at?'更新 '+fmtTime(r.price_updated_at):'尚未更新'}</div>`; } },
   asset_snapshots: { label:'資產快照', icon:'📸', order:['snapshot_date',false],
     fields:[{k:'snapshot_date',l:'日期（通常是月底）',t:'date',req:1},{k:'invested',l:'累積投入',t:'number'},{k:'market_value',l:'投資市值',t:'number'},
-      {k:'unrealized',l:'未實現損益',t:'number'},{k:'cash',l:'現金存款',t:'number'},{k:'total_assets',l:'總資產',t:'number'},{k:'note',l:'備註',t:'area'}],
+      {k:'unrealized',l:'未實現損益',t:'number',neg:1},{k:'cash',l:'現金存款',t:'number'},{k:'total_assets',l:'總資產',t:'number'},{k:'note',l:'備註',t:'area'}],
     card:r=>({t:r.snapshot_date, s:`市值 ${money(r.market_value)} · 現金 ${money(r.cash)}`, x:money(r.total_assets)}) },
   items: { label:'物品', icon:'📦', order:['created_at',false],
     fields:[{k:'name',l:'名稱',t:'text',req:1,wide:1},{k:'owner',l:'使用者',t:'select',o:WHO,def:'我'},
@@ -1416,8 +1416,7 @@ async function renderInvest(el){
         <td class="${pnlClass(h.un)}">${h.un != null ? signMoney(h.un) : '—'}</td><td class="${pnlClass(h.un)}">${h.un != null ? (h.un / h.cost * 100).toFixed(1) + '%' : '—'}</td><td>${h.drop != null ? h.drop.toFixed(1) + '%' : '—'}</td><td><span class="tag ${cl}">${sg}</span></td></tr>`; }).join('')}
       </table></div><div class="count" style="margin-top:6px">現價和 52 週最高價在「持股現價」分頁更新。訊號：跌 5% 內正常持有、5–10% 開始留意、10–15% 可以加碼、15–20% 加碼力道提高、20% 以上大跌區。</div></div>
   </div>`;
-  $('#cashBtn').onclick = () => { const v = prompt('目前現金存款總額（元）', cash ? cash.v : ''); if (v === null) return; const n = Number(String(v).replace(/[,\s]/g, ''));
-    if (isNaN(n)) return toast('請輸入數字'); saveSettings({ ...S, cash: n, cash_date: todayStr() }).then(() => { toast('存款已更新 ✓'); killCharts(); renderInvest(el); }).catch(e => toast('更新失敗：' + e.message)); };
+  $('#cashBtn').onclick = () => numPrompt('目前現金存款總額（元）', cash ? cash.v : '', n => { saveSettings({ ...S, cash: n, cash_date: todayStr() }).then(() => { toast('存款已更新 ✓'); killCharts(); renderInvest(el); }).catch(e => toast('更新失敗：' + e.message)); });
   $('#snapBtn').onclick = async () => { const d = new Date(); const end = ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0));
     if (!confirm(`記錄 ${end.slice(0, 7)} 的資產快照？\n市值 ${money(MV)}、未實現 ${signMoney(UN)}、現金 ${cash ? money(cash.v) : 0}\n（同月份已有快照會被更新）`)) return;
     const { error } = await sb.from('asset_snapshots').upsert({ user_id: USER.id, snapshot_date: end, invested: Math.round(COST), market_value: Math.round(MV), unrealized: Math.round(UN),
@@ -2021,6 +2020,28 @@ const VIEWS = {
 
 /* ---------- 區塊頁 ---------- */
 let rowsCache = [], selMode = false, selected = new Set(), exByDay = {};
+/* ---------- 所有數字欄位都跳數字鍵盤 ---------- */
+// 會出現負數的欄位（例如未實現損益）加 data-neg，保留有負號的鍵盤
+function numPad(root){ (root || document).querySelectorAll('input[type="number"]:not([inputmode]):not([data-neg])').forEach(i => i.setAttribute('inputmode', 'decimal')); }
+new MutationObserver(() => numPad()).observe(document.documentElement, { childList: true, subtree: true });
+
+/* ---------- 左右滑動切換分頁（手機） ---------- */
+(() => {
+  let sx = 0, sy = 0, st = 0, ok = false;
+  const blocked = el => { for (let e = el; e && e.id !== 'main'; e = e.parentElement){
+      if (/^(INPUT|TEXTAREA|SELECT|CANVAS|BUTTON)$/.test(e.tagName)) return true;
+      if (e.matches('.tabs,.mseg,.wnav,.dv-bars,.mpk,.mchips')) return true;
+      const cs = getComputedStyle(e); if (/(auto|scroll)/.test(cs.overflowX) && e.scrollWidth > e.clientWidth + 2) return true; }
+    return false; };
+  document.addEventListener('touchstart', ev => { const t = ev.touches[0]; ok = ev.touches.length === 1 && !document.body.classList.contains('modal-open') && !!ev.target.closest('#main') && !blocked(ev.target);
+    sx = t.clientX; sy = t.clientY; st = Date.now(); }, { passive: true });
+  document.addEventListener('touchend', ev => { if (!ok) return; ok = false;
+    const t = ev.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Date.now() - st > 700 || Math.abs(dx) < 70 || Math.abs(dy) > 45 || Math.abs(dx) < Math.abs(dy) * 2) return;
+    const btns = [...document.querySelectorAll('#main .tabs button')]; const i = btns.findIndex(b => b.classList.contains('on'));
+    if (i < 0) return; const nb = btns[i + (dx < 0 ? 1 : -1)]; if (!nb) return;
+    window.scrollTo(0, 0); nb.click(); }, { passive: true });
+})();
 // 資產分兩大塊：日常收支／投資
 const MONEY_GROUPS = {
   daily:  { name: '💰 日常收支', tabs: ['v_money','transactions','budgets','recurring_expenses','v_year','category_keywords'] },
@@ -2406,7 +2427,7 @@ function inputHtml(f, v){
     if (f.t === 'time' && val) vv = String(val).slice(0,5);
     if (f.t === 'month' && val) vv = String(val).slice(0,7);
     if (f.t === 'tags') vv = Array.isArray(val) ? val.join(', ') : val;
-    inp = `<input id="${id}" type="${type}" ${f.t==='number'?'step="any" inputmode="decimal"':''} value="${esc(vv)}" ${f.list?`list="dl_${f.k}"`:''}>`
+    inp = `<input id="${id}" type="${type}" ${f.t==='number' ? (f.neg ? 'step="any" data-neg="1"' : 'step="any" inputmode="decimal"') : ''} value="${esc(vv)}" ${f.list?`list="dl_${f.k}"`:''}>`
       + (f.list ? `<datalist id="dl_${f.k}">${f.list.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>` : '');
   }
   const wide = f.wide || f.t === 'area' || f.t === 'tags';
@@ -2569,6 +2590,14 @@ async function renderSteps(parent, after){
     if (open && !document.body.classList.contains('modal-open')) { y = window.scrollY; document.body.style.top = -y + 'px'; document.body.classList.add('modal-open'); }
     else if (!open && document.body.classList.contains('modal-open')) { document.body.classList.remove('modal-open'); document.body.style.top = ''; window.scrollTo(0, y); }
   }).observe(m, { attributes: true, attributeFilter: ['class'] }); })();
+// 輸入數字的小視窗（取代系統 prompt，才能跳數字鍵盤）
+function numPrompt(title, val, ok){
+  $('#mbox').innerHTML = `<h3>${esc(title)}</h3><label class="f wide"><input id="np_v" type="number" inputmode="decimal" step="any" value="${esc(val ?? '')}"></label>
+    <div class="btns" style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost" id="np_c">取消</button><button class="btn" id="np_o">儲存</button></div>`;
+  $('#modal').classList.remove('hidden'); setTimeout(() => $('#np_v').focus(), 50);
+  $('#np_c').onclick = closeModal;
+  $('#np_o').onclick = () => { const n = Number(String($('#np_v').value).replace(/[,\s]/g, '')); if ($('#np_v').value === '' || isNaN(n)) return toast('請輸入數字'); closeModal(); ok(n); };
+}
 function closeModal(){ $('#modal').classList.add('hidden'); $('#mbox').innerHTML = ''; if (pendingAfter){ const f = pendingAfter; pendingAfter = null; f(); } }
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 function friendlyErr(e){
