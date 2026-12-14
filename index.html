@@ -75,6 +75,7 @@ header.top .sub{color:var(--muted);font-size:14px}
 .kpi{background:var(--bg);border-radius:12px;padding:10px 12px}
 .kpi .k{font-size:12px;color:var(--muted)}
 .kpi .v{font-size:18px;font-weight:600}
+.bad{color:#B4534B;font-weight:600}
 .pos{color:#B4574F}.neg{color:#4C7A5E} /* 台股慣例：紅漲綠跌 */
 .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:20px;background:var(--green-l);color:var(--green-d);margin-right:4px;white-space:nowrap}
 .sec-h{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--green-d);margin:6px 2px 8px}
@@ -293,7 +294,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v3.3';
+const VERSION = 'v3.4';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -938,10 +939,7 @@ async function renderHealthView(el){
     const h = healthTotals(r); if (h.kcal) { w.k.push(h.kcal - (exD[r.log_date] || 0)); w.p.push(h.protein); }
     if (r.water_ml) w.wa.push(num(r.water_ml)); if (r.steps) w.st.push(num(r.steps)); });
   ex.forEach(x => { const w = weeks[mondayOf(x.log_date)]; if (w) w.ex += num(x.kcal); });
-  const wk = Object.keys(weeks).sort().reverse().slice(0, 10);
-  let prevW = null;
-  const wkRows = wk.slice().reverse().map(k => { const w = weeks[k]; const aw = avg(w.w); const diff = (aw != null && prevW != null) ? aw - prevW : null; if (aw != null) prevW = aw;
-    return { k, html: `<tr><td>${md(k).replace(/（.*/, '')} 週</td><td>${r1(aw)}${diff != null ? ` <span class="${diff > 0 ? 'pos' : 'neg'}" style="font-size:12px">${diff > 0 ? '+' : ''}${diff.toFixed(1)}</span>` : ''}</td><td>${r1(avg(w.k))}</td><td>${r1(avg(w.p))}</td><td>${r1(avg(w.wa))}</td><td>${r1(avg(w.st))}</td><td>${w.ex ? Math.round(w.ex) : '—'}</td></tr>` }; }).reverse().map(x => x.html).join('');
+
 
   el.innerHTML = `<div class="grid">
     <div class="card"><h3>${hl('heart','減重進度')}</h3><div class="kpis">
@@ -950,16 +948,16 @@ async function renderHealthView(el){
       ${kpi('距最終目標', finalG && latest ? Math.max(0, latest - finalG.target_weight).toFixed(1) + ' kg' : '—', finalG ? finalG.target_weight + ' kg' : '')}</div>
       ${goalRows || '<div class="empty" style="margin-top:10px">到「階段目標」新增短程、中程、最終目標</div>'}
       ${nextReward ? `<div class="note" style="margin:6px 0 0">下一個小獎勵：<b>${md(nextReward.target_date)}</b> 達到 <b>${nextReward.target_weight} kg</b>${nextReward.reward ? '（' + esc(nextReward.reward) + '）' : ''}</div>` : ''}</div>
-    <div class="card" style="grid-column:span 2"><h3>${hl('heart','體重趨勢')}<span class="seg" id="wSeg"><button data-m="day">每日</button><button data-m="month">每月</button></span></h3>
+    <div class="card" style="grid-column:span 2"><h3>${hl('heart','體重趨勢')}<span class="seg" id="wSeg"><button data-m="week">每週</button><button data-m="month">每月</button><button data-m="day">每日</button></span></h3>
+      <div class="kpis" id="wSum" style="margin-bottom:10px"></div>
       <div id="wInner" style="position:relative;height:260px"><canvas id="cW"></canvas></div>
       <div class="wnav" id="wNav"><button class="btn ghost sm" id="wPrev">‹</button><input type="range" id="wRange"><button class="btn ghost sm" id="wNext">›</button></div>
-      <div class="count" id="wHint" style="margin-top:4px"></div><div id="wMonth"></div></div>
+      <div class="count" id="wHint" style="margin-top:4px"></div><div id="wTbl"></div></div>
     <div class="card" style="grid-column:1/-1"><h3>${hl('heart','近 30 天')}<select class="mini" id="kSel">
       <option value="net">淨熱量（扣運動）</option><option value="kcal">攝取熱量</option><option value="protein">蛋白質</option><option value="water">喝水量</option><option value="steps">步數</option><option value="ex">運動消耗</option></select></h3>
       ${chartBox('cK', 220)}<div class="count" id="kAvg" style="margin-top:6px"></div></div>
-    <div class="card" style="grid-column:1/-1"><h3>${hl('calendar','每週平均')}</h3><div class="tbl"><table>
-      <tr><th>週</th><th>體重</th><th>淨熱量</th><th>蛋白質</th><th>喝水</th><th>步數</th><th>運動消耗</th></tr>${wkRows}</table></div>
-      <div class="count" style="margin-top:6px">體重旁的數字是和前一週相比；淨熱量＝攝取－運動消耗；週一到週日算一週</div></div>
+    <div class="card" style="grid-column:1/-1"><h3>${hl('calendar','平均與達標')}<span class="seg" id="aSeg"><button data-m="week">每週</button><button data-m="month">每月</button></span></h3><div id="aTbl"></div>
+      <div class="count" style="margin-top:6px"><span class="bad">紅字＝沒達標</span>：淨熱量超過 ${Number(S.kcal_target).toLocaleString()}、蛋白質不到 ${S.protein_target} g、喝水不到 ${Number(S.water_target).toLocaleString()} ml。淨熱量＝攝取－運動消耗；週一到週日算一週</div></div>
   </div>`;
 
   // ---- 體重趨勢：每日（可左右滑動）／每月 ----
@@ -973,9 +971,32 @@ async function renderHealthView(el){
   const allW = ws.map(r => num(r.weight)).concat(main.map(g => num(g.target_weight)));
   const yFix = { y:{ min: Math.floor(Math.min(...allW) - .5), max: Math.ceil(Math.max(...allW) + .5) } };
   const WIN = 21;
+  // 體重數字：每週／每月平均、和前一期比、累計
+  const wkW = Object.keys(weeks).sort().filter(k => weeks[k].w.length).map(k => ({ k, v: avg(weeks[k].w) }));
+  const moW = mKeys.filter(k => months[k].w.length).map(k => { const w2 = ws.filter(r => r.log_date.slice(0, 7) === k); return { k, v: avg(months[k].w), a: num(w2[0].weight), b: num(w2[w2.length - 1].weight) }; });
+  const dTxt = d => d == null ? '—' : (d > 0 ? '+' : '') + d.toFixed(1);
+  const dCls = d => d == null ? '' : d > 0 ? 'pos' : 'neg';
+  const wTable = mode => {
+    const L = mode === 'month' ? moW : wkW;
+    const rows = L.map((x, i) => ({ ...x, d: i ? x.v - L[i - 1].v : null })).reverse().slice(0, mode === 'month' ? 24 : 12);
+    const cur = rows[0];
+    $('#wSum').innerHTML = cur ? kpi(mode === 'month' ? '本月平均' : '本週平均', r1(cur.v) + ' kg', mode === 'month' ? cur.k.replace('-', '/') : md(cur.k).replace(/（.*/, '') + ' 週')
+      + kpi(mode === 'month' ? '較上月' : '較上週', cur.d == null ? '—' : dTxt(cur.d) + ' kg', '', dCls(cur.d)) : '';
+    $('#wTbl').innerHTML = rows.length ? `<div class="tbl" style="margin-top:10px"><table>${mode === 'month'
+      ? `<tr><th>月份</th><th>平均</th><th>較上月</th><th>月初→月底</th></tr>${rows.map(x => `<tr><td>${x.k.replace('-', '/')}</td><td>${r1(x.v)}</td><td class="${dCls(x.d)}">${dTxt(x.d)}</td><td>${x.a}→${x.b}</td></tr>`).join('')}`
+      : `<tr><th>週</th><th>平均</th><th>較前週</th><th>累計</th></tr>${rows.map(x => `<tr><td>${md(x.k).replace(/（.*/, '')} 週</td><td>${r1(x.v)}</td><td class="${dCls(x.d)}">${dTxt(x.d)}</td><td class="${start ? dCls(x.v - start) : ''}">${start ? dTxt(x.v - start) : '—'}</td></tr>`).join('')}`}</table></div>
+      <div class="count" style="margin-top:6px">綠字＝變輕、紅字＝變重${mode === 'month' ? '' : `；累計是和起始 ${start} kg 相比`}</div>` : '';
+  };
   const drawWeight = mode => {
     el.querySelectorAll('#wSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
-    if (mode === 'day'){
+    wTable(mode === 'month' ? 'month' : 'week');
+    if (mode === 'week'){
+      $('#wNav').style.display = 'none'; $('#wHint').textContent = '';
+      const L = wkW.slice(-26);
+      mkChart('cW', { type:'line', data:{ labels: L.map(x => md(x.k).replace(/（.*/, '')),
+        datasets:[{ label:'週平均體重', data: L.map(x => Math.round(x.v * 10) / 10), borderColor:'#7C9A86', backgroundColor:'rgba(124,154,134,.12)', fill:true, tension:.3, pointRadius:3.5 }, ...goalDs(L.length)] },
+        options:{ scales: yFix } });
+    } else if (mode === 'day'){
       const n = ws.length, win = Math.min(WIN, n); let start = n - win;
       const lab = ws.map(r => md(r.log_date).replace(/（.*/, '')), val = ws.map(r => num(r.weight));
       const ch = mkChart('cW', { type:'line', data:{ labels: lab.slice(start, start + win),
@@ -988,7 +1009,7 @@ async function renderHealthView(el){
         $('#wHint').textContent = n > win ? `${ws[start].log_date} ～ ${ws[start + win - 1].log_date}（共 ${n} 筆，拖動滑桿看更早的紀錄）` : ''; };
       rg.oninput = () => show(+rg.value);
       $('#wPrev').onclick = () => show(start - 7); $('#wNext').onclick = () => show(start + 7);
-      show(start); $('#wMonth').innerHTML = '';
+      show(start);
     } else {
       $('#wNav').style.display = 'none';
       const wm = mKeys.filter(k => months[k].w.length);
@@ -996,14 +1017,23 @@ async function renderHealthView(el){
         datasets:[{ label:'月平均體重', data: wm.map(k => Math.round(avg(months[k].w) * 10) / 10), borderColor:'#7C9A86', backgroundColor:'rgba(124,154,134,.12)', fill:true, tension:.3, pointRadius:4 }, ...goalDs(wm.length)] },
         options:{ scales: yFix } });
       $('#wHint').textContent = '';
-      let prev = null;
-      $('#wMonth').innerHTML = `<div class="tbl" style="margin-top:10px"><table><tr><th>月份</th><th>平均體重</th><th>較上月</th><th>平均淨熱量</th><th>平均蛋白質</th><th>平均喝水</th><th>平均步數</th></tr>
-        ${mKeys.map(k => { const m = months[k]; const aw = avg(m.w); const d = aw != null && prev != null ? aw - prev : null; if (aw != null) prev = aw;
-          return `<tr><td>${k.replace('-', '/')}</td><td>${r1(aw)}</td><td class="${d > 0 ? 'pos' : 'neg'}">${d == null ? '—' : (d > 0 ? '+' : '') + d.toFixed(1)}</td><td>${r1(avg(m.k))}</td><td>${r1(avg(m.p))}</td><td>${r1(avg(m.wa))}</td><td>${r1(avg(m.st))}</td></tr>`; }).reverse().join('')}</table></div>`;
     }
   };
   el.querySelectorAll('#wSeg button').forEach(b => b.onclick = () => drawWeight(b.dataset.m));
-  drawWeight('day');
+  drawWeight('week');
+
+  // 每週／每月平均（沒達標標紅）
+  const exM = {}; ex.forEach(x => { const k = x.log_date.slice(0, 7); exM[k] = (exM[k] || 0) + num(x.kcal); });
+  const bad = (v, kind) => v == null ? false : kind === 'k' ? v > num(S.kcal_target) : kind === 'p' ? v < num(S.protein_target) : v < num(S.water_target);
+  const cell = (v, kind) => `<td class="${bad(v, kind) ? 'bad' : ''}">${v == null ? '—' : kind === 'p' ? r1(v) : Math.round(v).toLocaleString()}</td>`;
+  const drawAvg = mode => {
+    el.querySelectorAll('#aSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+    const ks = mode === 'month' ? mKeys.slice().reverse().slice(0, 24) : Object.keys(weeks).sort().reverse().slice(0, 12);
+    $('#aTbl').innerHTML = `<div class="tbl"><table><tr><th>${mode === 'month' ? '月份' : '週'}</th><th>淨熱量</th><th>蛋白質</th><th>喝水</th><th>運動消耗</th></tr>${ks.map(k => { const w = mode === 'month' ? months[k] : weeks[k]; const e = mode === 'month' ? exM[k] : w.ex;
+      return `<tr><td>${mode === 'month' ? k.replace('-', '/') : md(k).replace(/（.*/, '') + ' 週'}</td>${cell(avg(w.k), 'k')}${cell(avg(w.p), 'p')}${cell(avg(w.wa), 'w')}<td>${e ? Math.round(e).toLocaleString() : '—'}</td></tr>`; }).join('')}</table></div>`;
+  };
+  el.querySelectorAll('#aSeg button').forEach(b => b.onclick = () => drawAvg(b.dataset.m));
+  drawAvg('week');
 
   // ---- 近 30 天：熱量／蛋白質／喝水／步數／運動消耗 ----
   const days = []; for (let i = 29; i >= 0; i--) days.push(ymd(addDays(new Date(), -i)));
