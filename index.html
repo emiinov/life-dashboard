@@ -85,6 +85,7 @@ header.top .sub{color:var(--muted);font-size:14px}
 .pcb .bar2{flex:1;height:10px;border-radius:5px;position:relative;background:linear-gradient(90deg,#F6E3E0 0 3%,#EFEAE0 3% 15%,#E7EEE8 15% 85%,#EFEAE0 85% 97%,#F6E3E0 97%)}
 .pcb .bar2 i{position:absolute;top:-4px;width:4px;height:18px;border-radius:2px;background:var(--green-d);margin-left:-2px}.pcb .bar2 i.prev{background:#C9BFAE;width:3px}
 .rc-hero{background:var(--green);color:#fff;border-radius:14px;padding:14px;margin-bottom:10px}.rc-hero b{font-size:19px}.rc-hero div{font-size:12px;opacity:.92;margin-top:3px}
+.sttg{cursor:pointer;padding:4px 10px;user-select:none;-webkit-tap-highlight-color:transparent}.sttg:active{transform:scale(.94)}
 .pred-box{margin:12px 0 4px;padding-top:10px;border-top:1px dashed var(--line)}.pred{font-size:13px;margin-top:8px;color:var(--muted)}.pred.ok{color:var(--green-d)}.pred.bad{color:#B4534B;font-weight:400}
 .pos{color:#B4574F}.neg{color:#4C7A5E} /* 台股慣例：紅漲綠跌 */
 .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:20px;background:var(--green-l);color:var(--green-d);margin-right:4px;white-space:nowrap}
@@ -324,7 +325,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.7';
+const VERSION = 'v4.8';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -418,7 +419,7 @@ const T = {
       return (a.due_date||'9999').localeCompare(b.due_date||'9999'); },
     card:r=>{ const od = r.due_date && r.status!=='完成' && r.due_date<todayStr();
       return {t:r.title, s:[r.project_id?`📁 ${projName(r.project_id)}`:'', r.todo_type, r.due_date?`期限 ${md(r.due_date)}`:'', r.brand].filter(Boolean).join(' · '),
-      x:`${od?'<span class="tag red">逾期</span>':''}<span class="tag ${r.status==='進行中'?'clay':'gray'}">${esc(r.status)}</span>`, done:r.status==='完成'}; } },
+      x:`${od?'<span class="tag red">逾期</span>':''}<span class="tag sttg ${r.status==='進行中'?'clay':r.status==='完成'?'green':'gray'}" title="點一下換狀態">${esc(r.status)}</span>`, done:r.status==='完成'}; } },
   health_daily: { label:'每日紀錄', icon:'💚', order:['log_date',false],
     fields:[{k:'log_date',l:'日期',t:'date',req:1,def:()=>todayStr()},{k:'weight',l:'體重 kg（每週填一次）',t:'number'},
       {k:'steps',l:'步數',t:'number'},{k:'water_ml',l:'喝水 ml',t:'number'},
@@ -2351,10 +2352,22 @@ function drawList(tab, sec){
   if ($('#toProj')) $('#toProj').onclick = () => { currentTab.todos = 'v_projects'; projOpen = null; go('todos'); };
   $('#list').querySelectorAll('[data-lpid]').forEach(c => c.onclick = () => { projOpen = +c.dataset.lpid; currentTab.todos = 'v_projects'; go('todos'); });
   if ($('#doneTg')) $('#doneTg').onclick = () => { st.showDone = !st.showDone; drawList(tab, sec); };
-  $('#list').querySelectorAll('.item').forEach(el => el.onclick = () => {
+  $('#list').querySelectorAll('.item').forEach(el => el.onclick = ev => {
     const r = rowsCache.find(x => String(x.id) === el.dataset.id); if (!r) return;
+    if (!selMode && tab === 'todos' && ev.target.closest('.sttg')) return cycleTodoStatus(r, tab, sec);
     if (selMode){ selected.has(r.id) ? selected.delete(r.id) : selected.add(r.id); drawList(tab, sec); return; }
     openForm(tab, r, () => renderSection(sec)); });
+}
+// 待辦：點狀態標籤直接換狀態（未開始 → 進行中 → 完成 → 未開始）
+const TODO_CYCLE = { '未開始': '進行中', '進行中': '完成', '完成': '未開始' };
+async function cycleTodoStatus(r, tab, sec){
+  const v = TODO_CYCLE[r.status] || '進行中', old = r.status;
+  const patch = { status: v, done_at: v === '完成' ? new Date().toISOString() : null };
+  Object.assign(r, patch); drawList(tab, sec);
+  const { error } = await sb.from('todos').update(patch).eq('id', r.id);
+  if (error){ r.status = old; drawList(tab, sec); return toast('修改失敗：' + friendlyErr(error)); }
+  if (r.parent_id) syncParentStatus(r.parent_id);
+  toast(v === '完成' ? `「${r.title}」完成了 ✓` : `已改成「${v}」`);
 }
 async function setStatusSelected(tab, sec, v){
   const ids = [...selected]; if (!ids.length) return;
