@@ -57,8 +57,9 @@ header.top .sub{color:var(--muted);font-size:14px}
   nav#nav a{flex:1 0 46px;flex-direction:column;gap:0;font-size:10.5px;padding:6px 2px;min-width:46px;justify-content:center;align-items:center}
   nav#nav a .ic{width:auto;height:24px}
   nav#nav a.on{background:transparent}
-  main{margin-left:0;padding:calc(18px + env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom))}
-  body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:60}
+  /* 手機頂端：狀態列下面固定一條實心底色（多留 14px），內容往上捲時會乾淨地藏到底下，不會和時間、電量疊在一起變糊；標題也往下移一點避開 */
+  main{margin-left:0;padding:calc(30px + env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom))}
+  body::before{content:'';position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 14px);background:var(--bg);z-index:60;box-shadow:0 6px 10px -8px rgba(90,80,60,.25)}
   header.top h2{font-size:21px}
 }
 /* ---------- cards ---------- */
@@ -325,7 +326,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.9';
+const VERSION = 'v4.9.1';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
