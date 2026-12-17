@@ -96,6 +96,8 @@ header.top .sub{color:var(--muted);font-size:14px}
 .pjc-t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;font-size:15px;color:#6E4A2A}
 .pjc-d{font-size:12px;font-weight:400;color:#9A7552;white-space:nowrap}
 .pjc-bar{height:6px;background:#EAD9C4;border-radius:3px;margin:9px 0 7px;overflow:hidden}.pjc-bar i{display:block;height:100%;background:var(--clay);border-radius:3px}
+.buy-ic{display:inline-flex;vertical-align:-2px;margin-right:6px;color:var(--clay)}
+.buy-ic svg{stroke:currentColor}
 .pjc-s{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#8E6845}
 .mwrap{position:relative;display:inline-flex;align-items:center}.mwrap input{position:absolute;inset:0;opacity:0;width:100%}
 .tag.clay{background:var(--clay-l);color:#8E6845}.tag.red{background:var(--red-l);color:#9B4F48}.tag.gray{background:#EEEBE4;color:var(--muted)}
@@ -330,7 +332,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.9.4';
+const VERSION = 'v4.9.5';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -429,7 +431,7 @@ const T = {
     sort:(a,b)=>{ const da=a.status==='完成', db=b.status==='完成'; if(da!==db) return da?1:-1;
       return (a.due_date||'9999').localeCompare(b.due_date||'9999'); },
     card:r=>{ const od = r.due_date && r.status!=='完成' && r.due_date<todayStr();
-      return {t:r.title, s:[r.project_id?`📁 ${projName(r.project_id)}`:'', r.todo_type, r.due_date?`期限 ${md(r.due_date)}`:'', r.brand].filter(Boolean).join(' · '),
+      return {t:r.title, pre:r.todo_type==='待買'?`<span class="buy-ic">${ic('cart',16)}</span>`:'', s:[r.project_id?`📁 ${projName(r.project_id)}`:'', r.todo_type, r.due_date?`期限 ${md(r.due_date)}`:'', r.brand].filter(Boolean).join(' · '),
       x:`${od?'<span class="tag red">逾期</span>':''}<span class="tag sttg ${r.status==='進行中'?'clay':r.status==='完成'?'green':'gray'}" title="點一下換狀態">${esc(r.status)}</span>`, done:r.status==='完成'}; } },
   health_daily: { label:'每日紀錄', icon:'💚', order:['log_date',false],
     fields:[{k:'log_date',l:'日期',t:'date',req:1,def:()=>todayStr()},{k:'weight',l:'體重 kg（每週填一次）',t:'number'},
@@ -812,7 +814,7 @@ async function renderHome(){
     return dd !== null ? '<span class="tag gray">' + md(x.due_date) + '</span>' : '<span class="tag gray">' + esc(x.status || '未開始') + '</span>'; };
   const urgent = tdList.filter(x => tdRank(x) <= 2).length;
   const tdCard = `<div class="card"><h3>${hl('check','待辦提醒')} <span class="more" data-go="todos">全部 ›</span></h3>${
-    tdList.length ? tdList.slice(0,8).map(x => `<div class="row" data-tdid="${x.id}" style="cursor:pointer"><div class="l">${x.todo_type==='待買'?'🛒 ':''}${esc(x.title)}${x.project_id ? ' <span class="count" style="margin:0">📁</span>' : ''}</div>
+    tdList.length ? tdList.slice(0,8).map(x => `<div class="row" data-tdid="${x.id}" style="cursor:pointer"><div class="l">${x.todo_type==='待買'?`<span class="buy-ic">${ic('cart',15)}</span>`:''}${esc(x.title)}${x.project_id ? ' <span class="count" style="margin:0">📁</span>' : ''}</div>
       <div class="r">${tdTag(x)}</div></div>`).join('')
       : '<div class="empty">沒有未完成的待辦 🎉</div>'}
     <div class="count" style="margin:8px 0 0">${urgent ? `<span style="color:#9B4F48">7 天內要處理 ${urgent} 項</span>・` : ''}我的待辦未完成共 ${mine.length} 項（待買 ${mine.filter(x=>x.todo_type==='待買').length}）${tdList.length > 8 ? '，點「全部」看其他' : ''}</div></div>`;
@@ -2341,7 +2343,7 @@ function drawList(tab, sec){
   } else $('#selbar').innerHTML = '';
   const itemHtml = r => { const c = cfg.card(r); const on = selected.has(r.id); const k = kids[r.id];
     const sub = c.s + (k ? ` · 步驟 ${k.d}/${k.n}` : '');
-    return `<div class="item ${c.done?'done':''} ${on?'sel':''}" data-id="${r.id ?? ''}">${selMode?`<input type="checkbox" class="ck" ${on?'checked':''} tabindex="-1">`:''}<div style="min-width:0;flex:1"><div class="t">${esc(c.t)}</div><div class="s">${esc(sub)}</div>${c.h||''}</div><div class="x">${c.x||''}</div></div>`; };
+    return `<div class="item ${c.done?'done':''} ${on?'sel':''}" data-id="${r.id ?? ''}">${selMode?`<input type="checkbox" class="ck" ${on?'checked':''} tabindex="-1">`:''}<div style="min-width:0;flex:1"><div class="t">${c.pre||''}${esc(c.t)}</div><div class="s">${esc(sub)}</div>${c.h||''}</div><div class="x">${c.x||''}</div></div>`; };
   if (cfg.tile){
     let th = '', lg = null;
     rows.slice(0, 500).forEach(r => { if (cfg.tileGroup){ const g = r[cfg.tileGroup] || '未分類'; if (g !== lg){ th += `<div class="grp-h">${esc(g)}</div>`; lg = g; } }
