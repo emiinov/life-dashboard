@@ -330,7 +330,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.9.3';
+const VERSION = 'v4.9.4';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -476,11 +476,11 @@ const T = {
       {k:'size',l:'尺寸',t:'text',req:1},{k:'note',l:'備註',t:'area'}],
     card:r=>({t:`${r.kind}：${r.size}`, s:r.change_date+(r.note?` · ${r.note}`:''), x:''}) },
   transactions: { label:'記帳', icon:'🧾', order:['tx_time',false], extra:['raw_message','source'],
-    fields:[{k:'tx_type',l:'收支',t:'select',o:['支出','收入'],def:'支出'},{k:'tx_time',l:'時間',t:'datetime',req:1,def:()=>nowLocal()},
+    fields:[{k:'tx_type',l:'收支',t:'select',o:['支出','收入'],def:'支出'},{k:'tx_time',l:'日期',t:'datetime',dateOnly:1,req:1,def:()=>nowLocal()},
       {k:'item',l:'項目',t:'text',req:1},{k:'amount',l:'金額',t:'number',req:1},
       {k:'who',l:'對象',t:'select',o:WHO,def:'我'},{k:'category',l:'分類',t:'select',o:()=>[...S.exp_categories,...S.inc_categories],custom:()=>($('#f_tx_type')?.value==='收入'?'inc_categories':'exp_categories')},
       {k:'payment',l:'付款方式',t:'select',o:PAY},{k:'project_id',l:'專案（選填）',t:'select',o:()=>projOpts()},{k:'note',l:'備註',t:'area'}],
-    card:r=>({t:r.item||r.category, s:`${fmtTime(r.tx_time)} · ${r.category||'未分類'}${r.who==='Kiwi'?' · Kiwi':''}${r.payment?` · ${r.payment}`:''}${r.project_id?` · 📁 ${projName(r.project_id)}`:''}`,
+    card:r=>({t:r.item||r.category, s:`${fmtDay(r.tx_time)} · ${r.category||'未分類'}${r.who==='Kiwi'?' · Kiwi':''}${r.payment?` · ${r.payment}`:''}${r.project_id?` · 📁 ${projName(r.project_id)}`:''}`,
       x:`<b class="${r.tx_type==='收入'?'neg':''}">${r.tx_type==='收入'?'+':'-'}${money(r.amount)}</b>`}) },
   recurring_expenses: { label:'固定支出', icon:'🔁', order:['day_of_month',true], extra:['last_posted_month'],
     fields:[{k:'item',l:'項目',t:'text',req:1},{k:'amount',l:'金額',t:'number',req:1},{k:'day_of_month',l:'每月幾號',t:'number',def:1},
@@ -565,6 +565,7 @@ async function saveSettings(next){
 
 /* ---------- 計算 ---------- */
 function nowLocal(){ const d = new Date(); return `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function fmtDay(iso){ if(!iso) return ''; const d = new Date(iso); return `${d.getMonth()+1}/${d.getDate()}`; }
 function fmtTime(iso){ if(!iso) return ''; const d = new Date(iso); return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 function healthTotals(r){
   if(!r) return {kcal:0, protein:0};
@@ -1880,7 +1881,7 @@ function renderProjectDetail(el, p, todos, txs){
       ${items.map(itemHtml).join('') || '<div class="empty" style="padding:10px 0">還沒有項目，先在下面新增，例如：機票、住宿、行程</div>'}
       <div class="step-add" style="margin-top:12px"><input class="inp" id="itemIn" placeholder="新增項目，例如：機票、住宿、換匯"><button type="button" class="btn sm" id="itemBtn">新增項目</button></div></div>
     <div class="card" style="margin-top:14px"><h3>${hl('wallet', '專案花費')}</h3>
-      ${pTx.length ? pTx.slice(0, 50).map(x => `<div class="row"><div class="l">${esc(x.item || x.category || '')}<div class="count" style="margin:2px 0 0">${fmtTime(x.tx_time)} · ${esc(x.category || '')}</div></div><div class="r"><b>${money(x.amount)}</b></div></div>`).join('')
+      ${pTx.length ? pTx.slice(0, 50).map(x => `<div class="row"><div class="l">${esc(x.item || x.category || '')}<div class="count" style="margin:2px 0 0">${fmtDay(x.tx_time)} · ${esc(x.category || '')}</div></div><div class="r"><b>${money(x.amount)}</b></div></div>`).join('')
         : '<div class="count" style="margin:0">記帳時在「專案」欄選這個專案，花費就會出現在這裡。</div>'}</div>`;
   const re = () => renderProjects(el);
   $('#projBack').onclick = () => { projOpen = null; projSortMode = false; re(); };
@@ -2460,13 +2461,14 @@ function inputHtml(f, v){
     inp = `<select id="${id}">${f.req ? '' : '<option value="">—</option>'}${opts.map(([k,l]) => `<option value="${esc(k)}" ${String(k)===String(val)?'selected':''}>${esc(l)}</option>`).join('')}${f.custom ? '<option value="__new__">＋ 新增分類…</option>' : ''}</select>`;
   } else if (f.t === 'area') inp = `<textarea id="${id}">${esc(val)}</textarea>`;
   else {
-    const type = {date:'date', time:'time', number:'number', datetime:'datetime-local', month:'month'}[f.t] || 'text';
+    const type = f.dateOnly ? 'date' : ({date:'date', time:'time', number:'number', datetime:'datetime-local', month:'month'}[f.t] || 'text');
     let vv = val;
     if (f.t === 'datetime' && val && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(val))) { const d = new Date(val); vv = `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+    if (f.dateOnly && val) vv = ymd(new Date(val));   // 只顯示日期（原本的時間留著，日期沒改就不動）
     if (f.t === 'time' && val) vv = String(val).slice(0,5);
     if (f.t === 'month' && val) vv = String(val).slice(0,7);
     if (f.t === 'tags') vv = Array.isArray(val) ? val.join(', ') : val;
-    inp = `<input id="${id}" type="${type}" ${f.t==='number' ? (f.neg ? 'step="any" data-neg="1"' : 'step="any" inputmode="decimal"') : ''} value="${esc(vv)}" ${f.list?`list="dl_${f.k}"`:''}>`
+    inp = `<input id="${id}" type="${type}" ${f.t==='number' ? (f.neg ? 'step="any" data-neg="1"' : 'step="any" inputmode="decimal"') : ''} value="${esc(vv)}" ${f.dateOnly && val ? `data-orig="${esc(new Date(val).toISOString())}"` : ''} ${f.list?`list="dl_${f.k}"`:''}>`
       + (f.list ? `<datalist id="dl_${f.k}">${f.list.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>` : '');
   }
   const wide = f.wide || f.t === 'area' || f.t === 'tags';
@@ -2479,6 +2481,7 @@ function readVal(f){
   const v = el.value.trim();
   if (v === '' || (f.k === 'payment' && v === '未標記')) return null;
   if (f.t === 'number') return Number(v);
+  if (f.dateOnly) { const o = el.dataset.orig; if (o && ymd(new Date(o)) === v) return o; return new Date((v.length === 10 ? v + 'T' + nowLocal().slice(11) : v)).toISOString(); }
   if (f.t === 'datetime') return new Date(v).toISOString();
   if (f.t === 'month') return v + '-01';
   if (f.t === 'tags') return v.split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
