@@ -146,6 +146,10 @@ label.chk input{width:18px;height:18px;accent-color:var(--green)}
 .item .x{text-align:right;white-space:nowrap;font-size:14px}
 .item.done .t{color:var(--muted);text-decoration:line-through}
 .count{font-size:13px;color:var(--muted);margin:2px 0 8px}
+.loc-a{display:inline-flex;align-items:center;gap:3px;max-width:100%;margin-top:3px;padding:2px 9px 2px 7px;border-radius:999px;background:var(--green-l);color:var(--green-d);font-size:12px;text-decoration:none;line-height:1.5}
+.loc-a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loc-a .svg{flex:none}
+.row .l .loc-a{display:flex;width:fit-content}
 .selbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--clay-l);border-radius:14px;padding:10px 14px;margin-bottom:10px}
 .selbar label{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
 .selbar .sp{flex:1}
@@ -326,7 +330,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.9.1';
+const VERSION = 'v4.9.2';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -352,6 +356,7 @@ function monthRange(d = new Date()){
 
 /* ---------- 線條圖示 ---------- */
 const ICON = {
+  pin:'<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/>',
   folder:'<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/>',
   search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   bars:'<path d="M5 20V11M12 20V5M19 20v-6M3 20h18"/>',
@@ -375,6 +380,11 @@ const ICON = {
   sliders:'<path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"/><circle cx="15" cy="7.5" r="2"/><circle cx="9" cy="16.5" r="2"/>',
   gift:'<rect x="4" y="9.5" width="16" height="10.5" rx="2.5"/><path d="M3.5 9.5h17M12 9.5V20"/><path d="M12 9.5C10 9.5 7.8 8.6 7.8 6.9c0-2.2 3.2-1.9 4.2 2.6 1-4.5 4.2-4.8 4.2-2.6 0 1.7-2.2 2.6-4.2 2.6z"/>',
 };
+// 地點：店名用 Google 地圖搜尋；貼的是地圖分享連結（https://maps.app.goo.gl/…）就直接開那個連結
+const mapLinkOf = v => (String(v || '').match(/https?:\/\/\S+/) || [])[0] || '';
+const mapHref = v => mapLinkOf(v) || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v);
+const locLabel = v => { const l = mapLinkOf(v); return l ? (String(v).replace(l, '').trim() || '開啟地圖') : String(v); };
+const locA = v => v ? `<a class="loc-a" href="${esc(mapHref(v))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${ic('pin', 13)}<span>${esc(locLabel(v))}</span></a>` : '';
 const ic = (n, sz = 20) => `<svg class="svg" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
 const hl = (n, t) => `<span class="hl">${ic(n, 18)}${t}</span>`;
 
@@ -393,13 +403,13 @@ const T = {
       {k:'event_date',l:'日期',t:'date',req:1},{k:'title',l:'標題',t:'text',req:1},
       {k:'start_time',l:'開始時間',t:'time'},{k:'end_time',l:'結束時間',t:'time'},
       {k:'who',l:'對象',t:'select',o:WHO,def:'我'},{k:'category',l:'分類',t:'select',o:()=>S.event_categories,custom:'event_categories'},
-      {k:'location',l:'地點',t:'text',wide:1},
+      {k:'location',l:'地點（店名，或貼 Google 地圖分享連結）',t:'text',wide:1},
       {k:'repeat_rule',l:'重複',t:'select',o:REPEAT,def:'none'},{k:'repeat_months',l:'每幾個月（選「每 N 個月」時填）',t:'number'},
       {k:'is_done',l:'已完成',t:'check'},{k:'note',l:'備註',t:'area'},{k:'reflection',l:'心得（完成後補記）',t:'area'},
       {k:'_next',l:'下次日期（回診、疫苗、塗氟等，填了會自動排進行程）',t:'date',virtual:1,wide:1}],
     sort:(a,b)=>{ const t=todayStr(), fa=a.event_date>=t, fb=b.event_date>=t;
       if(fa!==fb) return fa?-1:1; return fa ? a.event_date.localeCompare(b.event_date) : b.event_date.localeCompare(a.event_date); },
-    card:r=>({t:r.title, s:[md(r.event_date), r.start_time?.slice(0,5), r.location].filter(Boolean).join(' · '),
+    card:r=>({t:r.title, s:[md(r.event_date), r.start_time?.slice(0,5)].filter(Boolean).join(' · '), h:locA(r.location),
       x:`<span class="tag ${r.who==='Kiwi'?'clay':''}">${esc(r.who)}</span>${r.category?`<span class="tag gray">${esc(r.category)}</span>`:''}`, done:r.is_done}) },
   anniversaries: { label:'生日紀念日', icon:'🎂', order:['the_date',true],
     fields:[{k:'title',l:'名稱',t:'text',req:1},{k:'the_date',l:'日期（含年份）',t:'date',req:1},
@@ -1501,7 +1511,7 @@ async function renderCalendar(el){
   const [y, m] = calMonth.split('-').map(Number); const first = new Date(y, m - 1, 1); const startW = first.getDay(); const days = new Date(y, m, 0).getDate();
   // 固定支出扣款日（超過當月天數的，算在月底）
   const billsOn = d => { const dd = +d.slice(8, 10); return rcx.filter(r => Math.min(num(r.day_of_month) || 1, days) === dd); };
-  const onDay = d => [...ev.filter(e => occursOn(e, d)).map(e => ({ t: e.title, who: e.who, time: e.start_time, e })),
+  const onDay = d => [...ev.filter(e => occursOn(e, d)).map(e => ({ t: e.title, who: e.who, time: e.start_time, loc: e.location, e })),
     ...an.filter(a => { const x = parseYmd(a.the_date), z = parseYmd(d); return x.getMonth() === z.getMonth() && x.getDate() === z.getDate() && d >= a.the_date; }).map(a => ({ t: '🎂 ' + a.title, who: '', anniv: true }))]
     .sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   let cells = ''; for (let i = 0; i < startW; i++) cells += '<div class="cal-c empty"></div>';
@@ -1516,7 +1526,7 @@ async function renderCalendar(el){
   <div class="card" style="margin-top:14px"><h3>${hl('calendar', md(calDay))}<button class="btn sm" id="cAdd">＋ 新增這天的行程</button></h3>
     ${holiOf(calDay) ? `<div class="row"><div class="l"><span class="tag ${holiOf(calDay).off ? 'red' : 'gray'}">${holiOf(calDay).off ? '放假' : '補班'}</span> ${esc(holiOf(calDay).n)}</div></div>` : ''}
     ${billsOn(calDay).map(b => `<div class="row"><div class="l">💳 ${esc(b.item)} <span class="tag clay">扣款</span></div><div class="r">${money(b.amount)}</div></div>`).join('')}
-    ${sel.length ? sel.map(x => `<div class="row ${x.e ? 'clk' : ''}" data-id="${x.e ? x.e.id : ''}"><div class="l">${esc(x.t)}${x.who === 'Kiwi' ? ' <span class="tag clay">Kiwi</span>' : ''}</div><div class="r">${x.time ? x.time.slice(0, 5) : ''}</div></div>`).join('') : '<div class="empty">這天沒有行程</div>'}</div>`;
+    ${sel.length ? sel.map(x => `<div class="row ${x.e ? 'clk' : ''}" data-id="${x.e ? x.e.id : ''}"><div class="l">${esc(x.t)}${x.who === 'Kiwi' ? ' <span class="tag clay">Kiwi</span>' : ''}${locA(x.loc)}</div><div class="r">${x.time ? x.time.slice(0, 5) : ''}</div></div>`).join('') : '<div class="empty">這天沒有行程</div>'}</div>`;
   const shift = n => { const d = new Date(y, m - 1 + n, 1); calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; renderCalendar(el); };
   $('#cPrev').onclick = () => shift(-1); $('#cNext').onclick = () => shift(1);
   $('#cToday').onclick = () => { calMonth = null; calDay = null; renderCalendar(el); };
@@ -1561,7 +1571,7 @@ async function renderWeek(el){
   el.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="cal-top"><button class="btn ghost sm" id="wPrev">‹</button><button type="button" class="mp-t" id="wTitle">${md(weekStart).replace(/（.*/, '')} – ${md(end).replace(/（.*/, '')} ${ic('chevron',14)}</button><button class="btn ghost sm" id="wNext">›</button>
     <span class="sp"></span><button class="btn ghost sm" id="wToday">本週</button></div><div id="wMpk"></div></div>
     <div class="week">${days.map(d => { const L = list(d); return `<div class="wk-d ${d === todayStr() ? 'today' : ''}" data-d="${d}"><div class="wk-h"><b>${md(d)}${holiOf(d) ? ` <span class="tag ${holiOf(d).off ? 'red' : 'gray'}">${esc(holiOf(d).n)}</span>` : ''}</b><span>${L.length ? L.length + ' 個行程' : ''}</span></div>
-      ${L.length ? L.map(x => `<div class="row ${x.e ? 'clk' : ''}" data-id="${x.e ? x.e.id : ''}"><div class="l">${esc(x.t)}${x.who === 'Kiwi' ? ' <span class="tag clay">Kiwi</span>' : ''}${x.loc ? `<span class="count">　${esc(x.loc)}</span>` : ''}</div><div class="r">${x.time ? x.time.slice(0, 5) : ''}</div></div>`).join('') : '<div class="count" style="margin:0">點一下新增行程</div>'}</div>`; }).join('')}</div>`;
+      ${L.length ? L.map(x => `<div class="row ${x.e ? 'clk' : ''}" data-id="${x.e ? x.e.id : ''}"><div class="l">${esc(x.t)}${x.who === 'Kiwi' ? ' <span class="tag clay">Kiwi</span>' : ''}${locA(x.loc)}</div><div class="r">${x.time ? x.time.slice(0, 5) : ''}</div></div>`).join('') : '<div class="count" style="margin:0">點一下新增行程</div>'}</div>`; }).join('')}</div>`;
   const shift = n => { weekStart = ymd(addDays(parseYmd(weekStart), n * 7)); renderWeek(el); };
   $('#wPrev').onclick = () => shift(-1); $('#wNext').onclick = () => shift(1); $('#wToday').onclick = () => { weekStart = null; renderWeek(el); };
   { const ws = parseYmd(weekStart); monthPicker($('#wTitle'), $('#wMpk'), ws.getFullYear(), ws.getMonth() + 1, ev, (Y, M) => { const f = new Date(Y, M - 1, 1); weekStart = mondayOf(ymd(f)); renderWeek(el); }, () => { weekStart = null; renderWeek(el); }); }
@@ -2330,7 +2340,7 @@ function drawList(tab, sec){
   } else $('#selbar').innerHTML = '';
   const itemHtml = r => { const c = cfg.card(r); const on = selected.has(r.id); const k = kids[r.id];
     const sub = c.s + (k ? ` · 步驟 ${k.d}/${k.n}` : '');
-    return `<div class="item ${c.done?'done':''} ${on?'sel':''}" data-id="${r.id ?? ''}">${selMode?`<input type="checkbox" class="ck" ${on?'checked':''} tabindex="-1">`:''}<div style="min-width:0;flex:1"><div class="t">${esc(c.t)}</div><div class="s">${esc(sub)}</div></div><div class="x">${c.x||''}</div></div>`; };
+    return `<div class="item ${c.done?'done':''} ${on?'sel':''}" data-id="${r.id ?? ''}">${selMode?`<input type="checkbox" class="ck" ${on?'checked':''} tabindex="-1">`:''}<div style="min-width:0;flex:1"><div class="t">${esc(c.t)}</div><div class="s">${esc(sub)}</div>${c.h||''}</div><div class="x">${c.x||''}</div></div>`; };
   if (cfg.tile){
     let th = '', lg = null;
     rows.slice(0, 500).forEach(r => { if (cfg.tileGroup){ const g = r[cfg.tileGroup] || '未分類'; if (g !== lg){ th += `<div class="grp-h">${esc(g)}</div>`; lg = g; } }
