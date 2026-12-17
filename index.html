@@ -330,7 +330,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.9.2';
+const VERSION = 'v4.9.3';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -504,7 +504,7 @@ const T = {
       {k:'per_share',l:'每股配息',t:'number'},{k:'shares',l:'配息股數',t:'number'},{k:'amount',l:'配息金額',t:'number',req:1},
       {k:'fee',l:'匯費',t:'number',def:0},{k:'reinvest_status',l:'再投入狀態',t:'select',o:['未再投入','部分再投入','全部再投入'],def:'未再投入'},
       {k:'reinvest_amount',l:'再投入金額',t:'number',def:0},{k:'via_brother',l:'弟弟代投資',t:'check'},{k:'transferred',l:'弟弟已轉帳給我',t:'check'},{k:'note',l:'備註',t:'area'}],
-    card:r=>({t:r.code, s:`${r.pay_date} · ${r.reinvest_status}${r.via_brother?' · 弟弟代投資':''}`, x:`${r.via_brother && !r.transferred ? '<span class="tag clay">待轉帳</span>' : ''}${money(num(r.amount)-num(r.fee))}`}) },
+    card:r=>({t:r.code, s:[r.pay_date, r.reinvest_status, r.via_brother?'弟弟代投資':''].filter(Boolean).join(' · '), x:`${r.via_brother && !r.transferred ? '<span class="tag clay">待轉帳</span>' : ''}${money(num(r.amount)-num(r.fee))}`}) },
   stocks: { label:'持股現價', icon:'🏦', order:['code',true],
     fields:[{k:'code',l:'代號',t:'text',req:1},{k:'name',l:'名稱',t:'text'},{k:'current_price',l:'最新市價',t:'number'},{k:'high_52w',l:'52 週最高收盤價',t:'number'},
       {k:'no_dividend',l:'不配息',t:'check'},{k:'ex_months',l:'除息月',t:'months'},{k:'pay_months',l:'配息入帳月',t:'months'}],
