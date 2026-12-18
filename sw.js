@@ -2,7 +2,7 @@
 // 網頁：先連網路，3 秒沒回應就先用上次的版本
 // 資料：先連網路，4 秒沒回應或沒網路就用上次讀到的資料
 // 圖示、外部程式庫：先用快取，背景再更新
-const SHELL = 'hibi-shell-v1', DATA = 'hibi-data-v1';
+const SHELL = 'hibi-shell-v2', DATA = 'hibi-data-v1';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(['./', './index.html', './manifest.json']).catch(() => {}))); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => ![SHELL, DATA].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('message', e => { if (e.data === 'clear-data') caches.delete(DATA); });

@@ -12,6 +12,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500&family=Zen+Maru+Gothic:wght@500&family=Lora:ital,wght@1,500&text=%E6%97%A5Emi%20%26Kiwhb&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
@@ -27,6 +29,13 @@ html,body{margin:0;background:var(--bg);color:var(--text);touch-action:manipulat
   font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
 button,input,select,textarea{font:inherit;color:inherit}
 .hidden{display:none!important}
+/* ---------- 標題字樣（C 混搭：宋體＋斜體英文＋圓體） ---------- */
+.wm{text-align:center;line-height:1.2;font-weight:500}
+.wm .wm-duo{font-family:'Lora',Georgia,serif;font-style:italic;font-weight:500;font-size:14px;letter-spacing:2px;color:var(--green-d)}
+.wm .wm-main{font-family:'Noto Serif TC','Noto Serif CJK TC','Songti TC','PMingLiU',serif;font-weight:500;font-size:34px;letter-spacing:12px;padding-left:12px;color:#3F5446;margin:4px 0 2px}
+.wm .wm-sub{display:flex;align-items:center;justify-content:center;gap:10px;font-family:'Zen Maru Gothic','Quicksand',sans-serif;font-size:13px;letter-spacing:5px;padding-left:5px;color:var(--green-d)}
+.wm .wm-sub i{width:22px;height:1px;background:var(--green)}
+.wm.sm .wm-duo{font-size:11px}.wm.sm .wm-main{font-size:24px;letter-spacing:8px;padding-left:8px}.wm.sm .wm-sub{font-size:11px;gap:8px}.wm.sm .wm-sub i{width:16px}
 /* ---------- login ---------- */
 #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
 .login-box{width:100%;max-width:360px;background:var(--card);border-radius:22px;padding:32px 26px;box-shadow:var(--shadow)}
@@ -231,7 +240,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
 #splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:opacity .45s}
 #splash img{width:96px;height:96px;border-radius:24px;margin-bottom:14px;box-shadow:0 6px 20px rgba(124,154,134,.25)}
 #splash h1{margin:0;font-size:26px;color:var(--green-d);letter-spacing:1px}
-#splash p{margin:6px 0 0;color:var(--muted);font-size:14px;letter-spacing:2px}
+#splash p{margin:14px 0 0;color:var(--muted);font-size:14px;letter-spacing:2px}
 #splash.out{opacity:0;pointer-events:none}
 .pitem{border-top:1px dashed var(--line);padding:12px 0}
 .step-add .btn{white-space:nowrap;flex:none}
@@ -302,13 +311,12 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
 <body>
 
 <!-- 登入畫面 -->
-<div id="splash"><img src="icon-192.png" alt=""><div class="duo">Emi &amp; Kiwi</div><h1>日日 Hibi</h1><p>今天也好好過日子</p></div>
+<div id="splash"><img src="icon-192.png" alt=""><div class="wm"><div class="wm-duo">Emi &amp; Kiwi</div><div class="wm-main">日日</div><div class="wm-sub"><i></i>hibi<i></i></div></div><p>今天也好好過日子</p></div>
 <section id="login" class="hidden">
   <form class="login-box" id="loginForm">
     <div class="login-head">
-      <div class="duo">Emi &amp; Kiwi</div>
-      <h1>日日 Hibi</h1>
-      <p>今天也好好過日子</p>
+      <div class="wm"><div class="wm-duo">Emi &amp; Kiwi</div><div class="wm-main">日日</div><div class="wm-sub"><i></i>hibi<i></i></div></div>
+      <p style="margin-top:12px!important">今天也好好過日子</p>
     </div>
     <label class="f"><span>Email</span><input type="email" id="lEmail" required autocomplete="email"></label>
     <label class="f"><span>密碼</span><input type="password" id="lPass" required autocomplete="current-password"></label>
@@ -332,7 +340,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.9.5';
+const VERSION = 'v4.9.6';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -667,7 +675,7 @@ async function fetchAll(table){
 /* ---------- 路由 ---------- */
 let current = 'home', currentTab = {};
 function renderNav(){
-  $('#nav').innerHTML = `<div class="brand"><div class="duo">Emi &amp; Kiwi</div>日日 Hibi</div>` + SECTIONS.map(s =>
+  $('#nav').innerHTML = `<div class="brand"><div class="wm sm"><div class="wm-duo">Emi &amp; Kiwi</div><div class="wm-main">日日</div><div class="wm-sub"><i></i>hibi<i></i></div></div></div>` + SECTIONS.map(s =>
     `<a data-go="${s.id}" class="${s.id===current?'on':''}"><span class="ic">${ic(s.ic, 22)}</span><span>${s.name}</span></a>`).join('')
     + `<a class="nav-out" id="navOut"><span class="ic">${ic('logout', 22)}</span><span>登出</span></a>`;
   $('#nav').querySelectorAll('a[data-go]').forEach(a => a.onclick = () => go(a.dataset.go));
