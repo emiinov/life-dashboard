@@ -340,7 +340,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.9.6';
+const VERSION = 'v4.9.7';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -474,13 +474,6 @@ const T = {
       {k:'activity',l:'活動',t:'text',req:1,wide:1},{k:'status',l:'狀態',t:'select',o:['想做','已排行程','完成'],def:'想做',req:1},
       {k:'remind_date',l:'提醒日期（會出現在總覽和 LINE 早安）',t:'date'},{k:'note',l:'備註',t:'area'}],
     card:r=>({t:`${r.plan_year}/${r.month} 月｜${r.activity}`, s:r.note||'', x:`<span class="tag ${r.status==='完成'?'':'gray'}">${esc(r.status)}</span>`}) },
-  kiwi_milestones: { label:'每月里程碑', icon:'⭐', order:['month',false],
-    fields:[{k:'month',l:'月份',t:'month',req:1},{k:'learned',l:'學會的事',t:'area'},{k:'firsts',l:'第一次',t:'area'},
-      {k:'places',l:'去過的地方',t:'area'},{k:'note',l:'備註',t:'area'}],
-    card:r=>({t:`${r.month.slice(0,7)} · ${kiwiAgeAt(r.month)}`, s:[r.learned,r.firsts,r.places].filter(Boolean).join(' ／ ').slice(0,80), x:''}) },
-  kiwi_language: { label:'語言發展', icon:'💬', order:['log_date',false],
-    fields:[{k:'log_date',l:'日期',t:'date',req:1,def:()=>todayStr()},{k:'words',l:'說了什麼',t:'area',req:1},{k:'context',l:'情境',t:'area'}],
-    card:r=>({t:`「${r.words}」`, s:`${r.log_date} · ${kiwiAgeAt(r.log_date)}${r.context?` · ${r.context}`:''}`, x:''}) },
   kiwi_size_changes: { label:'尺寸紀錄', icon:'👕', order:['change_date',false],
     fields:[{k:'change_date',l:'日期',t:'date',req:1,def:()=>todayStr()},{k:'kind',l:'種類',t:'select',o:['衣服','鞋子','尿布'],def:'衣服'},
       {k:'size',l:'尺寸',t:'text',req:1},{k:'note',l:'備註',t:'area'}],
@@ -527,16 +520,6 @@ const T = {
     fields:[{k:'snapshot_date',l:'日期（通常是月底）',t:'date',req:1},{k:'invested',l:'累積投入',t:'number'},{k:'market_value',l:'投資市值',t:'number'},
       {k:'unrealized',l:'未實現損益',t:'number',neg:1},{k:'cash',l:'現金存款',t:'number'},{k:'total_assets',l:'總資產',t:'number'},{k:'note',l:'備註',t:'area'}],
     card:r=>({t:r.snapshot_date, s:`市值 ${money(r.market_value)} · 現金 ${money(r.cash)}`, x:money(r.total_assets)}) },
-  items: { label:'物品', icon:'📦', order:['created_at',false],
-    fields:[{k:'name',l:'名稱',t:'text',req:1,wide:1},{k:'owner',l:'使用者',t:'select',o:WHO,def:'我'},
-      {k:'category',l:'分類',t:'select',o:()=>S.item_categories,custom:'item_categories'},
-      {k:'quantity',l:'數量',t:'number',def:1},{k:'status',l:'狀態',t:'select',o:['使用中','收納中','待送出','已送出','已二手賣出'],def:'使用中'},
-      {k:'purchase_date',l:'購買日',t:'date'},{k:'price',l:'價格',t:'number'},
-      {k:'expiry_date',l:'保存期限',t:'date'},{k:'expiry_remind_days',l:'到期前幾天提醒',t:'number',def:30},
-      {k:'age_range',l:'適用年齡（Kiwi）',t:'text'},{k:'size',l:'尺寸（Kiwi）',t:'text'},
-      {k:'is_consumable',l:'消耗品（要追蹤庫存）',t:'check'},{k:'safety_stock',l:'安全庫存量',t:'number'},{k:'note',l:'備註',t:'area'}],
-    card:r=>({t:r.name, s:[r.category, `數量 ${num(r.quantity)}`, r.size, r.expiry_date?`期限 ${r.expiry_date}`:''].filter(Boolean).join(' · '),
-      x:`<span class="tag ${r.owner==='Kiwi'?'clay':''}">${esc(r.owner)}</span>${lowStock(r)?'<span class="tag red">補貨</span>':''}`}) },
 };
 
 /* ---------- 區塊（左側／底部選單） ---------- */
@@ -545,9 +528,8 @@ const SECTIONS = [
   {id:'events', name:'行程', ic:'calendar', tabs:['v_cal','v_week','events','anniversaries']},
   {id:'todos', name:'待辦', ic:'check', tabs:['todos','v_projects']},
   {id:'health', name:'健康', ic:'heart', tabs:['v_health','health_daily','exercises','health_goals']},
-  {id:'kiwi', name:'Kiwi', ic:'kiwi', tabs:['v_kiwi','v_kiwi_care','v_kiwi_sports','v_kiwi_plans','v_kiwi_tl','v_kiwi_year','kiwi_measurements','kiwi_milestones','kiwi_language','kiwi_size_changes']},
+  {id:'kiwi', name:'Kiwi', ic:'kiwi', tabs:['v_kiwi','v_kiwi_care','v_kiwi_sports','v_kiwi_plans','v_kiwi_tl','v_kiwi_year','kiwi_measurements','kiwi_size_changes']},
   {id:'money', name:'資產', ic:'wallet', tabs:['v_money','transactions','recurring_expenses','budgets','category_keywords','v_year','v_invest','trades','dividends','stocks','asset_snapshots']},
-  {id:'items', name:'物品', ic:'box', tabs:['v_items','items']},
   {id:'settings', name:'設定', ic:'sliders'},
 ];
 
@@ -718,7 +700,7 @@ async function cloudBackup(btn){
 }
 /* ---------- 儀表板卡片：排序與隱藏 ---------- */
 const HOME_CARDS = [['hello','今天'],['recap','年度回顧（12/20～1/10）'],['save','存錢目標'],['quick','快速新增'],['events','接下來 7 天'],['todos','待辦提醒'],['health','健康'],['money','本月資產'],
-  ['kiwi','Kiwi'],['items','物品提醒'],['anniv','生日紀念日'],['projects','進行中專案'],['backup','雲端備份']];
+  ['kiwi','Kiwi'],['anniv','生日紀念日'],['projects','進行中專案'],['backup','雲端備份']];
 function homeLayout(){
   const saved = Array.isArray(S.home_cards) ? S.home_cards.filter(c => HOME_CARDS.some(h => h[0] === c.id)) : [];
   // 新卡片放在預設位置（接在前一張預設卡片後面），不是丟到最後
@@ -758,7 +740,7 @@ async function renderHome(){
     q('health_daily', x=>x.order('log_date',{ascending:false}).limit(60)),
     q('exercises', x=>x.eq('log_date', t)),
     q('health_goals', x=>x.order('target_date')),
-    q('items', x=>x.in('status',['使用中','收納中'])),
+    Promise.resolve({ data: [] }),
     q('transactions', x=>x.gte('tx_time', range.s.toISOString()).lt('tx_time', range.e.toISOString())),
     q('trades', x=>x),
     q('stocks', x=>x),
@@ -855,14 +837,6 @@ async function renderHome(){
     <div class="row"><div class="l">步數</div><div class="r">${today?.steps ? num(today.steps).toLocaleString() : '—'}</div></div>
     <div class="row"><div class="l">運動消耗</div><div class="r">${exK ? exK+' kcal（'+ex.map(x=>esc(x.activity)).join('、')+'）' : '—'}</div></div></div>`;
 
-  // 1-6 物品
-  const low = it.filter(lowStock);
-  const exp = it.filter(x => x.expiry_date && dayDiff(t, x.expiry_date) <= num(x.expiry_remind_days ?? 30)).sort((a,b)=>a.expiry_date.localeCompare(b.expiry_date));
-  const itCard = `<div class="card"><h3>${hl('box','物品提醒')} <span class="more" data-go="items">全部 ›</span></h3>${
-    (low.length + exp.length) ? [
-      ...low.map(x => `<div class="row"><div class="l">${esc(x.name)}</div><div class="r"><span class="tag red">剩 ${num(x.quantity)}</span> <button class="btn ghost sm" data-buy="${x.id}">＋待買</button></div></div>`),
-      ...exp.map(x => { const dd = dayDiff(t, x.expiry_date); return `<div class="row"><div class="l">${esc(x.name)}</div><div class="r"><span class="tag ${dd<0?'red':'clay'}">${dd<0?'已過期':dd+' 天後到期'}</span></div></div>`; })
-    ].slice(0,8).join('') : '<div class="empty">沒有需要補貨或快到期的東西</div>'}</div>`;
 
   // 1-7 資產
   const expense = tx.filter(x=>x.tx_type==='支出').reduce((a,x)=>a+num(x.amount),0);
@@ -927,7 +901,7 @@ async function renderHome(){
 
   main.innerHTML = `<header class="top"><div><h2>總覽</h2><div class="sub">${d.getFullYear()} 年 ${md(t)}</div></div><div><button class="btn ghost sm" id="homeLay">調整版面</button> <button class="btn ghost sm mob-only" id="homeOut">登出</button></div></header>
     <div class="gs-wrap"><span class="gs-ic">${ic('search',17)}</span><input id="gSearch" class="inp" type="search" placeholder="搜尋全部：行程、記帳、待辦、配息、Kiwi…" autocomplete="off"></div><div id="gRes"></div>
-    <div class="grid">${congrats}${(() => { const map = { hello, recap: recapSlot(), save: svCard, quick, events: evCard, todos: tdCard, health: hCard, money: mCard, kiwi: kCard + plCard, items: itCard, anniv: anCard, projects: pjCard, backup: backupCard() };
+    <div class="grid">${congrats}${(() => { const map = { hello, recap: recapSlot(), save: svCard, quick, events: evCard, todos: tdCard, health: hCard, money: mCard, kiwi: kCard + plCard, anniv: anCard, projects: pjCard, backup: backupCard() };
       return homeLayout().filter(c => c.show).map(c => map[c.id]).join(''); })()}</div>
     <div class="count" style="margin-top:18px;text-align:center">${VERSION}</div>`;
   bindGo(main); bindGlobalSearch(); if ($('#recapBox')) drawRecap(recapYear);
@@ -942,7 +916,6 @@ async function renderHome(){
     if (data && data.length) return toast('已經在待買清單了');
     const { error } = await sb.from('todos').insert({ title: b.dataset.t, todo_type:'待買', who:'Kiwi', priority:'中', status:'未開始', due_date: b.dataset.d, note:'換季提醒自動建立' });
     toast(error ? '加入失敗：' + error.message : '已加到待買清單 ✓'); };
-  main.querySelectorAll('[data-buy]').forEach(b => b.onclick = e => { e.stopPropagation(); addToBuy(it.find(x => String(x.id) === b.dataset.buy)); });
   $('#homeOut').onclick = logout;
   // 弟弟代投資待轉帳（資料庫還沒加欄位時略過）
   const pend = await sb.from('dividends').select('amount,fee').eq('via_brother', true).eq('transferred', false);
@@ -1272,14 +1245,14 @@ async function renderKiwiView(el){
 }
 
 async function renderKiwiTimeline(el){
-  const [ms, lg, sz, km] = await Promise.all([q('kiwi_milestones'), q('kiwi_language'), q('kiwi_size_changes'), q('kiwi_measurements')]);
+  const [ms, lg, sz, km] = await Promise.all([Promise.resolve([]), Promise.resolve([]), q('kiwi_size_changes'), q('kiwi_measurements')]);
   const items = [
     ...ms.map(r => ({ d: r.month, tag: '里程碑', html: [r.learned && `<div><b>學會</b>　${esc(r.learned)}</div>`, r.firsts && `<div><b>第一次</b>　${esc(r.firsts)}</div>`, r.places && `<div><b>去過</b>　${esc(r.places)}</div>`, r.note && `<div>${esc(r.note)}</div>`].filter(Boolean).join('') })),
     ...lg.map(r => ({ d: r.log_date, tag: '語言', html: `「${esc(r.words)}」${r.context ? `<span class="count">　${esc(r.context)}</span>` : ''}` })),
     ...sz.map(r => ({ d: r.change_date, tag: r.kind, html: `換成 <b>${esc(r.size)}</b>${r.note ? '　' + esc(r.note) : ''}` })),
     ...km.filter(r => r.note).map(r => ({ d: r.measure_date, tag: '紀錄', html: esc(r.note) })),
   ].sort((a, b) => b.d.localeCompare(a.d));
-  if (!items.length){ el.innerHTML = '<div class="empty">還沒有里程碑、語言或尺寸紀錄</div>'; return; }
+  if (!items.length){ el.innerHTML = '<div class="empty">還沒有尺寸或身高紀錄</div>'; return; }
   const years = [...new Set([...items.map(i => i.d.slice(0, 4)), ...km.map(r => r.measure_date.slice(0, 4))])].sort().reverse();
   const strip = h => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
   const toolbar = `<div class="toolbar"><select class="inp" id="tlYear" style="max-width:120px">${years.map(y => `<option>${y}</option>`).join('')}</select><button class="btn ghost sm" id="tlExp">匯出這一年的 Kiwi 紀錄</button></div>`;
@@ -1547,28 +1520,6 @@ async function renderCalendar(el){
   el.querySelectorAll('.row.clk').forEach(r => r.onclick = () => { const e = ev.find(x => String(x.id) === r.dataset.id); if (e) openForm('events', e, () => renderCalendar(el)); });
 }
 
-/* ---------- 物品總覽 ---------- */
-async function renderItemsView(el){
-  const it = await q('items'); const t = todayStr();
-  if (!it.length){ el.innerHTML = '<div class="empty">還沒有物品紀錄</div>'; return; }
-  const active = it.filter(x => ['使用中','收納中'].includes(x.status));
-  const cats = [...new Set(it.map(x => x.category || '未分類'))];
-  const cnt = (who, c) => active.filter(x => (x.owner === who) && (x.category || '未分類') === c).length;
-  const st = {}; it.forEach(x => st[x.status] = (st[x.status] || 0) + 1);
-  const low = it.filter(lowStock); const exp = active.filter(x => x.expiry_date && dayDiff(t, x.expiry_date) <= num(x.expiry_remind_days ?? 30)).sort((a, b) => a.expiry_date.localeCompare(b.expiry_date));
-  const sold = it.filter(x => x.status === '已二手賣出').length;
-  el.innerHTML = `<div class="grid">
-    <div class="card"><h3>${hl('box','物品數量')}</h3><div class="kpis">${kpi('使用中＋收納中', active.length)}${kpi('Kiwi 的', active.filter(x => x.owner === 'Kiwi').length)}
-      ${kpi('待送出', st['待送出'] || 0)}${kpi('已送出／二手賣出', (st['已送出'] || 0) + sold)}</div></div>
-    <div class="card"><h3>${hl('box','各分類數量')}</h3>${chartBox('cItems', 240)}</div>
-    <div class="card"><h3>${hl('box','需要補貨')}</h3>${low.map(x => `<div class="row"><div class="l">${esc(x.name)}</div><div class="r"><span class="tag red">剩 ${num(x.quantity)}</span> <button class="btn ghost sm" data-buy="${x.id}">＋待買</button></div></div>`).join('') || '<div class="empty">沒有</div>'}</div>
-    <div class="card"><h3>${hl('box','快到期')}</h3>${exp.map(x => { const d = dayDiff(t, x.expiry_date); return `<div class="row"><div class="l">${esc(x.name)}</div><div class="r"><span class="tag ${d < 0 ? 'red' : 'clay'}">${d < 0 ? '已過期' : d + ' 天後'}</span></div></div>`; }).join('') || '<div class="empty">沒有</div>'}</div>
-  </div>`;
-  el.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => addToBuy(it.find(x => String(x.id) === b.dataset.buy)));
-  mkChart('cItems', { type:'bar', data:{ labels: cats, datasets:[{ label:'我', data: cats.map(c => cnt('我', c)), backgroundColor:'#9DB7A8', borderRadius:4 }, { label:'Kiwi', data: cats.map(c => cnt('Kiwi', c)), backgroundColor:'#D4B483', borderRadius:4 }] },
-    options:{ scales:{ x:{ stacked:true }, y:{ stacked:true, ticks:{ precision:0 } } } } });
-}
-
 let weekStart = null;
 async function renderWeek(el){
   weekStart ||= mondayOf(todayStr());
@@ -1766,8 +1717,8 @@ function bindOutBuy(root){
 /* ---------- Kiwi：年度回顧 ---------- */
 let kiwiYear = null;
 async function renderKiwiYear(el){
-  const [km, ms, lg, sz, ev, tx] = await Promise.all([q('kiwi_measurements', x => x.order('measure_date')), q('kiwi_milestones', x => x.order('month')),
-    q('kiwi_language', x => x.order('log_date')), q('kiwi_size_changes', x => x.order('change_date')), q('events', x => x.order('event_date')),
+  const [km, ms, lg, sz, ev, tx] = await Promise.all([q('kiwi_measurements', x => x.order('measure_date')), Promise.resolve([]),
+    Promise.resolve([]), q('kiwi_size_changes', x => x.order('change_date')), q('events', x => x.order('event_date')),
     q('transactions', x => x.eq('who', 'Kiwi').eq('tx_type', '支出'))]);
   const years = [...new Set([...km.map(r => r.measure_date), ...ms.map(r => r.month), ...lg.map(r => r.log_date), ...ev.filter(e => e.who === 'Kiwi').map(e => e.event_date)]
     .map(d => d.slice(0, 4)).filter(y => y <= todayStr().slice(0, 4)))].sort().reverse();
@@ -1794,8 +1745,7 @@ async function renderKiwiYear(el){
       <div class="card" style="grid-column:1/-1"><h3>${hl('sprout','這一年')}</h3><div class="kpis">
         ${kpi('長高', gh ? `+${gh.d.toFixed(1)} cm` : '—', gh ? `${gh.a.height} → ${gh.b.height} cm` : '')}
         ${kpi('體重', gw ? `${gw.d >= 0 ? '+' : ''}${gw.d.toFixed(2)} kg` : '—', gw ? `${gw.a.weight} → ${gw.b.weight} kg` : '')}
-        ${kpi('學會的事', learned.length + ' 件')}${kpi('第一次', firsts.length + ' 次')}${kpi('去過的地方', places.length + ' 處')}
-        ${kpi('記下的話', lgY.length + ' 句')}${kpi('行程', evY.length + ' 個')}${kpi('Kiwi 花費', money(spend))}</div></div>
+        ${kpi('行程', evY.length + ' 個')}${kpi('Kiwi 花費', money(spend))}</div></div>
       ${msY.length ? `<div class="card" style="grid-column:1/-1"><h3>${hl('sprout','每個月')}</h3>${msY.map(r => `<div class="row" style="align-items:flex-start"><div class="l" style="flex:none;width:92px"><b>${Number(r.month.slice(5, 7))} 月</b><div class="count" style="margin:2px 0 0">${kiwiAgeAt(r.month.slice(0, 8) + '28')}</div></div>
         <div style="flex:1;font-size:14px">${[r.learned && `<div><span class="tag">學會</span>${esc(r.learned)}</div>`, r.firsts && `<div><span class="tag clay">第一次</span>${esc(r.firsts)}</div>`, r.places && `<div><span class="tag gray">去過</span>${esc(r.places)}</div>`, r.note && `<div class="count">${esc(r.note)}</div>`].filter(Boolean).join('')}</div></div>`).join('')}</div>` : ''}
       ${lgY.length ? `<div class="card"><h3>${hl('sprout','Kiwi 說')}</h3>${lgY.map(r => `<div class="row"><div class="l">「${esc(r.words)}」${r.context ? `<span class="count">　${esc(r.context)}</span>` : ''}</div><div class="r">${kiwiAgeAt(r.log_date)}</div></div>`).join('')}</div>` : ''}
@@ -2053,7 +2003,7 @@ const VIEWS = {
   v_money:{ label:'本月', render: renderMoneyMonth },
   v_year:{ label:'年度統計', render: renderMoneyYear },
   v_invest:{ label:'投資總覽', render: renderInvest },
-  v_items:{ label:'總覽', render: renderItemsView },
+  
 };
 
 /* ---------- 區塊頁 ---------- */
@@ -2498,7 +2448,7 @@ function readVal(f){
   return v;
 }
 let pendingAfter = null;
-const CUSTOM_NAMES = { item_categories:'物品分類', event_categories:'行程分類', exp_categories:'支出分類', inc_categories:'收入分類' };
+const CUSTOM_NAMES = { event_categories:'行程分類', exp_categories:'支出分類', inc_categories:'收入分類' };
 function bindMonthFields(){
   document.querySelectorAll('.fm-mon').forEach(b => { const inp = $('#' + b.dataset.for), host = b.nextElementSibling;
     const [y, m] = inp.value ? inp.value.split('-').map(Number) : [null, null];
@@ -2535,13 +2485,6 @@ function fmtVal(f, v){
   }
   return v;
 }
-async function doToItem(row, after){
-  const it = { name: row.title, owner: row.who || '我', quantity: row.quantity || 1, price: row.budget ?? null, purchase_date: todayStr(), status:'使用中',
-    note: [row.brand, row.url].filter(Boolean).join(' ') || null };
-  const r1 = await sb.from('items').insert(it); if (r1.error) return toast('轉存失敗：' + r1.error.message);
-  await sb.from('todos').update({ status:'完成', done_at: new Date().toISOString() }).eq('id', row.id);
-  pendingAfter = null; closeModal(); toast('已轉存到物品，待買標為完成 ✓'); after && after();
-}
 // 點既有資料先看內容，按「編輯」才進入修改
 function openView(table, row, after){
   const cfg = T[table]; const c = cfg.card(row); pendingAfter = null;
@@ -2555,14 +2498,13 @@ function openView(table, row, after){
     extra = `<div class="count" style="margin-top:8px">當時 Kiwi ${kiwiAgeAt(d)}</div>`; }
   if (table === 'transactions' && row.raw_message) extra = `<div class="count" style="margin-top:8px">LINE 原始訊息：${esc(row.raw_message)}</div>`;
   if (table === 'todos') extra = '<div id="extra" style="margin-top:10px"></div>';
-  const toItemBtn = table === 'todos' && row.todo_type === '待買' && row.status !== '完成' ? '<button type="button" class="btn ghost sm" id="toItem">已買到，轉存到物品</button>' : '';
+  const toItemBtn = '';
   $('#mbox').innerHTML = `<h3>${esc(c.t)}</h3>${c.x ? `<div class="vsub">${c.x}</div>` : ''}<div class="vlist">${rows || '<div class="empty">沒有內容</div>'}</div>${extra}
     <div class="mbtns" style="margin-top:14px">${toItemBtn}<span class="sp"></span><button type="button" class="btn ghost" id="vClose">關閉</button><button type="button" class="btn" id="vEdit">編輯</button></div>`;
   $('#modal').classList.remove('hidden');
   if (table === 'todos') renderSteps(row, after);
   $('#vClose').onclick = () => closeModal();
   $('#vEdit').onclick = () => { const keep = pendingAfter; openForm(table, row, after, null, 'edit'); pendingAfter = keep; };
-  if ($('#toItem')) $('#toItem').onclick = () => doToItem(row, after);
 }
 function openForm(table, row, after, presets, mode){
   if (row && mode !== 'edit') return openView(table, row, after);
