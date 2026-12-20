@@ -103,6 +103,7 @@ header.top .sub{color:var(--muted);font-size:14px}
 }
 /* ---------- cards ---------- */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.home-grid{grid-auto-flow:row dense;align-items:start}
 .card{background:var(--card);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow);min-width:0}
 .card h3{margin:0 0 10px;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .card h3 .more{font-size:13px;font-weight:400;color:var(--green-d);cursor:pointer}
@@ -149,6 +150,17 @@ header.top .sub{color:var(--muted);font-size:14px}
 .sv-hist .ok{background:var(--green-l);color:var(--green-d)}.sv-hist .no{background:#F6E3E0;color:#B4534B}.sv-hist .na{background:var(--bg);color:#A8A396}
 .hello{background:linear-gradient(135deg,#7C9A86,#9BB3A1);color:#fff}
 .hello .big{font-size:22px}
+.hl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.wx{text-align:right;font-size:13px;line-height:1.45;min-height:40px}.wx b{font-size:22px;font-weight:600}
+.hl-ev{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.hl-row{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.16);border-radius:10px;padding:8px 10px}
+.hl-time{font-weight:700;font-variant-numeric:tabular-nums;min-width:42px}
+.hl-t{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.hl-tag{background:rgba(255,255,255,.85);color:#7A5A4C;border-radius:8px;padding:0 7px;font-size:12px}
+.hl-loc{font-size:12px;opacity:.9}
+.hl-none{opacity:.9;font-size:14px}
+.hl-foot{margin-top:10px;font-size:13px;opacity:.95}
+.wx-tip{margin-top:12px;font-size:13px;background:#F7EED6;color:#7A5A2E;border-radius:999px;padding:6px 12px;display:inline-flex;align-items:center;gap:6px;font-weight:500}
 .quick{display:flex;flex-wrap:wrap;gap:8px}
 /* ---------- buttons & forms ---------- */
 .btn{border:0;background:var(--green);color:#fff;border-radius:12px;padding:9px 16px;cursor:pointer;font-weight:500}
@@ -370,7 +382,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.11';
+const VERSION = 'v4.12';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -839,8 +851,13 @@ async function renderHome(){
 
   // 1-1 問候
   const age = kiwiAgeAt(t);
-  const hello = `<div class="card hello"><div style="opacity:.9;font-size:14px">今天</div><div class="big">${md(t)}</div>
-    <div style="margin-top:6px">Kiwi 今天 <b>${age || '—'}</b></div></div>`;
+  const todayEv = upcoming(ev, 1).filter(e => e._day === t);
+  const todayDue = td.filter(x => !x.project_id && x.todo_type !== '待買' && x.due_date && x.due_date <= t).length;
+  const hello = `<div class="card hello"><div class="hl-top"><div><div style="opacity:.9;font-size:14px">今天</div><div class="big">${md(t)}</div>
+      <div style="margin-top:4px;font-size:14px">Kiwi 今天 <b>${age || '—'}</b></div></div><div id="wx" class="wx"></div></div>
+    <div class="hl-ev">${todayEv.length ? todayEv.map(e => `<div class="hl-row" data-go="events" style="cursor:pointer"><span class="hl-time">${e.start_time ? e.start_time.slice(0,5) : '全天'}</span><span class="hl-t">${esc(e.title)}${e.who==='Kiwi'?' <span class="hl-tag">Kiwi</span>':''}${e.location ? `<span class="hl-loc">📍 ${esc(locLabel(e.location))}</span>` : ''}</span></div>`).join('')
+      : '<div class="hl-none">今天沒有行程，好好休息 🌿</div>'}</div>
+    ${todayDue ? `<div class="hl-foot" data-go="todos" style="cursor:pointer">✅ 今天到期的待辦 ${todayDue} 項 ›</div>` : ''}</div>`;
 
   // 1-9 快速新增
   const quick = `<div class="card"><h3>快速新增</h3><div class="quick">
@@ -849,10 +866,10 @@ async function renderHome(){
     <button class="btn sm ghost" data-q="exercises">＋ 運動</button><button class="btn sm ghost" data-q="kiwi_measurements">＋ Kiwi 測量</button></div></div>`;
 
   // 1-2 行程
-  const up = upcoming(ev, 8);
+  const up = upcoming(ev, 8).filter(e => e._day !== t);
   const evCard = `<div class="card"><h3>${hl('calendar','接下來 7 天')} <span class="more" data-go="events">全部 ›</span></h3>${
-    up.length ? up.slice(0,8).map(e => `<div class="row"><div class="l">${e._day===t?'<span class="tag red">今天</span>':''}${esc(e.title)}${e.who==='Kiwi'?' <span class="tag clay">Kiwi</span>':''}</div>
-      <div class="r">${md(e._day)}${e.start_time?' '+e.start_time.slice(0,5):''}</div></div>`).join('') : '<div class="empty">這週沒有行程</div>'}</div>`;
+    up.length ? up.slice(0,8).map(e => `<div class="row"><div class="l">${esc(e.title)}${e.who==='Kiwi'?' <span class="tag clay">Kiwi</span>':''}</div>
+      <div class="r">${md(e._day)}${e.start_time?' '+e.start_time.slice(0,5):''}</div></div>`).join('') : '<div class="empty">接下來 7 天沒有行程</div>'}</div>`;
 
   // 1-3 待辦：逾期 → 今天 → 7 天內到期 → 進行中 → 高優先 → 其他未完成（我的待辦全部都會排進來，不會漏掉）
   const tdDays = x => x.due_date ? Math.round((parseYmd(x.due_date) - parseYmd(t)) / 864e5) : null;
@@ -871,11 +888,12 @@ async function renderHome(){
     if (x.priority === '高') return '<span class="tag red">優先</span>';
     return dd !== null ? '<span class="tag gray">' + md(x.due_date) + '</span>' : '<span class="tag gray">' + esc(x.status || '未開始') + '</span>'; };
   const urgent = tdList.filter(x => tdRank(x) <= 2).length;
+  const tdShow = tdList.filter(x => tdRank(x) <= 2 || (!x.due_date && x.priority === '高')), tdLater = tdList.length - tdShow.length;
   const tdCard = `<div class="card"><h3>${hl('check','待辦提醒')} <span class="more" data-go="todos">全部 ›</span></h3>${
-    tdList.length ? tdList.slice(0,8).map(x => `<div class="row" data-tdid="${x.id}" style="cursor:pointer"><div class="l">${x.todo_type==='待買'?`<span class="buy-ic">${ic('cart',15)}</span>`:''}${esc(x.title)}${x.project_id ? ' <span class="count" style="margin:0">📁</span>' : ''}</div>
+    tdShow.length ? tdShow.slice(0,8).map(x => `<div class="row" data-tdid="${x.id}" style="cursor:pointer"><div class="l">${x.todo_type==='待買'?`<span class="buy-ic">${ic('cart',15)}</span>`:''}${esc(x.title)}${x.project_id ? ' <span class="count" style="margin:0">📁</span>' : ''}</div>
       <div class="r">${tdTag(x)}</div></div>`).join('')
-      : '<div class="empty">沒有未完成的待辦 🎉</div>'}
-    <div class="count" style="margin:8px 0 0">${urgent ? `<span style="color:#9B4F48">7 天內要處理 ${urgent} 項</span>・` : ''}我的待辦未完成共 ${mine.length} 項${tdList.length > 8 ? '，點「全部」看其他' : ''}</div></div>`;
+      : `<div class="empty">${tdList.length ? '這週沒有急的待辦 🌿' : '沒有未完成的待辦 🎉'}</div>`}
+    <div class="count" style="margin:8px 0 0">${urgent ? `<span style="color:#9B4F48">7 天內要處理 ${urgent} 項</span>・` : ''}${tdLater + Math.max(0, tdShow.length - 8) ? `<span data-go="todos" style="cursor:pointer;text-decoration:underline">還有 ${tdLater + Math.max(0, tdShow.length - 8)} 項較晚的 ›</span>` : `未完成共 ${mine.length} 項`}</div></div>`;
 
   // 1-3b 待買
   const buyList = buys.filter(x => !buyRest(x)).sort((a, b) => buySo(a) - buySo(b) || String(a.created_at).localeCompare(String(b.created_at)));
@@ -886,7 +904,7 @@ async function renderHome(){
 
   // 1-4 生日紀念日
   const ann = an.map(a => ({...a, ...nextAnniv(a)})).filter(a => a.days <= 30).sort((a,b)=>a.days-b.days);
-  const anCard = `<div class="card"><h3>${hl('gift','30 天內的生日紀念日')} <span class="more" data-go="events" data-tab="anniversaries">全部 ›</span></h3>${
+  const anCard = !ann.length ? '' : `<div class="card"><h3>${hl('gift','30 天內的生日紀念日')} <span class="more" data-go="events" data-tab="anniversaries">全部 ›</span></h3>${
     ann.length ? ann.map(a => { const soon = a.days <= num(a.remind_days ?? 7); return `<div class="row"><div class="l">${esc(a.title)}${a.kind==='生日'&&a.years>0?`（${a.years} 歲）`:''}</div><div class="r">${a.days===0?'<span class="tag red">今天</span>':soon?`<span class="tag clay">${a.days} 天後</span>`:`${a.days} 天後`}</div></div>`; }).join('')
       : '<div class="empty">近期沒有</div>'}</div>`;
 
@@ -939,16 +957,16 @@ async function renderHome(){
     const can = inc - expense;
     const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), left = dim - d.getDate() + 1;
     const perDay = Math.max(0, Math.floor((inc - T - expense) / left));
-    const ok = can >= T, col = est ? 'var(--clay)' : ok ? 'var(--green)' : 'var(--red)';
-    const msg = !inc ? '還沒有收入紀錄，記一筆薪資就能開始計算' : est ? `薪水還沒入帳，先用平均收入 ${money(avgInc)} 估算` : ok ? `照目前進度可以達標，多出 ${money(can - T)}` : `還差 ${money(T - can)} 才達標，這個月先別再花了`;
-    const msgC = est ? '#9A7552' : ok ? 'var(--green-d)' : '#B4534B';
+    const ok = can >= T, col = ok ? 'var(--green)' : 'var(--clay)';
+    const msg = !inc ? '還沒有收入紀錄，記一筆薪資就能開始計算' : est ? `薪水還沒入帳，先用平均收入 ${money(avgInc)} 估算` : ok ? `照目前進度可以達標，多出 ${money(can - T)} 🎉` : `已經存到 ${Math.max(0, Math.round(can / T * 100))}%，再省 ${money(T - can)} 就達標囉`;
+    const msgC = ok && !est ? 'var(--green-d)' : '#9A7552';
     const bl = totalBudget ? num(totalBudget.monthly_amount) - expense : null;
     const hist = [];
     for (let i = 5; i >= 1; i--){ const x = new Date(d.getFullYear(), d.getMonth() - i, 1); const k = `${x.getFullYear()}-${pad(x.getMonth() + 1)}`; const o = hm[k];
       hist.push(`<div><i class="${!o || !o.i ? 'na' : o.i - o.e >= T ? 'ok' : 'no'}">${!o || !o.i ? '–' : o.i - o.e >= T ? '✓' : '✗'}</i>${x.getMonth() + 1}月</div>`); }
     hist.push(`<div><i class="na">…</i>${d.getMonth() + 1}月</div>`);
     return `<div class="card"><h3>${hl('wallet','本月存錢目標')} <span class="count" style="margin:0">${d.getMonth() + 1} 月 · 剩 ${left} 天</span></h3>
-      <div class="sv-big"><b style="color:${!inc ? 'var(--muted)' : ok || est ? 'var(--text)' : '#B4534B'}">${inc ? money(can) : '—'}</b><span>可存 / 目標 ${money(T)}</span></div>
+      <div class="sv-big"><b style="color:${!inc ? 'var(--muted)' : 'var(--text)'}">${inc ? money(can) : '—'}</b><span>可存 / 目標 ${money(T)}</span></div>
       <div class="bar" style="height:10px;margin:10px 0 6px"><i style="width:${Math.max(0, Math.min(100, can / T * 100))}%;background:${col}"></i></div>
       <div class="count" style="margin:0 0 10px;color:${msgC}">${msg}</div>
       <div class="kpis">${kpi(est ? '本月收入（估）' : '本月收入', money(inc))}${kpi('本月支出', money(expense))}
@@ -976,10 +994,10 @@ async function renderHome(){
 
   main.innerHTML = `<header class="top"><div><h2>總覽</h2><div class="sub">${d.getFullYear()} 年 ${md(t)}</div></div><div><button class="btn ghost sm" id="homeLay">調整版面</button> <button class="btn ghost sm mob-only" id="homeOut">登出</button></div></header>
     <div class="gs-wrap"><span class="gs-ic">${ic('search',17)}</span><input id="gSearch" class="inp" type="search" placeholder="搜尋全部：行程、記帳、待辦、配息、Kiwi…" autocomplete="off"></div><div id="gRes"></div>
-    <div class="grid">${congrats}${(() => { const map = { hello, recap: recapSlot(), save: svCard, quick, events: evCard, todos: tdCard, buy: buyCard, health: hCard, money: mCard, kiwi: kCard + plCard, anniv: anCard, projects: pjCard, backup: backupCard() };
+    <div class="grid home-grid">${congrats}${(() => { const map = { hello, recap: recapSlot(), save: svCard, quick, events: evCard, todos: tdCard, buy: buyCard, health: hCard, money: mCard, kiwi: kCard + plCard, anniv: anCard, projects: pjCard, backup: backupCard() };
       return homeLayout().filter(c => c.show).map(c => map[c.id]).join(''); })()}</div>
     <div class="count" style="margin-top:18px;text-align:center">${VERSION}</div>`;
-  bindGo(main); bindGlobalSearch(); if ($('#recapBox')) drawRecap(recapYear);
+  bindGo(main); bindGlobalSearch(); if ($('#recapBox')) drawRecap(recapYear); loadWeather();
   main.querySelectorAll('[data-q]').forEach(b => b.onclick = () => quickAdd(b.dataset.q));
   main.querySelectorAll('[data-backup]').forEach(b => b.onclick = () => cloudBackup(b));
   bindOutBuy(main);
@@ -2808,6 +2826,29 @@ async function addToBuy(item){
 }
 
 
+/* ---------- 今天天氣（新北市新莊區，Open-Meteo，免金鑰；30 分鐘更新一次） ---------- */
+const WX_AT = { lat: 25.036, lon: 121.432, name: '新莊' };
+function wxText(c){ if (c === 0) return ['☀️','晴']; if (c <= 2) return ['🌤','晴時多雲']; if (c === 3) return ['☁️','陰'];
+  if (c === 45 || c === 48) return ['🌫','有霧']; if (c >= 51 && c <= 57) return ['🌦','毛毛雨']; if (c >= 61 && c <= 67) return ['🌧','下雨'];
+  if (c >= 71 && c <= 77) return ['❄️','下雪']; if (c >= 80 && c <= 82) return ['🌦','陣雨']; if (c >= 95) return ['⛈','雷雨']; return ['🌤',''] }
+async function loadWeather(){
+  const box = $('#wx'); if (!box) return;
+  let w = null;
+  try { const c = JSON.parse(localStorage.getItem('hibi_wx') || 'null'); if (c && Date.now() - c.at < 30 * 60e3 && c.day === todayStr()) w = c.w; } catch (e) {}
+  if (!w){
+    try {
+      const u = `https://api.open-meteo.com/v1/forecast?latitude=${WX_AT.lat}&longitude=${WX_AT.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Asia%2FTaipei&forecast_days=1`;
+      const r = await fetch(u); if (!r.ok) throw new Error(r.status); const j = await r.json();
+      w = { now: j.current.temperature_2m, code: j.current.weather_code, hi: j.daily.temperature_2m_max[0], lo: j.daily.temperature_2m_min[0], rain: j.daily.precipitation_probability_max[0], dcode: j.daily.weather_code[0] };
+      try { localStorage.setItem('hibi_wx', JSON.stringify({ at: Date.now(), day: todayStr(), w })); } catch (e) {}
+    } catch (e) { box.innerHTML = ''; return; }
+  }
+  if (!$('#wx')) return;
+  const [emo, txt] = wxText(w.code);
+  $('#wx').innerHTML = `<div>${emo} <b>${Math.round(w.now)}°</b></div><div>${txt ? txt + '・' : ''}${Math.round(w.lo)}～${Math.round(w.hi)}°</div><div>☔ ${w.rain ?? 0}%</div>`;
+  const tip = (w.rain ?? 0) >= 50 ? `降雨機率 ${w.rain}%，出門記得帶傘 ☂️` : w.hi >= 31 ? '今天很熱，記得多喝水、幫 Kiwi 防曬' : w.lo <= 14 ? '早晚偏涼，幫 Kiwi 多帶一件外套' : (w.rain ?? 0) >= 30 ? '可能會下雨，包包放把傘比較安心' : '天氣不錯，適合出門走走';
+  const card = $('#wx').closest('.hello'); if (card && !card.querySelector('.wx-tip')) card.querySelector('.hl-top').insertAdjacentHTML('afterend', `<div class="wx-tip">${tip}</div>`);
+}
 /* ---------- 待買：常用標籤、拖曳排序、重複購買、買好了順便記帳 ---------- */
 const BUY_KINDS = [['','不重複'],['每週','每週'],['每2週','每 2 週'],['每月','每月'],['每季','每季'],['半年','半年'],['每月固定','每月固定日期'],['每N天','自訂天數']];
 const BUY_PRESET_DEF = [{title:'衛生紙'},{title:'廚房紙巾'},{title:'濕紙巾'},{title:'尿布',who:'Kiwi'},{title:'洗衣精'},{title:'洗碗精'}];
