@@ -43,6 +43,23 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sorting [data-sk]:not(.dragging){transition:transform .12s}
 .dhint{font-size:12px;color:var(--muted);margin:6px 4px 0}
 #toast .tundo{margin-left:12px;border:0;background:none;color:#F5D9B8;font-weight:700;font-size:inherit;cursor:pointer;padding:0}
+/* ---------- 生理期 ---------- */
+.pr-main{display:flex;flex-direction:column;align-items:center}
+.pr-wrap{width:100%;max-width:320px}.pr-ring{width:100%;height:auto;display:block}
+.pr-ring .pr-b{font-size:58px;font-weight:300;fill:var(--text)}.pr-ring .pr-s{font-size:14px;fill:var(--muted)}.pr-ring .pr-num{font-size:9.5px;fill:#B5AFA3}.pr-ring .pr-today{font-size:11px;font-weight:700;fill:var(--green-d)}
+.pr-fl{display:inline-block;vertical-align:-3px;flex:none}
+.pr-days{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pr-day{border:1.5px solid #F1D9DC;background:#FDF5F5;border-radius:14px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:var(--text)}
+.pr-day b{font-size:15px;color:#9C4F5A}.pr-day span{font-size:12px;color:var(--muted)}.pr-day:hover{background:#F8E4E6}
+.pr-next{margin:6px 0 14px;font-size:15px;display:flex;align-items:center;gap:6px}
+.pr-btns{display:flex;gap:10px;width:100%}.pr-btns .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px}.pr-btns .btn.pr-go{background:#D98A93;border-color:#D98A93;color:#fff}
+.pr-reg{margin:12px 0 4px;font-size:14px;background:#F4F1EA;border-radius:10px;padding:10px 12px;line-height:1.6;display:flex;gap:8px;align-items:flex-start}.pr-reg svg{margin-top:3px}
+.pr-chart{display:flex;gap:8px;align-items:flex-end;height:170px;margin-top:14px}
+.pr-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%}
+.pr-v{font-size:13px;font-weight:600;text-align:center;line-height:1.2}.pr-v small{display:block;color:#9C4F5A;font-weight:400}
+.pr-bars{flex:1;width:100%;display:flex;gap:4px;align-items:flex-end;justify-content:center;margin:4px 0}.pr-bars i{width:10px;border-radius:5px 5px 0 0}
+.pr-m{font-size:12px;color:var(--muted)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:0}
 /* ---------- 待買 ---------- */
 .buy{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:12px 12px 12px 14px;box-shadow:var(--shadow);margin-bottom:8px;cursor:pointer}
 .buy .mid{flex:1;min-width:0}.buy .t{font-weight:600;transition:.2s}.buy .s{font-size:13px;color:var(--muted);margin-top:3px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -382,7 +399,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.12';
+const VERSION = 'v4.13';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -608,7 +625,7 @@ const SECTIONS = [
   {id:'home', name:'總覽', ic:'home'},
   {id:'events', name:'行程', ic:'calendar', tabs:['v_cal','v_week','events','anniversaries']},
   {id:'todos', name:'待辦', ic:'check', tabs:['todos','v_buy','v_projects']},
-  {id:'health', name:'健康', ic:'heart', tabs:['v_health','health_daily','exercises','health_goals']},
+  {id:'health', name:'健康', ic:'heart', tabs:['v_health','health_daily','v_period','exercises','health_goals']},
   {id:'money', name:'財務', ic:'wallet', tabs:['v_money','transactions','recurring_expenses','budgets','category_keywords','v_year','v_invest','trades','dividends','stocks','asset_snapshots']},
   {id:'kiwi', name:'Kiwi', ic:'kiwi', tabs:['v_kiwi','v_kiwi_care','v_kiwi_sports','v_kiwi_plans','v_kiwi_tl','v_kiwi_year','kiwi_measurements','kiwi_size_changes']},
   {id:'settings', name:'設定', ic:'sliders'},
@@ -2084,6 +2101,7 @@ const VIEWS = {
   v_week:{ label:'週曆', render: renderWeek },
   v_cal:{ label:'月曆', render: renderCalendar },
   v_health:{ label:'總覽', render: renderHealthView },
+  v_period:{ label:'生理期', render: renderPeriod },
   v_kiwi:{ label:'總覽', render: renderKiwiView },
   v_buy:{ label:'待買', render: renderBuy },
   v_projects:{ label:'專案', render: renderProjects },
@@ -2825,6 +2843,124 @@ async function addToBuy(item){
   toast(error ? '加入失敗：' + error.message : '已加到待買清單 ✓');
 }
 
+
+/* ---------- 生理期（健康 → 生理期） ---------- */
+const PR_ROSE = '#D98A93', PR_ROSE_L = '#F8E4E6', PR_ROSE_D = '#9C4F5A';
+function periodStats(rows, today){
+  const list = rows.slice().sort((a, b) => a.start_date.localeCompare(b.start_date));
+  const cycles = [];
+  for (let i = 1; i < list.length; i++) cycles.push({ from: list[i - 1].start_date, len: dayDiff(list[i - 1].start_date, list[i].start_date), plen: list[i - 1].end_date ? dayDiff(list[i - 1].start_date, list[i - 1].end_date) + 1 : null });
+  const recent = cycles.slice(-6), lens = recent.map(c => c.len);
+  const plens = list.slice(-6).filter(r => r.end_date).map(r => dayDiff(r.start_date, r.end_date) + 1);
+  const avg = lens.length ? Math.round(lens.reduce((a, b) => a + b, 0) / lens.length) : 30;
+  const pavg = plens.length ? Math.round(plens.reduce((a, b) => a + b, 0) / plens.length) : 5;
+  const last = list[list.length - 1] || null;
+  const day = last ? dayDiff(last.start_date, today) + 1 : null;
+  const next = last ? ymd(addDays(parseYmd(last.start_date), avg)) : null;
+  const ongoing = last && (!last.end_date ? dayDiff(last.start_date, today) < 10 : today <= last.end_date) ? last : null;
+  const spread = lens.length >= 2 ? Math.max(...lens) - Math.min(...lens) : null;
+  const okLen = lens.every(l => l >= 21 && l <= 35), okP = plens.every(l => l >= 2 && l <= 7);
+  return { list, cycles, recent, avg, pavg, last, day, next, ongoing, spread, okLen, okP, toNext: next ? dayDiff(today, next) : null };
+}
+const PR_FLOWER = (c = '#D98A93', size = 18, core = '#F6D48B') => `<svg class="pr-fl" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${[0,72,144,216,288].map(a => `<ellipse cx="12" cy="6.6" rx="3.6" ry="5" fill="${c}" transform="rotate(${a} 12 12)"/>`).join('')}<circle cx="12" cy="12" r="2.8" fill="${core}"/></svg>`;
+const PR_OK = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="10" fill="#DDE8DF"/><path d="M7.5 12.4l3 3 6-6.6" fill="none" stroke="#56705F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const PR_WARN = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="10" fill="#F6E5E2"/><path d="M12 7v6" stroke="#B4534B" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="16.6" r="1.4" fill="#B4534B"/></svg>';
+function periodRing(st, today){
+  const N = Math.max(st.avg, st.day || 0, 21), C = 160, R = 118, W = 20;
+  const ang = d => -Math.PI / 2 + (d - 1) / N * Math.PI * 2;           // 第 d 天的起點角度
+  const P = (a, r) => [C + r * Math.cos(a), C + r * Math.sin(a)];
+  const arc = (d1, d2, r) => { const a1 = ang(d1), a2 = ang(d2 + 1) - 0.0001, [x1, y1] = P(a1, r), [x2, y2] = P(a2, r);
+    return `M${x1.toFixed(1)} ${y1.toFixed(1)}A${r} ${r} 0 ${a2 - a1 > Math.PI ? 1 : 0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`; };
+  const day = Math.min(st.day || 0, N), ticks = [], nums = [];
+  for (let d = 1; d <= N; d++){ const [x, y] = P(ang(d) + Math.PI / N, R - W / 2 - 9); ticks.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${d % 7 === 0 ? 2.2 : 1.3}" fill="${d < day ? '#B9CCBF' : '#DCD6CA'}"/>`); }
+  [1, 7, 14, 21, 28].filter(d => d <= N).forEach(d => { const [x, y] = P(ang(d) + Math.PI / N, R - W / 2 - 22); nums.push(`<text x="${x.toFixed(1)}" y="${(y + 3.5).toFixed(1)}" text-anchor="middle" class="pr-num">${d}</text>`); });
+  const pEnd = Math.min(st.pavg, N), tA = ang(day) + Math.PI / N, [tx, ty] = P(tA, R), [lx, ly] = P(tA, R + 30);
+  const [nx, ny] = P(-Math.PI / 2, R + 26);
+  const toNext = st.toNext;
+  return `<svg viewBox="0 0 320 320" class="pr-ring" role="img" aria-label="週期第 ${st.day || '—'} 天">
+    <circle cx="${C}" cy="${C}" r="${R + W / 2 + 14}" fill="#FBF3F1"/>
+    <path d="${arc(1, N, R)}" fill="none" stroke="#EEEAE1" stroke-width="${W}" stroke-linecap="round"/>
+    ${day > 1 ? `<path d="${arc(1, day - 1, R)}" fill="none" stroke="#CFDDD3" stroke-width="${W}" stroke-linecap="round"/>` : ''}
+    <path d="${arc(1, pEnd, R)}" fill="none" stroke="#E5A3AC" stroke-width="${W}" stroke-linecap="round"/>
+    <path d="${arc(N - 1, N, R)}" fill="none" stroke="#F3D3D7" stroke-width="${W}" stroke-linecap="round" stroke-dasharray="2 5"/>
+    ${ticks.join('')}${nums.join('')}
+    <circle cx="${C}" cy="${C}" r="${R - W / 2 - 34}" fill="#FFFDF8" stroke="#F1E6E2" stroke-width="1.5"/>
+    <g transform="translate(${(nx - 11).toFixed(1)} ${(ny - 13).toFixed(1)})">${PR_FLOWER('#E5A3AC', 22)}</g>
+    <circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="17" fill="#FFFDF8" opacity=".9"/>
+    <circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="12.5" fill="${st.ongoing ? '#D98A93' : '#56705F'}" stroke="#fff" stroke-width="3"/>
+    <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" class="pr-today">今天</text>
+    <text x="${C}" y="${C - 30}" text-anchor="middle" class="pr-s">${st.ongoing ? '生理期第' : '週期第'}</text>
+    <text x="${C}" y="${C + 22}" text-anchor="middle" class="pr-b">${st.ongoing ? dayDiff(st.ongoing.start_date, today) + 1 : (st.day || '—')}</text>
+    <text x="${C}" y="${C + 46}" text-anchor="middle" class="pr-s">天</text></svg>`;
+}
+async function renderPeriod(el){
+  const { data, error } = await sb.from('periods').select('*').order('start_date');
+  if (error){ el.innerHTML = `<div class="empty">${/periods/.test(error.message) ? '請先到 Supabase 執行「Hibi 資料庫更新 生理期.sql」' : '讀取失敗：' + esc(error.message)}</div>`; return; }
+  const t = todayStr(), st = periodStats(data || [], t);
+  const nextTxt = st.next ? (st.toNext > 0 ? `預計 ${md(st.next)} 來（還有 ${st.toNext} 天）` : st.toNext === 0 ? `預計今天會來` : `比預計晚了 ${-st.toNext} 天`) : '還沒有紀錄';
+  const reg = !st.recent.length ? '紀錄 2 次以上就能看規律度'
+    : !st.okLen ? '有週期不在 21–35 天之間，建議留意，持續這樣可以諮詢醫師'
+    : !st.okP ? '有經期不在 2–7 天之間，建議留意，持續這樣可以諮詢醫師'
+    : st.spread !== null && st.spread > 7 ? `最近週期長短相差 ${st.spread} 天，稍微不規律，可以持續觀察`
+    : `規律：最近週期長短相差 ${st.spread ?? 0} 天以內，都在一般範圍（週期 21–35 天、經期 2–7 天）`;
+  const regOk = /^規律/.test(reg);
+  const maxLen = Math.max(35, ...st.recent.map(c => c.len));
+  const bars = st.recent.slice().reverse().map(c => `<div class="pr-col"><div class="pr-v">${c.len}<small>${c.plen ?? '—'}</small></div>
+      <div class="pr-bars"><i style="height:${c.len / maxLen * 100}%;background:#BFD3C4"></i><i style="height:${(c.plen || 0) / maxLen * 100}%;background:${PR_ROSE}"></i></div><div class="pr-m">${+c.from.slice(5, 7)}月</div></div>`).join('');
+  const hist = st.list.slice().reverse().map((r, i, arr) => { const nxt = st.list[st.list.indexOf(r) + 1];
+    return `<div class="row" data-pid="${r.id}" style="cursor:pointer"><div class="l">${md(r.start_date).replace(/（.*/, '')} ～ ${r.end_date ? md(r.end_date).replace(/（.*/, '') : '進行中'}${r.note ? ` <span class="count" style="margin:0">${esc(r.note)}</span>` : ''}</div>
+      <div class="r"><span class="tag" style="background:${PR_ROSE_L};color:${PR_ROSE_D}">${r.end_date ? dayDiff(r.start_date, r.end_date) + 1 + ' 天' : '—'}</span>${nxt ? ` <span class="tag gray">週期 ${dayDiff(r.start_date, nxt.start_date)} 天</span>` : ''}</div></div>`; }).join('');
+  el.innerHTML = `<div class="grid">
+    <div class="card pr-main"><div class="pr-wrap">${periodRing(st, t)}</div>
+      <div class="pr-next">${PR_FLOWER('#D98A93', 18)} ${st.ongoing ? `生理期第 ${dayDiff(st.ongoing.start_date, t) + 1} 天・平均 ${st.pavg} 天` : nextTxt}</div>
+      <div class="pr-btns">${st.ongoing && !st.ongoing.end_date ? '<button class="btn" id="prEnd">生理期結束了</button>' : `<button class="btn pr-go" id="prStart">${PR_FLOWER('#fff', 18, '#F6D48B')} 生理期來了</button>`}<button class="btn ghost" id="prAdd">補登一筆</button></div></div>
+    <div class="card"><h3>${hl('heart','平均與預估')}</h3>
+      <div class="kpis">${kpi('平均週期', st.recent.length ? st.avg + ' 天' : '—', '最近 ' + st.recent.length + ' 次')}${kpi('平均經期', st.pavg + ' 天')}
+        ${kpi('預估下次', st.next ? md(st.next).replace(/（.*/, '') : '—', st.toNext != null && st.toNext >= 0 ? `還有 ${st.toNext} 天` : '')}${kpi('目前', st.day ? '第 ' + st.day + ' 天' : '—', '週期')}</div>
+      <div class="pr-reg">${regOk ? PR_OK : PR_WARN}<span>${reg}</span></div>
+      ${bars ? `<div class="pr-chart">${bars}</div><div class="count" style="margin:6px 0 0"><span class="dot" style="background:#BFD3C4"></span> 週期　<span class="dot" style="background:${PR_ROSE}"></span> 經期（天）</div>` : ''}</div>
+    <div class="card" style="grid-column:1/-1"><h3>${hl('calendar','歷史紀錄')}<span class="count" style="margin:0">共 ${st.list.length} 次</span></h3>${hist || '<div class="empty">還沒有紀錄</div>'}</div></div>
+    <div class="count" style="margin:12px 4px 0">一般參考：週期 21–35 天、經期 2–7 天，週期長短相差 7 天以內算規律。這裡只是記錄和提醒，身體有不舒服還是以醫師判斷為準。</div>`;
+  const again = () => renderPeriod(el);
+  if ($('#prStart')) $('#prStart').onclick = () => periodPickDay('生理期哪天來的？', t, async d => {
+    if (st.list.some(r => Math.abs(dayDiff(r.start_date, d)) <= 7)) return toast('這幾天已經記過開始了，可以點下面的紀錄修改');
+    const { error } = await sb.from('periods').insert({ start_date: d }); if (error) return toast('儲存失敗：' + error.message); toast(`已記下 ${md(d).replace(/（.*/, '')} 開始 ✓`); again(); });
+  if ($('#prEnd')) $('#prEnd').onclick = () => periodPickDay('生理期哪天結束的？', t, async d => {
+    if (d < st.ongoing.start_date) return toast('結束日不能早於開始日');
+    const { error } = await sb.from('periods').update({ end_date: d }).eq('id', st.ongoing.id); if (error) return toast('儲存失敗：' + error.message); toast(`已記下 ${md(d).replace(/（.*/, '')} 結束 ✓`); again(); });
+  $('#prAdd').onclick = () => openPeriod(null, again);
+  el.querySelectorAll('[data-pid]').forEach(b => b.onclick = () => openPeriod(st.list.find(r => String(r.id) === b.dataset.pid), again));
+}
+function periodPickDay(title, t, onPick){
+  const opts = [0, 1, 2, 3].map(k => { const d = ymd(addDays(parseYmd(t), -k)); return [d, ['今天','昨天','前天','大前天'][k], md(d).replace(/（.*/, '')]; });
+  $('#mbox').innerHTML = `<h3>${PR_FLOWER('#D98A93', 20)} ${title}</h3>
+    <div class="pr-days">${opts.map(([d, l, m]) => `<button type="button" class="pr-day" data-d="${d}"><b>${l}</b><span>${m}</span></button>`).join('')}</div>
+    <label class="f" style="margin-top:14px"><span>更早的日期</span><input type="date" id="prPick" max="${t}"></label>
+    <div class="mbtns"><span class="sp"></span><button type="button" class="btn ghost" id="prPc">取消</button><button type="button" class="btn" id="prPo">用這天</button></div>`;
+  $('#modal').classList.remove('hidden');
+  $('#prPc').onclick = closeModal;
+  $('#mbox').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { closeModal(); onPick(b.dataset.d); });
+  $('#prPo').onclick = () => { const d = $('#prPick').value; if (!d) return toast('請選日期'); if (d > t) return toast('不能選未來的日期'); closeModal(); onPick(d); };
+}
+function openPeriod(row, after, quick){
+  const isNew = !row || !row.id, r = row || {};
+  $('#mbox').innerHTML = `<h3>${PR_FLOWER('#D98A93', 20)} ${isNew ? '補登生理期' : '編輯生理期'}</h3><div class="bform">
+    <label class="f"><span>開始日</span><input type="date" id="pr_s" value="${esc(r.start_date || todayStr())}"></label>
+    <label class="f"><span>結束日（還沒結束就空白）</span><input type="date" id="pr_e" value="${esc(r.end_date || '')}"></label>
+    <label class="f"><span>備註（選填）</span><input id="pr_n" value="${esc(r.note || '')}"></label></div>
+    <div class="mbtns">${isNew ? '' : '<button type="button" class="btn red sm" id="pr_del">刪除</button>'}<span class="sp"></span><button type="button" class="btn ghost" id="pr_c">取消</button><button type="button" class="btn" id="pr_ok">儲存</button></div>`;
+  $('#modal').classList.remove('hidden');
+  $('#pr_c').onclick = closeModal;
+  if ($('#pr_del')) $('#pr_del').onclick = async () => { if (!confirm('確定要刪除這一筆嗎？')) return; const { error } = await sb.from('periods').delete().eq('id', r.id); if (error) return toast('刪除失敗：' + error.message); pendingAfter = after; closeModal(); toast('已刪除'); };
+  $('#pr_ok').onclick = async () => {
+    const rec = { start_date: $('#pr_s').value, end_date: $('#pr_e').value || null, note: $('#pr_n').value.trim() || null };
+    if (!rec.start_date) return toast('請填開始日');
+    if (rec.end_date && rec.end_date < rec.start_date) return toast('結束日不能早於開始日');
+    const res = isNew ? await sb.from('periods').insert(rec) : await sb.from('periods').update(rec).eq('id', r.id);
+    if (res.error) return toast('儲存失敗：' + res.error.message);
+    pendingAfter = after; closeModal(); toast('已儲存 ✓');
+  };
+}
 
 /* ---------- 今天天氣（新北市新莊區，Open-Meteo，免金鑰；30 分鐘更新一次） ---------- */
 const WX_AT = { lat: 25.036, lon: 121.432, name: '新莊' };
