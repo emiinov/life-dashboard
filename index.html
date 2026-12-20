@@ -36,18 +36,36 @@ button,input,select,textarea{font:inherit;color:inherit}
 .wm .wm-sub{display:flex;align-items:center;justify-content:center;gap:10px;font-family:'Zen Maru Gothic','Quicksand',sans-serif;font-size:13px;letter-spacing:5px;padding-left:5px;color:var(--green-d)}
 .wm .wm-sub i{width:22px;height:1px;background:var(--green)}
 .wm.sm .wm-duo{font-size:11px}.wm.sm .wm-main{font-size:24px;letter-spacing:8px;padding-left:8px}.wm.sm .wm-sub{font-size:11px;gap:8px}.wm.sm .wm-sub i{width:16px}
+/* ---------- 彈出視窗 ✕、拖曳、復原 ---------- */
+#mbox > .mx{position:sticky;top:0;float:right;margin:-6px -6px 0 8px;width:34px;height:34px;border-radius:50%;border:0;background:var(--line);color:var(--muted);font-size:16px;cursor:pointer;z-index:2}
+[data-sk]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dragging{position:relative;z-index:20;box-shadow:0 10px 28px rgba(60,50,30,.22)!important;transform-origin:center;opacity:.97;background:var(--card)}
+.sorting [data-sk]:not(.dragging){transition:transform .12s}
+.dhint{font-size:12px;color:var(--muted);margin:6px 4px 0}
+#toast .tundo{margin-left:12px;border:0;background:none;color:#F5D9B8;font-weight:700;font-size:inherit;cursor:pointer;padding:0}
 /* ---------- 待買 ---------- */
-.buyg{font-size:13px;color:var(--muted);font-weight:600;margin:16px 4px 8px;display:flex;align-items:center;gap:8px}
-.buyg:after{content:'';flex:1;height:1px;background:var(--line)}
-.buy{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:11px 14px;box-shadow:var(--shadow);margin-bottom:8px;cursor:pointer}
-.buy .mid{flex:1;min-width:0}.buy .t{font-weight:600}.buy .s{font-size:13px;color:var(--muted);margin-top:3px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.buyck{width:30px;height:30px;border-radius:50%;border:2px solid var(--clay);background:none;flex:none;display:flex;align-items:center;justify-content:center;color:var(--clay);cursor:pointer;padding:0}
+.buy{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:12px 12px 12px 14px;box-shadow:var(--shadow);margin-bottom:8px;cursor:pointer}
+.buy .mid{flex:1;min-width:0}.buy .t{font-weight:600;transition:.2s}.buy .s{font-size:13px;color:var(--muted);margin-top:3px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.buy.got .t{text-decoration:line-through;opacity:.5}
+.grip{color:#C9C3B6;font-size:14px;letter-spacing:-2px;padding:0 2px;flex:none}
+.buyck{width:28px;height:28px;border-radius:50%;border:2px solid var(--clay);background:transparent;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;padding:0;transition:.15s}
 .buyck:hover{background:var(--clay-l)}.buyck svg{stroke:currentColor}
-.buyck.sm{width:24px;height:24px;border-width:1.5px}
+.buyck.on{background:var(--clay);border-color:var(--clay)}
+.buyck.sm{width:22px;height:22px;border-width:1.5px}
+.row.got .l{text-decoration:line-through;opacity:.5}
 .rp{display:inline-flex;align-items:center;gap:3px;color:#8E6845;background:var(--clay-l);border-radius:8px;padding:0 7px;font-size:12px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1px solid var(--line);border-radius:20px;padding:6px 13px;font-size:14px;background:var(--card);cursor:pointer;color:var(--text)}
+.chip{border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:14px;background:var(--card);cursor:pointer;color:var(--text)}
 .chip.on{background:var(--green-l);border-color:var(--green);color:var(--green-d);font-weight:600}
+.chip.pre{background:var(--clay-l);border-color:transparent;color:#7A5A3E}.chip.pre.dim{opacity:.45}
+.seg2{display:flex;gap:10px}.seg2 .chip{flex:1;text-align:center;padding:9px 0;font-size:15px}
+.bform{display:flex;flex-direction:column;gap:16px;margin-bottom:6px}.bform .f{margin:0}
+.ckline{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.brest{margin-top:16px;background:var(--card);border-radius:14px;padding:10px 14px}
+.brest summary{cursor:pointer;color:var(--muted);font-size:14px}.brest .row:first-of-type{margin-top:6px}
+.srow{display:flex;align-items:center;gap:10px;padding:11px 10px;border-bottom:1px solid var(--line);background:var(--card)}
+.srow .st{flex:1;min-width:0}
+.catbox{border:1px solid var(--line);border-radius:12px;overflow:hidden;max-height:420px;overflow-y:auto}.catbox .srow:last-child{border-bottom:0}
 /* ---------- login ---------- */
 #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
 .login-box{width:100%;max-width:360px;background:var(--card);border-radius:22px;padding:32px 26px;box-shadow:var(--shadow)}
@@ -187,7 +205,7 @@ input.ck{width:18px;height:18px;accent-color:var(--green);flex:none;margin:0}
 .mbtns .sp{flex:1}
 .quickst{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#3B3A36;color:#fff;padding:10px 18px;border-radius:24px;font-size:14px;z-index:60;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
-#toast.show{opacity:1}
+#toast.show{opacity:1;pointer-events:auto}
 .note{font-size:13px;color:var(--muted);background:var(--clay-l);border-radius:12px;padding:10px 12px;margin-bottom:12px}
 .loading{color:var(--muted);padding:30px 0;text-align:center}
 /* ---------- 表格、時間軸、月曆 ---------- */
@@ -263,7 +281,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
 .pstep span{flex:1}
 .pstep .sdone{color:var(--muted);text-decoration:line-through}
 .pstep .sx{border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer}
-.lay-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.lay-row{display:flex;align-items:center;gap:10px;padding:11px 6px;border-bottom:1px solid var(--line);background:var(--card)}
 .lay-row .nm{flex:1}.lay-row.off .nm{color:var(--muted);text-decoration:line-through}
 .lay-row button{min-width:36px}
 @media print{#nav,.tabs,.no-print,header.top button,#toast{display:none!important}body,main{background:#fff!important}main{padding:0!important;margin:0!important}.card{break-inside:avoid;box-shadow:none!important;border:1px solid #eee}}
@@ -352,7 +370,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.10';
+const VERSION = 'v4.11';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -370,7 +388,47 @@ const signMoney = v => (num(v) > 0 ? '+' : '') + money(v);
 const pnlClass = v => num(v) > 0 ? 'pos' : (num(v) < 0 ? 'neg' : '');
 const WEEK = ['日','一','二','三','四','五','六'];
 const md = s => { const d = parseYmd(s); return `${d.getMonth()+1}/${d.getDate()}（${WEEK[d.getDay()]}）`; };
-function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 2400); }
+function toast(msg, undo){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h);
+  if (undo){ const b = document.createElement('button'); b.className = 'tundo'; b.textContent = '復原'; b.onclick = () => { t.classList.remove('show'); undo(); }; t.appendChild(b); }
+  t._h = setTimeout(()=>t.classList.remove('show'), undo ? 5000 : 2400); }
+/* ---------- 長按拖曳排序（手機長按約 0.4 秒；電腦按住拖） ----------
+   makeSortable(容器, 項目選擇器, (新順序的 key 陣列) => {...})，項目要有 data-sk */
+function makeSortable(box, sel, onDrop){
+  if (!box) return;
+  let el = null, timer = null, sy = 0, sx = 0, active = false, ty = 0, grab = 0, moved = false;
+  const items = () => [...box.querySelectorAll(sel)];
+  const pt = e => e.touches ? e.touches[0] : e;
+  const start = e => {
+    const it = e.target.closest(sel); if (!it || !box.contains(it) || e.target.closest('input,textarea,select,.nodrag')) return;
+    if (e.type === 'mousedown' && e.button !== 0) return;
+    const p = pt(e); sy = p.clientY; sx = p.clientX; el = it; moved = false;
+    timer = setTimeout(() => { active = true; ty = 0; grab = sy - el.getBoundingClientRect().top; el.classList.add('dragging'); box.classList.add('sorting');
+      if (navigator.vibrate) try { navigator.vibrate(15); } catch(_) {} }, e.type === 'mousedown' ? 250 : 400);
+  };
+  const move = e => {
+    if (!el) return; const p = pt(e);
+    if (!active){ if (Math.abs(p.clientY - sy) > 8 || Math.abs(p.clientX - sx) > 8){ clearTimeout(timer); el = null; } return; }
+    e.preventDefault(); moved = true;
+    const list = items(), y = p.clientY;
+    for (const o of list){ if (o === el) continue; const r = o.getBoundingClientRect(), mid = r.top + r.height / 2;
+      const er = el.getBoundingClientRect(), myTop = er.top - ty;
+      if (y < mid && r.top < myTop){ o.before(el); break; }
+      if (y > mid && r.top > myTop){ o.after(el); break; } }
+    const nat = el.getBoundingClientRect().top - ty; ty = y - grab - nat; el.style.transform = `translateY(${ty}px)`;
+  };
+  const end = () => {
+    clearTimeout(timer); if (!el) return;
+    const was = active; el.classList.remove('dragging'); el.style.transform = ''; box.classList.remove('sorting'); active = false;
+    const done = el; el = null;
+    if (was){ done._noClick = true; setTimeout(() => done._noClick = false, 50); if (moved) onDrop(items().map(o => o.dataset.sk)); }
+  };
+  box.addEventListener('touchstart', start, { passive: true });
+  box.addEventListener('touchmove', move, { passive: false });
+  box.addEventListener('touchend', end); box.addEventListener('touchcancel', end);
+  box.addEventListener('mousedown', start); window.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
+  box.addEventListener('click', e => { const it = e.target.closest(sel); if (it && it._noClick){ e.stopPropagation(); e.preventDefault(); } }, true);
+  box.addEventListener('contextmenu', e => { if (e.target.closest(sel)) e.preventDefault(); });
+}
 function monthRange(d = new Date()){
   const s = new Date(d.getFullYear(), d.getMonth(), 1), e = new Date(d.getFullYear(), d.getMonth()+1, 1);
   return { s, e, sStr: ymd(s), eStr: ymd(e) };
@@ -539,8 +597,8 @@ const SECTIONS = [
   {id:'events', name:'行程', ic:'calendar', tabs:['v_cal','v_week','events','anniversaries']},
   {id:'todos', name:'待辦', ic:'check', tabs:['todos','v_buy','v_projects']},
   {id:'health', name:'健康', ic:'heart', tabs:['v_health','health_daily','exercises','health_goals']},
+  {id:'money', name:'財務', ic:'wallet', tabs:['v_money','transactions','recurring_expenses','budgets','category_keywords','v_year','v_invest','trades','dividends','stocks','asset_snapshots']},
   {id:'kiwi', name:'Kiwi', ic:'kiwi', tabs:['v_kiwi','v_kiwi_care','v_kiwi_sports','v_kiwi_plans','v_kiwi_tl','v_kiwi_year','kiwi_measurements','kiwi_size_changes']},
-  {id:'money', name:'資產', ic:'wallet', tabs:['v_money','transactions','recurring_expenses','budgets','category_keywords','v_year','v_invest','trades','dividends','stocks','asset_snapshots']},
   {id:'settings', name:'設定', ic:'sliders'},
 ];
 
@@ -710,7 +768,7 @@ async function cloudBackup(btn){
   }
 }
 /* ---------- 儀表板卡片：排序與隱藏 ---------- */
-const HOME_CARDS = [['hello','今天'],['recap','年度回顧（12/20～1/10）'],['save','存錢目標'],['quick','快速新增'],['events','接下來 7 天'],['todos','待辦提醒'],['buy','待買清單'],['health','健康'],['money','本月資產'],
+const HOME_CARDS = [['hello','今天'],['recap','年度回顧（12/20～1/10）'],['save','存錢目標'],['quick','快速新增'],['events','接下來 7 天'],['todos','待辦提醒'],['buy','待買清單'],['health','健康'],['money','本月收支'],
   ['kiwi','Kiwi'],['anniv','生日紀念日'],['projects','進行中專案'],['backup','雲端備份']];
 function homeLayout(){
   const saved = Array.isArray(S.home_cards) ? S.home_cards.filter(c => HOME_CARDS.some(h => h[0] === c.id)) : [];
@@ -724,15 +782,13 @@ function openLayout(){
   let lay = homeLayout().map(c => ({ ...c }));
   const name = id => HOME_CARDS.find(h => h[0] === id)[1];
   const draw = () => {
-    $('#mbox').innerHTML = `<h3>調整總覽版面</h3><div class="count" style="margin:0 0 6px">用箭頭調整順序，取消勾選就會隱藏</div>
-      ${lay.map((c, i) => `<div class="lay-row ${c.show ? '' : 'off'}"><input type="checkbox" data-show="${i}" ${c.show ? 'checked' : ''}><span class="nm">${name(c.id)}</span>
-        <button class="btn ghost sm" data-up="${i}" ${i ? '' : 'disabled'}>↑</button><button class="btn ghost sm" data-dn="${i}" ${i < lay.length - 1 ? '' : 'disabled'}>↓</button></div>`).join('')}
+    $('#mbox').innerHTML = `<h3>調整總覽版面</h3><div class="count" style="margin:0 0 6px">長按拖曳調整順序，取消勾選就會隱藏</div>
+      <div id="layList">${lay.map((c, i) => `<div class="lay-row ${c.show ? '' : 'off'}" data-sk="${i}"><input type="checkbox" class="nodrag" data-show="${i}" ${c.show ? 'checked' : ''}><span class="nm">${name(c.id)}</span><span class="grip">⋮⋮</span></div>`).join('')}</div>
       <div class="mbtns"><button class="btn ghost sm" id="layReset">恢復預設</button><span class="sp"></span><button class="btn ghost" id="layCancel">取消</button><button class="btn" id="laySave">儲存</button></div>`;
     $('#mbox').querySelectorAll('[data-show]').forEach(b => b.onchange = () => { lay[+b.dataset.show].show = b.checked; draw(); });
-    $('#mbox').querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i = +b.dataset.up; [lay[i - 1], lay[i]] = [lay[i], lay[i - 1]]; draw(); });
-    $('#mbox').querySelectorAll('[data-dn]').forEach(b => b.onclick = () => { const i = +b.dataset.dn; [lay[i + 1], lay[i]] = [lay[i], lay[i + 1]]; draw(); });
+    makeSortable($('#layList'), '.lay-row', keys => { lay = keys.map(k => lay[+k]); draw(); });
     $('#layReset').onclick = () => { lay = HOME_CARDS.map(([id]) => ({ id, show: true })); draw(); };
-    $('#layCancel').onclick = () => $('#modal').classList.add('hidden');
+    $('#layCancel').onclick = closeModal;
     $('#laySave').onclick = async () => {
       try { await saveSettings({ ...S, home_cards: lay }); $('#modal').classList.add('hidden'); toast('版面已儲存 ✓'); renderHome(); }
       catch (e) { toast('儲存失敗：' + e.message); } };
@@ -822,12 +878,11 @@ async function renderHome(){
     <div class="count" style="margin:8px 0 0">${urgent ? `<span style="color:#9B4F48">7 天內要處理 ${urgent} 項</span>・` : ''}我的待辦未完成共 ${mine.length} 項${tdList.length > 8 ? '，點「全部」看其他' : ''}</div></div>`;
 
   // 1-3b 待買
-  const buyList = buys.slice().sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'));
-  const buySoon = buyList.filter(x => x.due_date && tdDays(x) <= 7).length;
+  const buyList = buys.filter(x => !buyRest(x)).sort((a, b) => buySo(a) - buySo(b) || String(a.created_at).localeCompare(String(b.created_at)));
   const buyCard = `<div class="card"><h3>${hl('cart','待買清單')} <span class="more" data-go="todos" data-tab="v_buy">全部 ›</span></h3>${
-    buyList.length ? buyList.slice(0,6).map(x => `<div class="row" data-buyid="${x.id}" style="cursor:pointer"><div class="l" style="display:flex;align-items:center;gap:8px"><button class="buyck sm" data-hbought="${x.id}" title="買好了">${CK_SVG.replace('width="15" height="15"','width="12" height="12"')}</button>${esc(x.title)}${x.who==='Kiwi'?' <span class="tag clay">Kiwi</span>':''}</div><div class="r">${buyDueTag(x) || (buyRepeatLabel(x) ? `<span class="rp">↻ ${esc(buyRepeatLabel(x))}</span>` : '')}</div></div>`).join('')
+    buyList.length ? buyList.slice(0,6).map(x => `<div class="row" data-buyid="${x.id}" style="cursor:pointer"><div class="l" style="display:flex;align-items:center;gap:10px"><button class="buyck sm" data-hbought="${x.id}" aria-label="買好了"></button>${esc(x.title)}${x.who==='Kiwi'?' <span class="tag clay">Kiwi</span>':''}</div><div class="r">${buyRepeatLabel(x) ? `<span class="rp">↻ ${esc(buyRepeatLabel(x))}</span>` : ''}</div></div>`).join('')
       : '<div class="empty">沒有要買的東西 🌿</div>'}
-    <div class="count" style="margin:8px 0 0">${buySoon ? `<span style="color:#9B4F48">7 天內要買 ${buySoon} 樣</span>・` : ''}清單共 ${buyList.length} 樣</div></div>`;
+    <div class="count" style="margin:8px 0 0">清單共 ${buyList.length} 樣${buyList.length > 6 ? `，這裡顯示前 6 樣` : ''}</div></div>`;
 
   // 1-4 生日紀念日
   const ann = an.map(a => ({...a, ...nextAnniv(a)})).filter(a => a.days <= 30).sort((a,b)=>a.days-b.days);
@@ -864,7 +919,7 @@ async function renderHome(){
   const pf = portfolio(tr, st, range);
   const divM = dv.reduce((a,x)=>a+num(x.amount)-num(x.fee),0);
   const totalBudget = bg.find(b => b.category === '總預算');
-  const mCard = `<div class="card"><h3>${hl('wallet','本月資產')} <span class="more" data-go="money">明細 ›</span></h3>
+  const mCard = `<div class="card"><h3>${hl('wallet','本月收支')} <span class="more" data-go="money">明細 ›</span></h3>
     <div class="kpis" id="mKpis">
       <div class="kpi"><div class="k">本月支出</div><div class="v">${money(expense)}</div>${totalBudget?`<div class="bar ${expense>totalBudget.monthly_amount?'over':''}"><i style="width:${pct(expense,totalBudget.monthly_amount)}%"></i></div><div class="k">預算 ${money(totalBudget.monthly_amount)}</div>`:''}</div>
       <div class="kpi"><div class="k">本月餘額</div><div class="v">${signMoney(income-expense)}</div><div class="k">收入 ${money(income)}</div></div>
@@ -930,8 +985,8 @@ async function renderHome(){
   bindOutBuy(main);
   $('#homeLay').onclick = openLayout;
   main.querySelectorAll('[data-hpid]').forEach(b => b.onclick = () => { projOpen = +b.dataset.hpid; currentTab.todos = 'v_projects'; go('todos'); });
-  main.querySelectorAll('[data-buyid]').forEach(b => b.onclick = () => openBuy(buys.find(x => String(x.id) === b.dataset.buyid), renderHome));
-  main.querySelectorAll('[data-hbought]').forEach(b => b.onclick = e => { e.stopPropagation(); openBought(buys.find(x => String(x.id) === b.dataset.hbought), renderHome); });
+  main.querySelectorAll('[data-buyid]').forEach(b => b.onclick = () => openBuy(buys.find(x => String(x.id) === b.dataset.buyid), renderHome, buys));
+  main.querySelectorAll('[data-hbought]').forEach(b => b.onclick = e => { e.stopPropagation(); buyCheck(b, buys.find(x => String(x.id) === b.dataset.hbought), renderHome); });
   main.querySelectorAll('[data-tdid]').forEach(b => b.onclick = () => { const it = td.find(x => String(x.id) === b.dataset.tdid); if (it) openForm('todos', it, renderHome); });
   if ($('#seasonBuy')) $('#seasonBuy').onclick = async () => { const b = $('#seasonBuy');
     const { data } = await sb.from('todos').select('id').eq('title', b.dataset.t).neq('status', '完成');
@@ -1843,12 +1898,12 @@ function renderProjectDetail(el, p, todos, txs){
   const pTx = txs.filter(x => String(x.project_id) === String(p.id)).sort((a, b) => String(b.tx_time).localeCompare(String(a.tx_time)));
   const itemHtml = it => { const ss = s.steps.filter(x => x.parent_id === it.id); const dn = ss.filter(x => x.status === '完成').length;
     const od = it.due_date && it.status !== '完成' && it.due_date < todayStr();
-    return `<div class="pitem" data-iid="${it.id}">
+    return `<div class="pitem" data-iid="${it.id}"${it.status !== '完成' ? ` data-sk="${it.id}"` : ''}>
       <div class="row" style="border:0;padding:0;align-items:flex-start"><div class="l" style="min-width:0">
         <div style="font-weight:600;color:var(--text)${it.status === '完成' ? ';text-decoration:line-through;opacity:.6' : ''}">${esc(it.title)}</div>
         <div class="count" style="margin:2px 0 0">${[it.due_date ? `期限 ${md(it.due_date)}` : '', it.who === 'Kiwi' ? 'Kiwi' : '', it.brand || ''].filter(Boolean).join(' · ')}</div></div>
         <div class="r" style="white-space:nowrap">${od ? '<span class="tag red">逾期</span>' : ''}<span class="tag ${it.status === '完成' ? '' : it.status === '進行中' ? 'clay' : 'gray'}">${esc(it.status)}${ss.length ? ` ${dn}/${ss.length}` : ''}</span>
-          ${projSortMode && it.status !== '完成' ? `<button class="btn ghost sm" data-mv="${it.id}" data-dir="-1" title="往上">↑</button><button class="btn ghost sm" data-mv="${it.id}" data-dir="1" title="往下">↓</button>` : `<button class="btn ghost sm" data-iedit="${it.id}" title="編輯">✎</button>`}</div></div>
+          <button class="btn ghost sm nodrag" data-iedit="${it.id}" title="編輯">✎</button></div></div>
       ${ss.map(x => `<label class="pstep"><input type="checkbox" data-sid="${x.id}" data-par="${it.id}" ${x.status === '完成' ? 'checked' : ''}><span class="${x.status === '完成' ? 'sdone' : ''}">${esc(x.title)}</span><button type="button" class="sx" data-sdel="${x.id}" data-par="${it.id}" title="刪除">×</button></label>`).join('')}
       ${!ss.length ? `<label class="pstep"><input type="checkbox" data-self="${it.id}" ${it.status === '完成' ? 'checked' : ''}><span class="count" style="margin:0">${it.status === '完成' ? '已完成' : '完成就打勾'}</span></label>` : ''}
       <button type="button" class="linkbtn" data-sopen="${it.id}">＋ 新增步驟</button>
@@ -1860,21 +1915,16 @@ function renderProjectDetail(el, p, todos, txs){
       ${p.budget ? `<div class="row" style="margin-top:10px"><div class="l">預算</div><div class="r"><b>${money(s.spent)}</b> / ${money(p.budget)}　<span class="tag ${s.spent > num(p.budget) ? 'red' : ''}">${s.spent > num(p.budget) ? '超過 ' + money(s.spent - num(p.budget)) : '還剩 ' + money(num(p.budget) - s.spent)}</span></div></div>
         <div class="bar"><i style="width:${Math.min(100, s.spent / num(p.budget) * 100)}%;${s.spent > num(p.budget) ? 'background:#B5544A' : 'background:var(--clay)'}"></i></div>` : ''}
       ${p.note ? `<div class="count" style="margin:10px 0 0;white-space:pre-wrap">${esc(p.note)}</div>` : ''}</div>
-    <div class="card"><h3>${hl('check', '項目')}${items.filter(i => i.status !== '完成').length > 1 ? `<button class="btn ${projSortMode ? '' : 'ghost'} sm" id="projSort">${projSortMode ? '完成排序' : '調整順序'}</button>` : ''}</h3>
-      ${items.map(itemHtml).join('') || '<div class="empty" style="padding:10px 0">還沒有項目，先在下面新增，例如：機票、住宿、行程</div>'}
+    <div class="card"><h3>${hl('check', '項目')}</h3>
+      <div id="projItems">${items.map(itemHtml).join('') || '<div class="empty" style="padding:10px 0">還沒有項目，先在下面新增，例如：機票、住宿、行程</div>'}</div>${items.filter(i => i.status !== '完成').length > 1 ? '<div class="dhint">長按項目可以上下拖曳排順序</div>' : ''}
       <div class="step-add" style="margin-top:12px"><input class="inp" id="itemIn" placeholder="新增項目，例如：機票、住宿、換匯"><button type="button" class="btn sm" id="itemBtn">新增項目</button></div></div>
     <div class="card" style="margin-top:14px"><h3>${hl('wallet', '專案花費')}</h3>
       ${pTx.length ? pTx.slice(0, 50).map(x => `<div class="row"><div class="l">${esc(x.item || x.category || '')}<div class="count" style="margin:2px 0 0">${fmtDay(x.tx_time)} · ${esc(x.category || '')}</div></div><div class="r"><b>${money(x.amount)}</b></div></div>`).join('')
         : '<div class="count" style="margin:0">記帳時在「專案」欄選這個專案，花費就會出現在這裡。</div>'}</div>`;
   const re = () => renderProjects(el);
   $('#projBack').onclick = () => { projOpen = null; projSortMode = false; re(); };
-  if ($('#projSort')) $('#projSort').onclick = () => { projSortMode = !projSortMode; re(); };
-  el.querySelectorAll('[data-mv]').forEach(b => b.onclick = async () => {
-    const list = items.filter(i => i.status !== '完成'); const i = list.findIndex(x => x.id === +b.dataset.mv); const j = i + (+b.dataset.dir);
-    if (j < 0 || j >= list.length) return;
-    [list[i], list[j]] = [list[j], list[i]];
-    b.disabled = true;
-    const res = await Promise.all(list.map((x, k) => sb.from('todos').update({ sort_order: (k + 1) * 10 }).eq('id', x.id)));
+  makeSortable($('#projItems'), '.pitem[data-sk]', async keys => {
+    const res = await Promise.all(keys.map((id, k) => sb.from('todos').update({ sort_order: (k + 1) * 10 }).eq('id', +id)));
     const err = res.find(r => r.error);
     if (err) return toast(/sort_order/.test(err.error.message) ? '請先到 Supabase 執行「Hibi 資料庫更新 項目順序.sql」' : '排序失敗：' + friendlyErr(err.error));
     re(); });
@@ -1946,7 +1996,7 @@ async function renderKiwiSports(el){
     const { data } = await sb.from('recurring_expenses').select('id').eq('item', name);
     if (data && data.length) return toast('固定支出裡已經有「' + name + '」了');
     const { error } = await sb.from('recurring_expenses').insert({ item: name, amount: num(r.cost), day_of_month: 1, who: 'Kiwi', category: '課程教育', is_active: true });
-    toast(error ? '加入失敗：' + friendlyErr(error) : '已加到固定支出（每月 1 號）✓，可以到 資產 → 固定支出 修改日期'); });
+    toast(error ? '加入失敗：' + friendlyErr(error) : '已加到固定支出（每月 1 號）✓，可以到 財務 → 固定支出 修改日期'); });
 }
 
 /* ---------- Kiwi：年度計畫 ---------- */
@@ -2619,7 +2669,9 @@ function numPrompt(title, val, ok){
   $('#np_o').onclick = () => { const n = Number(String($('#np_v').value).replace(/[,\s]/g, '')); if ($('#np_v').value === '' || isNaN(n)) return toast('請輸入數字'); closeModal(); ok(n); };
 }
 function closeModal(){ $('#modal').classList.add('hidden'); $('#mbox').innerHTML = ''; if (pendingAfter){ const f = pendingAfter; pendingAfter = null; f(); } }
-$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+// 點背景不會關閉（避免輸入到一半不見）；右上角 ✕ 或「取消」才關
+new MutationObserver(() => { const b = $('#mbox'); if (b.firstElementChild && !b.querySelector(':scope > .mx')) b.insertAdjacentHTML('afterbegin', '<button type="button" class="mx" aria-label="關閉">✕</button>'); }).observe($('#mbox'), { childList: true });
+$('#mbox').addEventListener('click', e => { if (e.target.closest('.mx')) closeModal(); });
 function friendlyErr(e){
   if (/duplicate key/.test(e.message)) return '這個日期（或名稱）已經有一筆了，請改成編輯原本那筆';
   return e.message;
@@ -2712,9 +2764,9 @@ function renderSettings(){
     <div class="grid">
       <div class="card"><h3>基本設定</h3><form id="sform">${F.map(([k,l,t]) => `<label class="f"><span>${l}</span><input id="s_${k}" type="${t}" step="any" value="${esc(S[k] ?? '')}"></label>`).join('')}
         <button class="btn" type="submit">儲存設定</button></form></div>
-      <div class="card" style="grid-column:1/-1"><h3>分類管理</h3><p class="empty" style="margin-top:0">一行一個分類，可以新增、刪除或調整順序。刪掉的分類不會影響已經用過的資料。新增的支出分類，記得到「資產 → 自動分類」加關鍵字，LINE 記帳才會自動歸類。</p>
+      <div class="card" style="grid-column:1/-1"><h3>分類管理</h3><p class="empty" style="margin-top:0">長按拖曳調整順序，按 ✕ 刪除，下面可以新增。刪掉的分類不會影響已經用過的資料。新增的支出分類，記得到「財務 → 自動分類」加關鍵字，LINE 記帳才會自動歸類。</p>
         <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${Object.entries(CUSTOM_NAMES).map(([k, l]) =>
-          `<label class="f"><span>${l}</span><textarea data-ck="${k}" style="min-height:220px">${esc((S[k] || []).join('\n'))}</textarea></label>`).join('')}</div>
+          `<div class="f"><span>${l}</span><div class="catbox" data-ck="${k}"></div><div class="step-add" style="margin-top:8px"><input class="inp" data-cadd="${k}" placeholder="新增${l.replace('分類','')}分類"><button type="button" class="btn sm" data-cbtn="${k}">新增</button></div></div>`).join('')}</div>
         <button class="btn" id="catBtn">儲存分類</button></div>
       ${backupCard()}
       <div class="card"><h3>下載到這台裝置</h3><p class="empty">把所有資料匯出成一個 Excel 檔，每個區塊一個分頁，直接存在手機或電腦。</p>
@@ -2724,9 +2776,19 @@ function renderSettings(){
   $('#sform').onsubmit = async e => { e.preventDefault(); const next = {...S};
     F.forEach(([k,,t]) => { const v = $('#s_'+k).value.trim(); next[k] = t === 'number' ? (v === '' ? '' : Number(v)) : v; });
     try { await saveSettings(next); toast('設定已儲存 ✓'); } catch(err){ toast('儲存失敗：' + err.message); } };
+  const CAT = {}; Object.keys(CUSTOM_NAMES).forEach(k => CAT[k] = (S[k] || []).slice());
+  const drawCat = k => { const box = document.querySelector(`.catbox[data-ck="${k}"]`);
+    box.innerHTML = CAT[k].map((c, i) => `<div class="srow" data-sk="${i}"><span class="grip">⋮⋮</span><span class="st">${esc(c)}</span><button type="button" class="linkbtn nodrag" data-cdel="${i}">✕</button></div>`).join('') || '<div class="empty">還沒有分類</div>';
+    box.querySelectorAll('[data-cdel]').forEach(b => b.onclick = () => { CAT[k].splice(+b.dataset.cdel, 1); drawCat(k); }); };
+  Object.keys(CUSTOM_NAMES).forEach(k => { drawCat(k);
+    makeSortable(document.querySelector(`.catbox[data-ck="${k}"]`), '.srow', keys => { CAT[k] = keys.map(i => CAT[k][+i]); drawCat(k); });
+    const add = () => { const inp = document.querySelector(`[data-cadd="${k}"]`), v = inp.value.trim(); if (!v) return;
+      if (!CAT[k].includes(v)) CAT[k].push(v); inp.value = ''; drawCat(k); };
+    document.querySelector(`[data-cbtn="${k}"]`).onclick = add;
+    document.querySelector(`[data-cadd="${k}"]`).onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); add(); } }; });
   $('#catBtn').onclick = async () => { const next = { ...S };
-    for (const el of document.querySelectorAll('[data-ck]')){ const list = [...new Set(el.value.split('\n').map(x => x.trim()).filter(Boolean))];
-      if (!list.length) return toast(`「${CUSTOM_NAMES[el.dataset.ck]}」至少要有一個`); next[el.dataset.ck] = list; }
+    for (const k of Object.keys(CUSTOM_NAMES)){ const list = [...new Set(CAT[k].map(x => x.trim()).filter(Boolean))];
+      if (!list.length) return toast(`「${CUSTOM_NAMES[k]}」至少要有一個`); next[k] = list; }
     try { await saveSettings(next); toast('分類已儲存 ✓'); } catch(e){ toast('儲存失敗：' + e.message); } };
   document.querySelectorAll('[data-backup]').forEach(b => b.onclick = () => cloudBackup(b));
   $('#allBtn').onclick = () => exportAllXlsx().catch(e => toast('匯出失敗：' + e.message));
@@ -2746,63 +2808,89 @@ async function addToBuy(item){
 }
 
 
-/* ---------- 待買：重複購買、買好了順便記帳 ---------- */
-const BUY_KINDS = [['','只買一次'],['每週','每週'],['每2週','每 2 週'],['每月','每月'],['每月固定','每月固定幾號'],['每N天','自訂天數']];
+/* ---------- 待買：常用標籤、拖曳排序、重複購買、買好了順便記帳 ---------- */
+const BUY_KINDS = [['','不重複'],['每週','每週'],['每2週','每 2 週'],['每月','每月'],['每季','每季'],['半年','半年'],['每月固定','每月固定日期'],['每N天','自訂天數']];
+const BUY_PRESET_DEF = [{title:'衛生紙'},{title:'廚房紙巾'},{title:'濕紙巾'},{title:'尿布',who:'Kiwi'},{title:'洗衣精'},{title:'洗碗精'}];
+const buyPresets = () => Array.isArray(S.buy_presets) ? S.buy_presets : BUY_PRESET_DEF;
 function buyRepeatLabel(r){ const k = r.repeat_kind || ''; if (!k) return '';
   if (k === '每月固定') return `每月 ${num(r.repeat_n) || 1} 號`; if (k === '每N天') return `每 ${num(r.repeat_n) || 30} 天`; if (k === '每2週') return '每 2 週'; return k; }
 function buyNext(r, from){ const d = parseYmd(from), k = r.repeat_kind || '', n = num(r.repeat_n);
+  const addM = m => { const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + m); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); };
   if (k === '每週') d.setDate(d.getDate() + 7);
   else if (k === '每2週') d.setDate(d.getDate() + 14);
   else if (k === '每N天') d.setDate(d.getDate() + (n || 30));
-  else if (k === '每月'){ const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
+  else if (k === '每月') addM(1); else if (k === '每季') addM(3); else if (k === '半年') addM(6);
   else if (k === '每月固定'){ const want = Math.min(Math.max(n || 1, 1), 31); const fit = x => Math.min(want, new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate());
     const t = new Date(d.getFullYear(), d.getMonth(), fit(d)); if (t <= d){ t.setDate(1); t.setMonth(t.getMonth() + 1); t.setDate(fit(t)); } return ymd(t); }
   else return null;
   return ymd(d); }
 const CK_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
-function buyDueTag(r){ if (!r.due_date) return ''; const d = dayDiff(todayStr(), r.due_date);
-  if (d < 0) return `<span class="tag red">逾期 ${-d} 天</span>`; if (d === 0) return '<span class="tag red">今天</span>'; if (d === 1) return '<span class="tag clay">明天</span>';
-  return `<span class="tag ${d <= 7 ? 'clay' : 'gray'}">${md(r.due_date).replace(/（.*/, '')}</span>`; }
+const buyRest = r => r.due_date && r.due_date > todayStr();   // 重複品項買好了、還沒到下次 → 先收起來
+const buySo = r => r.sort_order ?? 1e9;
 async function loadBuys(){ const { data, error } = await sb.from('todos').select('*').eq('todo_type','待買').neq('status','完成').is('parent_id', null).is('project_id', null);
-  if (error) throw error; return (data || []).sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999') || String(a.created_at).localeCompare(String(b.created_at))); }
+  if (error) throw error; return (data || []).sort((a, b) => buySo(a) - buySo(b) || String(a.created_at).localeCompare(String(b.created_at))); }
+async function saveBuyOrder(keys){
+  const res = await Promise.all(keys.map((id, k) => sb.from('todos').update({ sort_order: (k + 1) * 10 }).eq('id', +id)));
+  const err = res.find(r => r.error); if (err) toast('排序沒有存到：' + friendlyErr(err.error));
+}
+async function addBuy(rec, all){
+  const same = (all || []).find(r => r.title === rec.title);
+  if (same){ if (buyRest(same)){ await sb.from('todos').update({ due_date: null }).eq('id', same.id); return '已提前放回清單：' + rec.title; } return '「' + rec.title + '」已經在清單裡了'; }
+  const maxSo = Math.max(0, ...(all || []).map(r => r.sort_order || 0));
+  const { error } = await sb.from('todos').insert({ todo_type:'待買', status:'未開始', priority:'中', who:'我', ...rec, sort_order: maxSo + 10 });
+  return error ? '新增失敗：' + friendlyErr(error) : '已加到待買：' + rec.title;
+}
+function buyItemHtml(r){
+  const sub = [buyRepeatLabel(r) ? `<span class="rp">↻ ${esc(buyRepeatLabel(r))}</span>` : '', num(r.quantity) ? `數量 ${num(r.quantity)}` : '', r.note ? esc(r.note) : ''].filter(Boolean).join('<span style="opacity:.4">·</span>');
+  return `<div class="buy" data-sk="${r.id}" data-bid="${r.id}"><button class="buyck nodrag" data-bought="${r.id}" aria-label="買好了"></button><div class="mid"><div class="t">${esc(r.title)}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>${r.who === 'Kiwi' ? '<span class="tag clay">Kiwi</span>' : ''}<span class="grip" aria-hidden="true">⋮⋮</span></div>`;
+}
 async function renderBuy(el){
   let rows; try { rows = await loadBuys(); } catch (e) { el.innerHTML = `<div class="empty">讀取失敗：${esc(e.message)}</div>`; return; }
-  const t = todayStr(), soon = rows.filter(r => r.due_date && dayDiff(t, r.due_date) <= 3), later = rows.filter(r => r.due_date && dayDiff(t, r.due_date) > 3), none = rows.filter(r => !r.due_date);
-  const item = r => { const rp = buyRepeatLabel(r);
-    const sub = [rp ? `<span class="rp">↻ ${esc(rp)}</span>` : '', r.due_date ? (rp ? `下次 ${md(r.due_date).replace(/（.*/, '')}` : `期限 ${md(r.due_date)}`) : '', num(r.quantity) ? `數量 ${num(r.quantity)}` : '', r.last_bought ? `上次 ${md(r.last_bought).replace(/（.*/, '')}` : '', r.note ? esc(r.note) : ''].filter(Boolean).join('<span style="opacity:.4">·</span>');
-    return `<div class="buy" data-bid="${r.id}"><button class="buyck" data-bought="${r.id}" title="買好了">${CK_SVG}</button><div class="mid"><div class="t">${esc(r.title)}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>${r.who === 'Kiwi' ? '<span class="tag clay">Kiwi</span>' : ''}${buyDueTag(r)}</div>`; };
-  const grp = (title, arr) => arr.length ? `<div class="buyg">${title}</div>${arr.map(item).join('')}` : '';
-  el.innerHTML = `<div style="display:flex;gap:8px;align-items:center;margin-bottom:4px"><button class="btn" id="buyAdd" style="flex:1">＋ 新增待買</button></div>
-    <div class="count" style="margin:8px 4px 0">共 ${rows.length} 樣・左邊圓圈＝買好了（重複的會自動排下一次）</div>
-    ${rows.length ? grp('該買了', soon) + grp('之後', later) + grp('想買（沒有日期）', none) : '<div class="empty" style="margin-top:14px">沒有要買的東西 🌿</div>'}`;
+  const on = rows.filter(r => !buyRest(r)), rest = rows.filter(buyRest).sort((a, b) => a.due_date.localeCompare(b.due_date));
+  const presets = buyPresets();
+  el.innerHTML = `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:10px"><span class="hl">常用</span><button class="linkbtn" id="bpEdit">編輯常用</button></h3>
+      <div class="chips">${presets.map((p, i) => { const has = on.some(r => r.title === p.title);
+        return `<button type="button" class="chip pre ${has ? 'dim' : ''}" data-pre="${i}">${has ? '✓' : '＋'} ${esc(p.title)}</button>`; }).join('') || '<span class="count" style="margin:0">還沒有常用品項，按「編輯常用」新增</span>'}</div></div>
+    <button class="btn" id="buyAdd" style="width:100%">＋ 新增待買</button>
+    <div id="buyList" style="margin-top:12px">${on.map(buyItemHtml).join('') || '<div class="empty">沒有要買的東西 🌿</div>'}</div>
+    ${on.length > 1 ? '<div class="dhint">長按項目可以上下拖曳排順序；左邊圓圈＝買好了</div>' : ''}
+    ${rest.length ? `<details class="brest"><summary>↻ ${rest.length} 樣還沒到下次購買時間</summary>${rest.map(r => `<div class="row" data-bid="${r.id}" style="cursor:pointer"><div class="l">${esc(r.title)} <span class="rp">↻ ${esc(buyRepeatLabel(r))}</span></div><div class="r"><span class="count" style="margin:0">${md(r.due_date).replace(/（.*/, '')} 回到清單</span></div></div>`).join('')}</details>` : ''}`;
   const again = () => renderBuy(el);
-  $('#buyAdd').onclick = () => openBuy(null, again);
-  el.querySelectorAll('[data-bid]').forEach(b => b.onclick = () => openBuy(rows.find(r => String(r.id) === b.dataset.bid), again));
-  el.querySelectorAll('[data-bought]').forEach(b => b.onclick = e => { e.stopPropagation(); openBought(rows.find(r => String(r.id) === b.dataset.bought), again); });
+  $('#buyAdd').onclick = () => openBuy(null, again, rows);
+  $('#bpEdit').onclick = () => openBuyPresets(again);
+  el.querySelectorAll('[data-pre]').forEach(b => b.onclick = async () => { const p = presets[+b.dataset.pre]; b.disabled = true;
+    toast(await addBuy({ title: p.title, who: p.who || '我', repeat_kind: p.repeat_kind || null, repeat_n: p.repeat_n ?? null }, rows)); again(); });
+  el.querySelectorAll('[data-bid]').forEach(b => b.onclick = () => openBuy(rows.find(r => String(r.id) === b.dataset.bid), again, rows));
+  el.querySelectorAll('[data-bought]').forEach(b => b.onclick = e => { e.stopPropagation(); buyCheck(b, rows.find(r => String(r.id) === b.dataset.bought), again); });
+  makeSortable($('#buyList'), '.buy', saveBuyOrder);
 }
-function openBuy(row, after){
-  const isNew = !row; const r = row || { title:'', who:'我', repeat_kind:'', repeat_n:null, due_date:'', quantity:null, note:'' };
-  let kind = r.repeat_kind || '', who = r.who || '我';
+// 打勾：先變實心＋刪除線，再問要不要記帳
+function buyCheck(btn, r, after){
+  const card = btn.closest('.buy, .row'); btn.classList.add('on'); btn.innerHTML = CK_SVG; if (card) card.classList.add('got');
+  setTimeout(() => openBought(r, after, () => { btn.classList.remove('on'); btn.innerHTML = ''; if (card) card.classList.remove('got'); }), 250);
+}
+function openBuy(row, after, all){
+  const isNew = !row; const r = row || { title:'', who:'我', repeat_kind:'', repeat_n:null, quantity:null, note:'' };
+  let who = r.who === 'Kiwi' ? 'Kiwi' : '我';
+  const inPre = !isNew && buyPresets().some(p => p.title === r.title);
   $('#mbox').innerHTML = `<h3>🛒 ${isNew ? '新增待買' : '編輯待買'}</h3>
+    <div class="bform">
     <label class="f"><span>品名</span><input id="b_title" value="${esc(r.title)}" placeholder="例：尿布 L 號"></label>
-    <div class="f"><span>給誰</span><div class="chips" id="b_who">${WHO.map(w => `<button type="button" class="chip ${w === who ? 'on' : ''}" data-v="${w}">${w}</button>`).join('')}</div></div>
-    <div class="f"><span>多久買一次</span><div class="chips" id="b_kind">${BUY_KINDS.map(([v, l]) => `<button type="button" class="chip ${v === kind ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}</div></div>
+    <div class="seg2" id="b_who">${['我','Kiwi'].map(w => `<button type="button" class="chip ${w === who ? 'on' : ''}" data-v="${w}">${w}</button>`).join('')}</div>
+    <label class="f"><span>重複設定</span><select id="b_kind">${BUY_KINDS.map(([v, l]) => `<option value="${v}" ${v === (r.repeat_kind || '') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     <label class="f" id="b_nbox"><span id="b_nlab"></span><input type="number" inputmode="numeric" id="b_n" value="${r.repeat_n ?? ''}"></label>
-    <label class="f"><span id="b_dlab"></span><input type="date" id="b_due" value="${esc(r.due_date || (isNew ? '' : ''))}"></label>
     <label class="f"><span>數量（選填）</span><input type="number" inputmode="decimal" id="b_qty" value="${r.quantity ?? ''}" placeholder="例：2"></label>
     <label class="f"><span>備註（選填）</span><textarea id="b_note" placeholder="例：全聯買比較便宜">${esc(r.note || '')}</textarea></label>
+    <label class="ckline"><input type="checkbox" id="b_pre" ${inPre ? 'checked disabled' : ''}> ${inPre ? '已在常用標籤' : '加到常用標籤，下次一鍵加入'}</label>
     ${!isNew && r.last_bought ? `<div class="count">上次買：${md(r.last_bought)}</div>` : ''}
+    </div>
     <div class="mbtns">${isNew ? '' : '<button type="button" class="btn red sm" id="b_del">刪除</button>'}<span class="sp"></span><button type="button" class="btn ghost" id="b_cancel">取消</button><button type="button" class="btn" id="b_save">儲存</button></div>`;
   $('#modal').classList.remove('hidden');
-  const sync = () => {
-    $('#b_kind').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.v === kind));
+  const sync = () => { const k = $('#b_kind').value;
     $('#b_who').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.v === who));
-    $('#b_nbox').style.display = ['每月固定','每N天'].includes(kind) ? '' : 'none';
-    $('#b_nlab').textContent = kind === '每月固定' ? '每月幾號' : '每幾天買一次';
-    $('#b_dlab').textContent = kind ? '下次要買（第一次的日期）' : '期限（選填）';
-    if (kind && !$('#b_due').value) $('#b_due').value = todayStr();
-  };
-  $('#b_kind').onclick = e => { const c = e.target.closest('.chip'); if (!c) return; kind = c.dataset.v; sync(); };
+    $('#b_nbox').style.display = ['每月固定','每N天'].includes(k) ? '' : 'none';
+    $('#b_nlab').textContent = k === '每月固定' ? '每月幾號（1～31）' : '每幾天買一次'; };
+  $('#b_kind').onchange = sync;
   $('#b_who').onclick = e => { const c = e.target.closest('.chip'); if (!c) return; who = c.dataset.v; sync(); };
   sync();
   $('#b_cancel').onclick = closeModal;
@@ -2810,15 +2898,36 @@ function openBuy(row, after){
     const { error } = await sb.from('todos').delete().eq('id', r.id); if (error) return toast('刪除失敗：' + error.message); pendingAfter = after; closeModal(); toast('已刪除'); };
   $('#b_save').onclick = async () => {
     const title = $('#b_title').value.trim(); if (!title) return toast('請填品名');
-    const n = $('#b_n').value === '' ? null : num($('#b_n').value);
+    const kind = $('#b_kind').value, n = $('#b_n').value === '' ? null : num($('#b_n').value);
     if (kind === '每月固定' && !(n >= 1 && n <= 31)) return toast('請填每月幾號（1～31）');
     if (kind === '每N天' && !(n >= 1)) return toast('請填每幾天買一次');
-    const rec = { title, who, todo_type:'待買', repeat_kind: kind || null, repeat_n: ['每月固定','每N天'].includes(kind) ? n : null,
-      due_date: $('#b_due').value || null, quantity: $('#b_qty').value === '' ? null : num($('#b_qty').value), note: $('#b_note').value.trim() || null };
-    const res = isNew ? await sb.from('todos').insert({ ...rec, status:'未開始', priority:'中' }) : await sb.from('todos').update(rec).eq('id', r.id);
-    if (res.error) return toast('儲存失敗：' + (/repeat_|last_bought/.test(res.error.message) ? '請先執行「Hibi 資料庫更新 待買重複.sql」' : res.error.message));
-    pendingAfter = after; closeModal(); toast('已儲存 ✓');
+    const rec = { title, who, repeat_kind: kind || null, repeat_n: ['每月固定','每N天'].includes(kind) ? n : null,
+      quantity: $('#b_qty').value === '' ? null : num($('#b_qty').value), note: $('#b_note').value.trim() || null };
+    let msg;
+    if (isNew) msg = await addBuy(rec, all || await loadBuys().catch(() => []));
+    else { const res = await sb.from('todos').update(rec).eq('id', r.id); msg = res.error ? '儲存失敗：' + friendlyErr(res.error) : '已儲存 ✓'; }
+    if ($('#b_pre').checked && !$('#b_pre').disabled){
+      const list = buyPresets().slice(); list.push({ title, who, repeat_kind: rec.repeat_kind, repeat_n: rec.repeat_n });
+      try { await saveSettings({ ...S, buy_presets: list }); } catch (e) { toast('常用標籤沒有存到：' + e.message); }
+    }
+    pendingAfter = after; closeModal(); toast(msg);
   };
+}
+function openBuyPresets(after){
+  let list = buyPresets().map(p => ({ ...p }));
+  const draw = () => {
+    $('#mbox').innerHTML = `<h3>編輯常用標籤</h3><div class="count" style="margin:0 0 10px">長按拖曳排順序，按 ✕ 刪除</div>
+      <div id="bpList">${list.map((p, i) => `<div class="srow" data-sk="${i}"><span class="grip">⋮⋮</span><span class="st">${esc(p.title)}${p.who === 'Kiwi' ? ' <span class="tag clay">Kiwi</span>' : ''}${buyRepeatLabel(p) ? ` <span class="rp">↻ ${esc(buyRepeatLabel(p))}</span>` : ''}</span><button type="button" class="linkbtn nodrag" data-del="${i}">✕</button></div>`).join('') || '<div class="empty">還沒有常用品項</div>'}</div>
+      <div class="step-add" style="margin-top:12px"><input class="inp" id="bpIn" placeholder="新增常用，例如：牛奶"><button type="button" class="btn sm" id="bpAdd">新增</button></div>
+      <div class="mbtns"><span class="sp"></span><button type="button" class="btn ghost" id="bpCancel">取消</button><button type="button" class="btn" id="bpSave">儲存</button></div>`;
+    $('#bpCancel').onclick = closeModal;
+    $('#mbox').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { list.splice(+b.dataset.del, 1); draw(); });
+    const add = () => { const v = $('#bpIn').value.trim(); if (!v) return; list.push({ title: v, who: /kiwi/i.test(v) ? 'Kiwi' : '我' }); draw(); $('#bpIn').focus(); };
+    $('#bpAdd').onclick = add; $('#bpIn').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); add(); } };
+    makeSortable($('#bpList'), '.srow', keys => { list = keys.map(k => list[+k]); draw(); });
+    $('#bpSave').onclick = async () => { try { await saveSettings({ ...S, buy_presets: list }); pendingAfter = after; closeModal(); toast('常用標籤已儲存 ✓'); } catch (e) { toast('儲存失敗：' + e.message); } };
+  };
+  draw(); $('#modal').classList.remove('hidden');
 }
 async function buyCategory(title, who){
   try { const { data } = await sb.from('category_keywords').select('keyword,category');
@@ -2826,32 +2935,40 @@ async function buyCategory(title, who){
     if (hit) return hit.category; } catch (e) {}
   return who === 'Kiwi' && S.exp_categories.includes('育兒') ? '育兒' : (S.exp_categories.includes('日用品') ? '日用品' : '其他');
 }
-function openBought(r, after){
+function openBought(r, after, onCancel){
   if (!r) return; const next = buyNext(r, todayStr());
   $('#mbox').innerHTML = `<h3>✓ 買好了：${esc(r.title)}</h3>
-    <div class="count" style="margin:0 0 6px">${next ? `會自動排下一次：<b>${md(next)}</b>（${esc(buyRepeatLabel(r))}）` : '買好後會從清單移除'}</div>
+    <div class="count" style="margin:0 0 10px">${next ? `${esc(buyRepeatLabel(r))}，${md(next).replace(/（.*/, '')} 會自動回到清單` : '會從清單移除'}</div>
+    <div class="bform">
     <label class="f"><span>數量</span><input type="number" inputmode="decimal" id="bo_qty" value="${r.quantity ?? ''}" placeholder="例：2"></label>
     <label class="f"><span>金額（填了就順便記一筆支出）</span><input type="number" inputmode="numeric" id="bo_amt" placeholder="不記帳就空白"></label>
     <div class="f"><span>付款方式</span><div class="chips" id="bo_pay">${PAY.map(p => `<button type="button" class="chip ${p === '未標記' ? 'on' : ''}" data-v="${p}">${p}</button>`).join('')}</div></div>
-    <div class="mbtns"><span class="sp"></span><button type="button" class="btn ghost" id="bo_cancel">取消</button><button type="button" class="btn" id="bo_ok">買好了</button></div>`;
+    </div>
+    <div class="mbtns"><span class="sp"></span><button type="button" class="btn ghost" id="bo_cancel">還沒買</button><button type="button" class="btn" id="bo_ok">買好了</button></div>`;
   $('#modal').classList.remove('hidden');
   let pay = '未標記';
   $('#bo_pay').onclick = e => { const c = e.target.closest('.chip'); if (!c) return; pay = c.dataset.v; $('#bo_pay').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c)); };
-  $('#bo_cancel').onclick = closeModal;
+  $('#bo_cancel').onclick = () => { closeModal(); if (onCancel) onCancel(); };
+  $('#mbox').querySelector('.mx') && ($('#mbox').querySelector('.mx').onclick = e => { e.stopPropagation(); closeModal(); if (onCancel) onCancel(); });
   $('#bo_ok').onclick = async () => {
     const qty = $('#bo_qty').value === '' ? null : num($('#bo_qty').value), amt = num($('#bo_amt').value), t = todayStr();
+    let txId = null;
     if (amt > 0){
       const tx = { tx_type:'支出', tx_time: new Date().toISOString(), item: r.title, amount: amt, quantity: qty, who: r.who || '我', category: await buyCategory(r.title, r.who), payment: pay === '未標記' ? null : pay, source:'web', note:'待買：買好了' };
-      let res = await sb.from('transactions').insert(tx);
-      if (res.error && /quantity/.test(res.error.message)){ delete tx.quantity; res = await sb.from('transactions').insert(tx); }
+      let res = await sb.from('transactions').insert(tx).select('id').single();
+      if (res.error && /quantity/.test(res.error.message)){ delete tx.quantity; res = await sb.from('transactions').insert(tx).select('id').single(); }
       if (res.error) return toast('記帳失敗：' + res.error.message);
+      txId = res.data && res.data.id;
     }
+    const before = { due_date: r.due_date ?? null, status: r.status, last_bought: r.last_bought ?? null, quantity: r.quantity ?? null, done_at: r.done_at ?? null };
     const patch = next ? { due_date: next, last_bought: t, quantity: qty ?? r.quantity } : { status:'完成', done_at: new Date().toISOString(), last_bought: t };
     let res = await sb.from('todos').update(patch).eq('id', r.id);
-    if (res.error && /last_bought/.test(res.error.message)){ delete patch.last_bought; res = await sb.from('todos').update(patch).eq('id', r.id); }
+    if (res.error && /last_bought/.test(res.error.message)){ delete patch.last_bought; delete before.last_bought; res = await sb.from('todos').update(patch).eq('id', r.id); }
     if (res.error) return toast('更新失敗：' + res.error.message);
     pendingAfter = after; closeModal();
-    toast(`✓ ${r.title} 買好了${amt > 0 ? `，已記帳 ${money(amt)}` : ''}${next ? `，下次 ${md(next).replace(/（.*/, '')}` : ''}`);
+    toast(`✓ ${r.title} 買好了${amt > 0 ? `，已記帳 ${money(amt)}` : ''}`, async () => {
+      await sb.from('todos').update(before).eq('id', r.id); if (txId) await sb.from('transactions').delete().eq('id', txId);
+      toast('已復原'); if (after) after(); });
   };
 }
 
