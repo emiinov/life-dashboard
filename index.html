@@ -44,6 +44,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .dhint{font-size:12px;color:var(--muted);margin:6px 4px 0}
 #toast .tundo{margin-left:12px;border:0;background:none;color:#F5D9B8;font-weight:700;font-size:inherit;cursor:pointer;padding:0}
 /* ---------- 生理期 ---------- */
+.prtag{display:inline-flex;align-items:center;gap:3px;margin-left:8px;background:#F8E4E6;color:#9C4F5A;border-radius:10px;padding:0 8px 0 5px;font-size:12px;font-weight:500;vertical-align:1px}
+.pr-hint{display:flex;gap:10px;align-items:flex-start;background:#FBEFF0;border:1px solid #F1D9DC;border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:14px;line-height:1.6;color:#6E4A50}.pr-hint svg{margin-top:2px}
 .pr-main{display:flex;flex-direction:column;align-items:center}
 .pr-wrap{width:100%;max-width:320px}.pr-ring{width:100%;height:auto;display:block}
 .pr-ring .pr-b{font-size:58px;font-weight:300;fill:var(--text)}.pr-ring .pr-s{font-size:14px;fill:var(--muted)}.pr-ring .pr-num{font-size:9.5px;fill:#B5AFA3}.pr-ring .pr-today{font-size:11px;font-weight:700;fill:var(--green-d)}
@@ -60,6 +62,25 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pr-bars{flex:1;width:100%;display:flex;gap:4px;align-items:flex-end;justify-content:center;margin:4px 0}.pr-bars i{width:10px;border-radius:5px 5px 0 0}
 .pr-m{font-size:12px;color:var(--muted)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:0}
+
+.pa-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pa-s{background:#F1F5F1;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}.pa-s.rose{background:#FBEFF0}
+.pa-s span{font-size:13px;color:var(--muted)}.pa-s b{font-size:30px;font-weight:600;line-height:1.15;color:var(--green-d)}.pa-s.rose b{color:#9C4F5A}.pa-s b small{font-size:14px;font-weight:500;margin-left:3px}
+.pa-s em{font-style:normal;font-size:12px;color:var(--muted)}
+.pa-next{display:flex;align-items:center;gap:12px;margin-top:10px;border:1.5px dashed #EBC3C8;border-radius:14px;padding:10px 14px}
+.pa-next div{flex:1;display:flex;flex-direction:column}.pa-next span{font-size:12px;color:var(--muted)}.pa-next b{font-size:16px;color:#6E4A50}
+.pa-next i{font-style:normal;background:#D98A93;color:#fff;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.pt-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin:-2px 0 8px;align-items:center}
+.pt-legend span{display:inline-flex;align-items:center;gap:5px}.pt-legend i{width:16px;height:8px;border-radius:4px;display:inline-block}.pt-legend i.dash{border:1.5px dashed #E5A3AC;height:6px}
+.pt-row{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line);cursor:pointer}.pt-row:last-child{border-bottom:0}
+.pt-m{width:46px;flex:none;display:flex;flex-direction:column}.pt-m b{font-size:16px}.pt-m span{font-size:12px;color:var(--muted)}
+.pt-mid{flex:1;min-width:0}
+.pt-bar{position:relative;height:12px;border-radius:6px;background:#F3F0E9}
+.pt-bar i{position:absolute;top:0;bottom:0;left:0;border-radius:6px}.pt-c{background:#CFDDD3}.pt-p{background:#E5A3AC}.pt-e{border:1.5px dashed #E5A3AC;background:transparent!important;border-radius:6px}
+.pt-sub{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12px;color:var(--muted);margin-top:6px}
+.pt-w{border-radius:8px;padding:0 7px;font-size:12px;font-weight:600}.pt-w.up{background:#F8E4E6;color:#9C4F5A}.pt-w.dn{background:#E7EEE8;color:var(--green-d)}
+.pt-note{background:var(--clay-l);color:#7A5A3E;border-radius:8px;padding:0 7px}
+.pt-n{width:58px;flex:none;text-align:right;display:flex;flex-direction:column}.pt-n b{font-size:20px;font-weight:600}.pt-n span{font-size:11px;color:var(--muted)}
 /* ---------- 待買 ---------- */
 .buy{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:12px 12px 12px 14px;box-shadow:var(--shadow);margin-bottom:8px;cursor:pointer}
 .buy .mid{flex:1;min-width:0}.buy .t{font-weight:600;transition:.2s}.buy .s{font-size:13px;color:var(--muted);margin-top:3px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -399,7 +420,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.13.1';
+const VERSION = 'v4.14';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -547,7 +568,7 @@ const T = {
       {k:'dinner_kcal',l:'晚餐熱量',t:'number'},{k:'dinner_protein',l:'晚餐蛋白質 g',t:'number'},
       {k:'snack_kcal',l:'點心熱量',t:'number'},{k:'snack_protein',l:'點心蛋白質 g',t:'number'},
       {k:'tags',l:'標籤（用逗號分隔）',t:'tags',wide:1},{k:'note',l:'備註',t:'area'}],
-    card:r=>{ const h=healthTotals(r); const e=num(exByDay[r.log_date]); return {t:md(r.log_date), s:`${e?`攝取 ${h.kcal} − 運動 ${e} = 淨 ${h.kcal-e}`:h.kcal} kcal · 蛋白質 ${h.protein} g · 喝水 ${num(r.water_ml)} ml${r.steps?` · ${num(r.steps).toLocaleString()} 步`:''}`,
+    card:r=>{ const h=healthTotals(r); const e=num(exByDay[r.log_date]); return {t:md(r.log_date), post: prTag(r.log_date), s:`${e?`攝取 ${h.kcal} − 運動 ${e} = 淨 ${h.kcal-e}`:h.kcal} kcal · 蛋白質 ${h.protein} g · 喝水 ${num(r.water_ml)} ml${r.steps?` · ${num(r.steps).toLocaleString()} 步`:''}`,
       x: (r.weight?`<b>${r.weight} kg</b> `:'') + (r.tags||[]).map(t=>`<span class="tag clay">${esc(t)}</span>`).join('')}; } },
   exercises: { label:'運動', icon:'🏃', order:['log_date',false],
     fields:[{k:'log_date',l:'日期',t:'date',req:1,def:()=>todayStr()},{k:'activity',l:'運動項目',t:'text',req:1,list:['走路','快走','跑步','游泳','瑜伽','皮拉提斯','重訓','騎腳踏車','跳舞']},
@@ -1104,7 +1125,7 @@ const r1 = v => v === null || v === undefined ? '—' : (Math.round(v * 10) / 10
 
 /* ---------- 健康總覽 ---------- */
 async function renderHealthView(el){
-  const [hd, ex, goals] = await Promise.all([q('health_daily', x => x.order('log_date')), q('exercises'), q('health_goals', x => x.order('target_date'))]);
+  const [hd, ex, goals] = await Promise.all([q('health_daily', x => x.order('log_date')), q('exercises'), q('health_goals', x => x.order('target_date')), loadPrDays()]);
   const ws = hd.filter(r => r.weight != null);
   if (!hd.length){ el.innerHTML = '<div class="empty">還沒有健康紀錄</div>'; return; }
   const start = Number(S.start_weight) || (ws[0] ? num(ws[0].weight) : null);
@@ -1160,7 +1181,8 @@ async function renderHealthView(el){
   ex.forEach(x => { const w = weeks[mondayOf(x.log_date)]; if (w) w.ex += num(x.kcal); });
 
 
-  el.innerHTML = `<div class="grid">
+  const prHint = prNote(t);
+  el.innerHTML = `${prHint ? `<div class="pr-hint">${PR_FLOWER('#D98A93', 20)}<div>${prHint}</div></div>` : ''}<div class="grid">
     <div class="card"><h3>${hl('heart','減重進度')}</h3><div class="kpis">
       ${kpi('起始體重', start ? start + ' kg' : '—')}${kpi('最新體重', latest ? latest + ' kg' : '—', ws.length ? md(ws[ws.length-1].log_date) : '')}
       ${kpi('已減', start && latest ? (start - latest).toFixed(1) + ' kg' : '—', '', start - latest > 0 ? 'neg' : '')}
@@ -1204,29 +1226,33 @@ async function renderHealthView(el){
       + kpi(mode === 'month' ? '較上月' : '較上週', cur.d == null ? '—' : dTxt(cur.d) + ' kg', '', dCls(cur.d)) : '';
     $('#wTbl').innerHTML = rows.length ? `<div class="tbl" style="margin-top:10px"><table>${mode === 'month'
       ? `<tr><th>月份</th><th>平均</th><th>較上月</th><th>月初→月底</th></tr>${rows.map(x => `<tr><td>${x.k.replace('-', '/')}</td><td>${r1(x.v)}</td><td class="${dCls(x.d)}">${dTxt(x.d)}</td><td>${x.a}→${x.b}</td></tr>`).join('')}`
-      : `<tr><th>週</th><th>平均</th><th>較前週</th><th>累計</th></tr>${rows.map(x => `<tr><td>${md(x.k).replace(/（.*/, '')} 週</td><td>${r1(x.v)}</td><td class="${dCls(x.d)}">${dTxt(x.d)}</td><td class="${start ? dCls(x.v - start) : ''}">${start ? dTxt(x.v - start) : '—'}</td></tr>`).join('')}`}</table></div>
+      : `<tr><th>週</th><th>平均</th><th>較前週</th><th>累計</th></tr>${rows.map(x => `<tr><td>${md(x.k).replace(/（.*/, '')} 週${prWeek(x.k) ? ' ' + PR_FLOWER('#D98A93', 13) : ''}</td><td>${r1(x.v)}</td><td class="${dCls(x.d)}">${dTxt(x.d)}</td><td class="${start ? dCls(x.v - start) : ''}">${start ? dTxt(x.v - start) : '—'}</td></tr>`).join('')}`}</table></div>
       <div class="count" style="margin-top:6px">綠字＝變輕、紅字＝變重${mode === 'month' ? '' : `；累計是和起始 ${start} kg 相比`}</div>` : '';
   };
   const drawWeight = mode => {
     el.querySelectorAll('#wSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
     wTable(mode === 'month' ? 'month' : 'week');
     if (mode === 'week'){
-      $('#wNav').style.display = 'none'; $('#wHint').textContent = '';
+      $('#wNav').style.display = 'none'; $('#wHint').textContent = Object.keys(prDays).length ? '粉色點＝那週有生理期' : '';
       const L = wkW.slice(-26);
       mkChart('cW', { type:'line', data:{ labels: L.map(x => md(x.k).replace(/（.*/, '')),
-        datasets:[{ label:'週平均體重', data: L.map(x => Math.round(x.v * 10) / 10), borderColor:'#7C9A86', backgroundColor:'rgba(124,154,134,.12)', fill:true, tension:.3, pointRadius:3.5 }, ...goalDs(L.length)] },
+        datasets:[{ label:'週平均體重', data: L.map(x => Math.round(x.v * 10) / 10), borderColor:'#7C9A86', backgroundColor:'rgba(124,154,134,.12)', fill:true, tension:.3,
+          pointRadius: L.map(x => prWeek(x.k) ? 5.5 : 3.5), pointBackgroundColor: L.map(x => prWeek(x.k) ? '#D98A93' : '#7C9A86'), pointBorderColor: L.map(x => prWeek(x.k) ? '#fff' : '#7C9A86') }, ...goalDs(L.length)] },
         options:{ scales: yFix } });
     } else if (mode === 'day'){
       const n = ws.length, win = Math.min(WIN, n); let start = n - win;
       const lab = ws.map(r => md(r.log_date).replace(/（.*/, '')), val = ws.map(r => num(r.weight));
       const ch = mkChart('cW', { type:'line', data:{ labels: lab.slice(start, start + win),
-        datasets:[{ label:'體重', data: val.slice(start, start + win), borderColor:'#7C9A86', backgroundColor:'rgba(124,154,134,.12)', fill:true, tension:.3, pointRadius:2.5 }, ...goalDs(win)] },
+        datasets:[{ label:'體重', data: val.slice(start, start + win), borderColor:'#7C9A86', backgroundColor:'rgba(124,154,134,.12)', fill:true, tension:.3,
+          pointRadius: ws.slice(start, start + win).map(r => prDays[r.log_date] ? 5 : 2.5), pointBackgroundColor: ws.slice(start, start + win).map(r => prDays[r.log_date] ? '#D98A93' : '#7C9A86'), pointBorderColor: ws.slice(start, start + win).map(r => prDays[r.log_date] ? '#fff' : '#7C9A86') }, ...goalDs(win)] },
         options:{ scales: yFix } });
       const rg = $('#wRange'), nav = $('#wNav'); nav.style.display = n > win ? 'flex' : 'none';
       rg.min = 0; rg.max = n - win; rg.value = start;
       const show = st => { start = Math.max(0, Math.min(n - win, st)); rg.value = start;
-        ch.data.labels = lab.slice(start, start + win); ch.data.datasets[0].data = val.slice(start, start + win); ch.update('none');
-        $('#wHint').textContent = n > win ? `${ws[start].log_date} ～ ${ws[start + win - 1].log_date}（共 ${n} 筆，拖動滑桿看更早的紀錄）` : ''; };
+        ch.data.labels = lab.slice(start, start + win); ch.data.datasets[0].data = val.slice(start, start + win);
+        const sl = ws.slice(start, start + win); ch.data.datasets[0].pointRadius = sl.map(r => prDays[r.log_date] ? 5 : 2.5); ch.data.datasets[0].pointBackgroundColor = sl.map(r => prDays[r.log_date] ? '#D98A93' : '#7C9A86'); ch.data.datasets[0].pointBorderColor = sl.map(r => prDays[r.log_date] ? '#fff' : '#7C9A86');
+        ch.update('none');
+        $('#wHint').textContent = (n > win ? `${ws[start].log_date} ～ ${ws[start + win - 1].log_date}（共 ${n} 筆，拖動滑桿看更早的紀錄）` : '') + (Object.keys(prDays).length ? '　粉色點＝生理期間' : ''); };
       rg.oninput = () => show(+rg.value);
       $('#wPrev').onclick = () => show(start - 7); $('#wNext').onclick = () => show(start + 7);
       show(start);
@@ -2117,7 +2143,7 @@ const VIEWS = {
 };
 
 /* ---------- 區塊頁 ---------- */
-let rowsCache = [], selMode = false, selected = new Set(), exByDay = {};
+let rowsCache = [], selMode = false, selected = new Set(), exByDay = {}, prDays = {};
 /* ---------- 所有數字欄位都跳數字鍵盤 ---------- */
 // 會出現負數的欄位（例如未實現損益）加 data-neg，保留有負號的鍵盤
 function numPad(root){ (root || document).querySelectorAll('input[type="number"]:not([inputmode]):not([data-neg])').forEach(i => i.setAttribute('inputmode', 'decimal')); }
@@ -2198,7 +2224,7 @@ async function renderSection(sec){
   selMode = false; selected = new Set(); buildFilters(tab, sec);
   $('#selBtn').onclick = () => { selMode = !selMode; selected = new Set(); drawList(tab, sec); };
   try { rowsCache = await fetchAll(tab); } catch(e) { $('#list').innerHTML = `<div class="empty">讀取失敗：${esc(e.message)}</div>`; return; }
-  if (tab === 'health_daily'){ exByDay = {}; const { data } = await sb.from('exercises').select('log_date,kcal'); (data || []).forEach(x => exByDay[x.log_date] = (exByDay[x.log_date] || 0) + num(x.kcal)); }
+  if (tab === 'health_daily'){ await loadPrDays(); exByDay = {}; const { data } = await sb.from('exercises').select('log_date,kcal'); (data || []).forEach(x => exByDay[x.log_date] = (exByDay[x.log_date] || 0) + num(x.kcal)); }
   if (tab === 'dividends'){ try { const [a, b] = await Promise.all([sb.from('stocks').select('*'), sb.from('trades').select('*')]); divDash($('#secTop'), rowsCache, a.data || [], b.data || []); } catch(e){} }
   if (sec.id === 'kiwi' && tab === 'kiwi_measurements'){ const se = sizeEstimate(rowsCache); if (se) $('#secTop').innerHTML = sizeRows(se).replace('margin:10px 0 0','margin:0 0 12px'); }
   drawList(tab, sec);
@@ -2411,7 +2437,7 @@ function drawList(tab, sec){
   } else $('#selbar').innerHTML = '';
   const itemHtml = r => { const c = cfg.card(r); const on = selected.has(r.id); const k = kids[r.id];
     const sub = c.s + (k ? ` · 步驟 ${k.d}/${k.n}` : '');
-    return `<div class="item ${c.done?'done':''} ${on?'sel':''}" data-id="${r.id ?? ''}">${selMode?`<input type="checkbox" class="ck" ${on?'checked':''} tabindex="-1">`:''}<div style="min-width:0;flex:1"><div class="t">${c.pre||''}${esc(c.t)}</div><div class="s">${esc(sub)}</div>${c.h||''}</div><div class="x">${c.x||''}</div></div>`; };
+    return `<div class="item ${c.done?'done':''} ${on?'sel':''}" data-id="${r.id ?? ''}">${selMode?`<input type="checkbox" class="ck" ${on?'checked':''} tabindex="-1">`:''}<div style="min-width:0;flex:1"><div class="t">${c.pre||''}${esc(c.t)}${c.post||''}</div><div class="s">${esc(sub)}</div>${c.h||''}</div><div class="x">${c.x||''}</div></div>`; };
   if (cfg.tile){
     let th = '', lg = null;
     rows.slice(0, 500).forEach(r => { if (cfg.tileGroup){ const g = r[cfg.tileGroup] || '未分類'; if (g !== lg){ th += `<div class="grp-h">${esc(g)}</div>`; lg = g; } }
@@ -2846,6 +2872,26 @@ async function addToBuy(item){
 
 /* ---------- 生理期（健康 → 生理期） ---------- */
 const PR_ROSE = '#D98A93', PR_ROSE_L = '#F8E4E6', PR_ROSE_D = '#9C4F5A';
+// 生理期 ↔ 健康：哪幾天是生理期（有結束日用結束日；還沒結束的用平均天數）
+async function loadPrDays(){
+  prDays = {};
+  try { const { data, error } = await sb.from('periods').select('start_date,end_date').order('start_date'); if (error || !data) return;
+    const st = periodStats(data, todayStr()); PR_CACHE = st;
+    data.forEach(r => { const end = r.end_date || ymd(addDays(parseYmd(r.start_date), st.pavg - 1));
+      for (let d = r.start_date, i = 1; d <= end && i <= 14; d = ymd(addDays(parseYmd(d), 1)), i++) prDays[d] = { n: i, start: r.start_date }; });
+  } catch (e) {}
+}
+let PR_CACHE = null;
+const prTag = d => prDays[d] ? `<span class="prtag">${PR_FLOWER('#D98A93', 13)}生理期第 ${prDays[d].n} 天</span>` : '';
+const prWeek = mon => { for (let i = 0; i < 7; i++) if (prDays[ymd(addDays(parseYmd(mon), i))]) return true; return false; };
+function prNote(t){
+  const st = PR_CACHE; if (!st || !st.last) return '';
+  if (prDays[t]) return `<b>生理期第 ${prDays[t].n} 天</b>　這幾天體重暫時上升 0.5～2 kg 很常見（水分滯留），看週平均和趨勢就好，不用擔心。`;
+  if (st.toNext != null && st.toNext >= 0 && st.toNext <= 5) return `<b>生理期預計 ${md(st.next).replace(/（.*/, '')}（${st.toNext ? st.toNext + ' 天後' : '今天'}）</b>　經前幾天體重容易浮動，結束後通常會回來。`;
+  const lastEnd = st.last.end_date || ymd(addDays(parseYmd(st.last.start_date), st.pavg - 1)), after = dayDiff(lastEnd, t);
+  if (after >= 1 && after <= 5) return `<b>生理期剛結束</b>　接下來一週通常是體重比較好下降的時候，加油！`;
+  return '';
+}
 function periodStats(rows, today){
   const list = rows.slice().sort((a, b) => a.start_date.localeCompare(b.start_date));
   const cycles = [];
@@ -2894,32 +2940,49 @@ function periodRing(st, today){
     <text x="${C}" y="${C + 46}" text-anchor="middle" class="pr-s">天</text></svg>`;
 }
 async function renderPeriod(el){
-  const { data, error } = await sb.from('periods').select('*').order('start_date');
+  const [{ data, error }, hw] = await Promise.all([sb.from('periods').select('*').order('start_date'), q('health_daily', x => x.not('weight', 'is', null).order('log_date')).catch(() => [])]);
   if (error){ el.innerHTML = `<div class="empty">${/periods/.test(error.message) ? '請先到 Supabase 執行「Hibi 資料庫更新 生理期.sql」' : '讀取失敗：' + esc(error.message)}</div>`; return; }
-  const t = todayStr(), st = periodStats(data || [], t);
+  const t = todayStr(), st = periodStats(data || [], t); PR_CACHE = st;
   const nextTxt = st.next ? (st.toNext > 0 ? `預計 ${md(st.next)} 來（還有 ${st.toNext} 天）` : st.toNext === 0 ? `預計今天會來` : `比預計晚了 ${-st.toNext} 天`) : '還沒有紀錄';
   const reg = !st.recent.length ? '紀錄 2 次以上就能看規律度'
     : !st.okLen ? '有週期不在 21–35 天之間，建議留意，持續這樣可以諮詢醫師'
     : !st.okP ? '有經期不在 2–7 天之間，建議留意，持續這樣可以諮詢醫師'
     : st.spread !== null && st.spread > 7 ? `最近週期長短相差 ${st.spread} 天，稍微不規律，可以持續觀察`
-    : `規律：最近週期長短相差 ${st.spread ?? 0} 天以內，都在一般範圍（週期 21–35 天、經期 2–7 天）`;
+    : `規律：最近週期長短相差 ${st.spread ?? 0} 天以內，都在一般範圍`;
   const regOk = /^規律/.test(reg);
-  const maxLen = Math.max(35, ...st.recent.map(c => c.len));
-  const bars = st.recent.slice().reverse().map(c => `<div class="pr-col"><div class="pr-v">${c.len}<small>${c.plen ?? '—'}</small></div>
-      <div class="pr-bars"><i style="height:${c.len / maxLen * 100}%;background:#BFD3C4"></i><i style="height:${(c.plen || 0) / maxLen * 100}%;background:${PR_ROSE}"></i></div><div class="pr-m">${+c.from.slice(5, 7)}月</div></div>`).join('');
-  const hist = st.list.slice().reverse().map((r, i, arr) => { const nxt = st.list[st.list.indexOf(r) + 1];
-    return `<div class="row" data-pid="${r.id}" style="cursor:pointer"><div class="l">${md(r.start_date).replace(/（.*/, '')} ～ ${r.end_date ? md(r.end_date).replace(/（.*/, '') : '進行中'}${r.note ? ` <span class="count" style="margin:0">${esc(r.note)}</span>` : ''}</div>
-      <div class="r"><span class="tag" style="background:${PR_ROSE_L};color:${PR_ROSE_D}">${r.end_date ? dayDiff(r.start_date, r.end_date) + 1 + ' 天' : '—'}</span>${nxt ? ` <span class="tag gray">週期 ${dayDiff(r.start_date, nxt.start_date)} 天</span>` : ''}</div></div>`; }).join('');
+  const lens = st.recent.map(c => c.len), plens = st.list.slice(-6).filter(r => r.end_date).map(r => dayDiff(r.start_date, r.end_date) + 1);
+  const rng = a => a.length ? (Math.min(...a) === Math.max(...a) ? `每次都 ${a[0]} 天` : `${Math.min(...a)}～${Math.max(...a)} 天`) : '—';
+  const nextEnd = st.next ? ymd(addDays(parseYmd(st.next), st.pavg - 1)) : null;
+  // 每次經期前後的體重變化：經期前 5 天內最後一筆 → 經期中（含結束後 2 天）最高
+  const wOf = (a, b) => hw.filter(r => r.log_date >= a && r.log_date <= b).map(r => num(r.weight));
+  const wDelta = r => { const end = r.end_date || ymd(addDays(parseYmd(r.start_date), st.pavg - 1));
+    const pre = wOf(ymd(addDays(parseYmd(r.start_date), -5)), ymd(addDays(parseYmd(r.start_date), -1))).slice(-1)[0];
+    const during = wOf(r.start_date, ymd(addDays(parseYmd(end), 2))); if (pre == null || !during.length) return null;
+    return Math.round((Math.max(...during) - pre) * 10) / 10; };
+  const maxLen = Math.max(36, ...st.cycles.map(c => c.len), st.day || 0);
+  const rows = st.list.map((r, k) => { const nx = st.list[k + 1], len = nx ? dayDiff(r.start_date, nx.start_date) : null, cur = !nx;
+    const pl = r.end_date ? dayDiff(r.start_date, r.end_date) + 1 : (cur && st.ongoing ? null : st.pavg);
+    return { r, len, cur, pl, d: wDelta(r) }; }).reverse();
+  const tl = rows.map(({ r, len, cur, pl, d }) => {
+    const shown = cur ? Math.max(st.day || 1, 1) : len, pw = (pl || st.pavg) / maxLen * 100, cw = shown / maxLen * 100, ew = cur ? Math.max(0, st.avg - shown) / maxLen * 100 : 0;
+    return `<div class="pt-row" data-pid="${r.id}">
+      <div class="pt-m"><b>${+r.start_date.slice(5, 7)}月</b><span>${md(r.start_date).replace(/（.*/, '')}</span></div>
+      <div class="pt-mid"><div class="pt-bar"><i class="pt-c" style="width:${cw}%"></i>${ew ? `<i class="pt-e" style="left:${cw}%;width:${ew}%"></i>` : ''}<i class="pt-p" style="width:${pw}%"></i></div>
+        <div class="pt-sub">${r.end_date ? `${md(r.start_date).replace(/（.*/, '')}～${md(r.end_date).replace(/（.*/, '')}・經期 ${pl} 天` : cur && st.ongoing ? '生理期中' : `經期約 ${st.pavg} 天`}${d != null ? `<span class="pt-w ${d > 0 ? 'up' : 'dn'}">體重 ${d > 0 ? '+' : ''}${d.toFixed(1)}</span>` : ''}${r.note ? `<span class="pt-note">${esc(r.note)}</span>` : ''}</div></div>
+      <div class="pt-n">${cur ? `<b>${st.day}</b><span>天・進行中</span>` : `<b>${len}</b><span>天週期</span>`}</div></div>`; }).join('');
+  const dws = rows.map(x => x.d).filter(x => x != null), avgD = dws.length ? Math.round(dws.reduce((a, b) => a + b, 0) / dws.length * 10) / 10 : null;
   el.innerHTML = `<div class="grid">
     <div class="card pr-main"><div class="pr-wrap">${periodRing(st, t)}</div>
       <div class="pr-next">${PR_FLOWER('#D98A93', 18)} ${st.ongoing ? `生理期第 ${dayDiff(st.ongoing.start_date, t) + 1} 天・平均 ${st.pavg} 天` : nextTxt}</div>
       <div class="pr-btns">${st.ongoing && !st.ongoing.end_date ? '<button class="btn" id="prEnd">生理期結束了</button>' : `<button class="btn pr-go" id="prStart">${PR_FLOWER('#fff', 18, '#F6D48B')} 生理期來了</button>`}<button class="btn ghost" id="prAdd">補登一筆</button></div></div>
     <div class="card"><h3>${hl('heart','平均與預估')}</h3>
-      <div class="kpis">${kpi('平均週期', st.recent.length ? st.avg + ' 天' : '—', '最近 ' + st.recent.length + ' 次')}${kpi('平均經期', st.pavg + ' 天')}
-        ${kpi('預估下次', st.next ? md(st.next).replace(/（.*/, '') : '—', st.toNext != null && st.toNext >= 0 ? `還有 ${st.toNext} 天` : '')}${kpi('目前', st.day ? '第 ' + st.day + ' 天' : '—', '週期')}</div>
+      <div class="pa-two"><div class="pa-s"><span>平均週期</span><b>${st.recent.length ? st.avg : '—'}<small>天</small></b><em>${rng(lens)}・最近 ${st.recent.length} 次</em></div>
+        <div class="pa-s rose"><span>平均經期</span><b>${st.pavg}<small>天</small></b><em>${rng(plens)}</em></div></div>
+      ${st.next ? `<div class="pa-next">${PR_FLOWER('#D98A93', 22)}<div><span>下次預估</span><b>${md(st.next)} ～ ${md(nextEnd).replace(/（.*/, '')}</b></div><i>${st.toNext > 0 ? `還有 ${st.toNext} 天` : st.toNext === 0 ? '今天' : `晚了 ${-st.toNext} 天`}</i></div>` : ''}
       <div class="pr-reg">${regOk ? PR_OK : PR_WARN}<span>${reg}</span></div>
-      ${bars ? `<div class="pr-chart">${bars}</div><div class="count" style="margin:6px 0 0"><span class="dot" style="background:#BFD3C4"></span> 週期　<span class="dot" style="background:${PR_ROSE}"></span> 經期（天）</div>` : ''}</div>
-    <div class="card" style="grid-column:1/-1"><h3>${hl('calendar','歷史紀錄')}<span class="count" style="margin:0">共 ${st.list.length} 次</span></h3>${hist || '<div class="empty">還沒有紀錄</div>'}</div></div>
+      ${avgD != null ? `<div class="pr-reg" style="background:#FBEFF0">${PR_FLOWER('#D98A93', 18)}<span>${Math.abs(avgD) < 0.2 ? '經期前後體重變化不大' : `經期體重平均 ${avgD > 0 ? '+' : ''}${avgD.toFixed(1)} kg（和經期前比）`}，通常結束後一週內會回來</span></div>` : ''}</div>
+    <div class="card" style="grid-column:1/-1"><h3>${hl('calendar','週期紀錄')}<span class="count" style="margin:0">共 ${st.list.length} 次・點一筆可以修改</span></h3>
+      ${tl ? `<div class="pt-legend"><span><i style="background:#E5A3AC"></i>經期</span><span><i style="background:#CFDDD3"></i>週期</span><span><i class="dash"></i>預估</span><span class="pt-w up" style="margin:0">體重</span>＝經期中最高和經期前比</div>${tl}` : '<div class="empty">還沒有紀錄</div>'}</div></div>
     <div class="count" style="margin:12px 4px 0">一般參考：週期 21–35 天、經期 2–7 天，週期長短相差 7 天以內算規律。這裡只是記錄和提醒，身體有不舒服還是以醫師判斷為準。</div>`;
   const again = () => renderPeriod(el);
   if ($('#prStart')) $('#prStart').onclick = () => periodPickDay('生理期哪天來的？', t, async d => {
