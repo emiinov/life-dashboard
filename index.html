@@ -74,6 +74,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pa-next i{font-style:normal;background:#D98A93;color:#fff;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap}
 .pt-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin:-2px 0 8px;align-items:center}
 .pt-legend span{display:inline-flex;align-items:center;gap:5px}.pt-legend i{width:16px;height:8px;border-radius:4px;display:inline-block}.pt-legend i.dash{border:1.5px dashed #E5A3AC;height:6px}
+.pt-yr{margin-left:auto;margin-right:8px;font:inherit;font-size:13px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:4px 26px 4px 12px;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238A8174' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9.5 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+.pt-box{position:relative;display:flex;gap:8px}
+.pt-scroll{flex:1;min-width:0;max-height:396px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
+.pt-scroll.end{-webkit-mask-image:none;mask-image:none}
+.pt-scroll::-webkit-scrollbar{display:none}
+.pt-track{width:8px;flex:none;border-radius:4px;background:#F3F0E9;position:relative;touch-action:none;cursor:pointer;margin:4px 0}
+.pt-thumb{position:absolute;left:0;right:0;border-radius:4px;background:#EDD3D6;min-height:28px;touch-action:none;cursor:grab}
+.pt-track::before{content:'';position:absolute;inset:0 -10px}
 .pt-row{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line);cursor:pointer}.pt-row:last-child{border-bottom:0}
 .pt-m{width:46px;flex:none;display:flex;flex-direction:column}.pt-m b{font-size:16px}.pt-m span{font-size:12px;color:var(--muted)}
 .pt-mid{flex:1;min-width:0}
@@ -436,7 +444,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.15';
+const VERSION = 'v4.15.1';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -2997,6 +3005,7 @@ function periodRing(st, today){
     <text x="${C}" y="${C + 22}" text-anchor="middle" class="pr-b">${st.ongoing ? dayDiff(st.ongoing.start_date, today) + 1 : (st.day || '—')}</text>
     <text x="${C}" y="${C + 46}" text-anchor="middle" class="pr-s">天</text></svg>`;
 }
+let prYear = String(new Date().getFullYear());
 async function renderPeriod(el){
   const [{ data, error }, hw] = await Promise.all([sb.from('periods').select('*').order('start_date'), q('health_daily', x => x.not('weight', 'is', null).order('log_date')).catch(() => [])]);
   if (error){ el.innerHTML = `<div class="empty">${/periods/.test(error.message) ? '請先到 Supabase 執行「Hibi 資料庫更新 生理期.sql」' : '讀取失敗：' + esc(error.message)}</div>`; return; }
@@ -3021,7 +3030,10 @@ async function renderPeriod(el){
   const rows = st.list.map((r, k) => { const nx = st.list[k + 1], len = nx ? dayDiff(r.start_date, nx.start_date) : null, cur = !nx;
     const pl = r.end_date ? dayDiff(r.start_date, r.end_date) + 1 : (cur && st.ongoing ? null : st.pavg);
     return { r, len, cur, pl, d: wDelta(r) }; }).reverse();
-  const tl = rows.map(({ r, len, cur, pl, d }) => {
+  const years = [...new Set(rows.map(x => x.r.start_date.slice(0, 4)))];
+  if (!years.includes(prYear) && prYear !== 'all') prYear = years[0] || 'all';
+  const shownRows = prYear === 'all' ? rows : rows.filter(x => x.r.start_date.startsWith(prYear));
+  const tl = shownRows.map(({ r, len, cur, pl, d }) => {
     const shown = cur ? Math.max(st.day || 1, 1) : len, pw = (pl || st.pavg) / maxLen * 100, cw = shown / maxLen * 100, ew = cur ? Math.max(0, st.avg - shown) / maxLen * 100 : 0;
     return `<div class="pt-row" data-pid="${r.id}">
       <div class="pt-m"><b>${+r.start_date.slice(5, 7)}月</b><span>${md(r.start_date).replace(/（.*/, '')}</span></div>
@@ -3039,8 +3051,8 @@ async function renderPeriod(el){
       ${st.next ? `<div class="pa-next">${PR_FLOWER('#D98A93', 22)}<div><span>下次預估</span><b>${md(st.next)} ～ ${md(nextEnd).replace(/（.*/, '')}</b></div><i>${st.toNext > 0 ? `還有 ${st.toNext} 天` : st.toNext === 0 ? '今天' : `晚了 ${-st.toNext} 天`}</i></div>` : ''}
       <div class="pr-reg">${regOk ? PR_OK : PR_WARN}<span>${reg}</span></div>
       ${avgD != null ? `<div class="pr-reg" style="background:#FBEFF0">${PR_FLOWER('#D98A93', 18)}<span>${Math.abs(avgD) < 0.2 ? '經期前後體重變化不大' : `經期體重平均 ${avgD > 0 ? '+' : ''}${avgD.toFixed(1)} kg（和經期前比）`}，通常結束後一週內會回來</span></div>` : ''}</div>
-    <div class="card" style="grid-column:1/-1"><h3>${hl('calendar','週期紀錄')}<span class="count" style="margin:0">共 ${st.list.length} 次・點一筆可以修改</span></h3>
-      ${tl ? `<div class="pt-legend"><span><i style="background:#E5A3AC"></i>經期</span><span><i style="background:#CFDDD3"></i>週期</span><span><i class="dash"></i>預估</span><span class="pt-w up" style="margin:0">體重</span>＝經期中最高和經期前比</div>${tl}` : '<div class="empty">還沒有紀錄</div>'}</div></div>
+    <div class="card" style="grid-column:1/-1"><h3>${hl('calendar','週期紀錄')}${years.length ? `<select class="pt-yr" id="ptYr">${years.map(y => `<option value="${y}" ${prYear === y ? 'selected' : ''}>${y} 年</option>`).join('')}${years.length > 1 ? `<option value="all" ${prYear === 'all' ? 'selected' : ''}>全部年份</option>` : ''}</select>` : ''}<span class="count" style="margin:0">${shownRows.length} 次</span></h3>
+      ${tl ? `<div class="pt-legend"><span><i style="background:#E5A3AC"></i>經期</span><span><i style="background:#CFDDD3"></i>週期</span><span><i class="dash"></i>預估</span><span class="pt-w up" style="margin:0">體重</span>＝經期中最高和經期前比</div><div class="pt-box"><div class="pt-scroll" id="ptScroll">${tl}</div><div class="pt-track" id="ptTrack"><div class="pt-thumb" id="ptThumb"></div></div></div><div class="count" style="margin:8px 2px 0">點一筆可以修改・右邊粉色拖曳桿可以上下拉</div>` : '<div class="empty">還沒有紀錄</div>'}</div></div>
     <div class="count" style="margin:12px 4px 0">一般參考：週期 21–35 天、經期 2–7 天，週期長短相差 7 天以內算規律。這裡只是記錄和提醒，身體有不舒服還是以醫師判斷為準。</div>`;
   const again = () => renderPeriod(el);
   if ($('#prStart')) $('#prStart').onclick = () => periodPickDay('生理期哪天來的？', t, async d => {
@@ -3050,7 +3062,28 @@ async function renderPeriod(el){
     if (d < st.ongoing.start_date) return toast('結束日不能早於開始日');
     const { error } = await sb.from('periods').update({ end_date: d }).eq('id', st.ongoing.id); if (error) return toast('儲存失敗：' + error.message); toast(`已記下 ${md(d).replace(/（.*/, '')} 結束 ✓`); again(); });
   $('#prAdd').onclick = () => openPeriod(null, again);
+  if ($('#ptYr')) $('#ptYr').onchange = e => { prYear = e.target.value; again(); };
+  ptScrollBar($('#ptScroll'), $('#ptTrack'), $('#ptThumb'));
   el.querySelectorAll('[data-pid]').forEach(b => b.onclick = () => openPeriod(st.list.find(r => String(r.id) === b.dataset.pid), again));
+}
+// 週期紀錄的上下拖曳桿（iPhone 不會一直顯示捲軸，所以自己畫一條）
+function ptScrollBar(sc, tr, th){
+  if (!sc) return;
+  const sync = () => { const h = sc.clientHeight, H = sc.scrollHeight, T = tr.clientHeight;
+    if (H <= h + 2){ tr.style.display = 'none'; sc.classList.add('end'); return; }
+    tr.style.display = ''; const tt = Math.max(28, T * h / H); th.style.height = tt + 'px';
+    th.style.top = ((T - tt) * sc.scrollTop / (H - h)) + 'px'; sc.classList.toggle('end', sc.scrollTop >= H - h - 2); };
+  sc.addEventListener('scroll', sync, { passive: true }); requestAnimationFrame(sync);
+  let drag = null;
+  const yOf = e => (e.touches ? e.touches[0] : e).clientY;
+  const go = y => { const r = tr.getBoundingClientRect(), tt = th.offsetHeight; const f = Math.min(1, Math.max(0, (y - r.top - drag) / (r.height - tt)));
+    sc.scrollTop = f * (sc.scrollHeight - sc.clientHeight); };
+  const down = e => { const r = th.getBoundingClientRect(), y = yOf(e);
+    drag = (y >= r.top && y <= r.bottom) ? y - r.top : th.offsetHeight / 2; go(y); if (e.cancelable) e.preventDefault(); };
+  const move = e => { if (drag === null) return; go(yOf(e)); if (e.cancelable) e.preventDefault(); };
+  const up = () => { drag = null; };
+  tr.addEventListener('touchstart', down, { passive: false }); tr.addEventListener('touchmove', move, { passive: false }); tr.addEventListener('touchend', up);
+  tr.addEventListener('mousedown', down); window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
 }
 function periodPickDay(title, t, onPick){
   const opts = [0, 1, 2, 3].map(k => { const d = ymd(addDays(parseYmd(t), -k)); return [d, ['今天','昨天','前天','大前天'][k], md(d).replace(/（.*/, '')]; });
