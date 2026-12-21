@@ -463,7 +463,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.16.1';
+const VERSION = 'v4.16.2';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -1433,7 +1433,7 @@ async function renderKiwiView(el){
   const draw = (id, kind, k) => mkChart(id, { type:'line', data:{ datasets:[
       curve(kind, 1.881, 'P97', '#D9C6A5'), curve(kind, 0, 'P50', '#CFC8BA'), curve(kind, -1.881, 'P3', '#D9C6A5'),
       { label:'Kiwi', data: km.filter(r => r[k] != null).map(r => ({ x: monthsAt(r.measure_date), y: num(r[k]) })), borderColor:'#7C9A86', backgroundColor:'#7C9A86', pointRadius:2.5, borderWidth:2, tension:.25 }] },
-    options:{ parsing:false, scales:{ x:{ type:'linear', min:0, max:maxM, ticks:{ stepSize:6, callback: v => v % 12 === 0 ? (v / 12) + '歲' : v + '月' } } },
+    options:{ parsing:false, scales:{ x:{ type:'linear', min:0, max:maxM, ticks:{ stepSize:6, callback: v => v < 12 ? (v ? v + '月' : '0歲') : (v / 12) + '歲' } } },
       plugins:{ tooltip:{ callbacks:{ title: it => it[0].raw.x + ' 個月' } } } } });
   bindOutBuy(el);
   draw('cH', 'h', 'height'); draw('cWt', 'w', 'weight'); draw('cHc', 'hc', 'head');
