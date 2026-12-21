@@ -78,6 +78,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pt-yrw svg{flex:none}
 .pt-yrw select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px!important;cursor:pointer;-webkit-appearance:none;appearance:none;border:0}
 .pt-box{position:relative;display:flex;gap:8px}
+.sp-it{cursor:pointer}.sp-top{display:flex;align-items:center;gap:8px}.sp-tt{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.sp-tt b{font-size:16px;color:var(--text)}
+.sp-when{font-size:13px;color:var(--text);margin-top:4px}.sp-pause{font-size:13px;color:#8E6845;background:var(--clay-l);border-radius:10px;padding:5px 10px;margin-top:6px;width:max-content;max-width:100%}
+.sp-pack{margin-top:8px}.sp-bar{height:8px;border-radius:4px;background:#EEEAE1;overflow:hidden}.sp-bar i{display:block;height:100%;background:#9DB7A8;border-radius:4px}
+.sp-nums{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin-top:4px}.sp-nums b{color:var(--text)}.sp-nums .low b{color:#B4534B}
+.sp-btns{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.sp-wd{display:flex;gap:6px;margin:-2px 0 10px}.sp-wd button{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font:inherit;color:var(--text);cursor:pointer}.sp-wd button.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
 .gt{--gl:128px;position:relative;font-size:12px}
 .gt-row{display:flex;align-items:center;min-height:30px;border-bottom:1px dashed #EEEAE1}.gt-row.gt-head,.gt-row.gt-foot{border:0;min-height:20px}
 .gt-l{width:var(--gl);flex:none;display:flex;align-items:center;gap:6px;padding-right:8px;line-height:1.25}.gt-l i{width:8px;height:8px;border-radius:50%;flex:none}
@@ -487,7 +493,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.16.3';
+const VERSION = 'v4.17';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -2286,42 +2292,123 @@ const SPORT_TAG = { '未開始':'gray', '上課中':'', '暫停':'clay', '完成
 function stageRange(st){ const n = String(st).match(/\d+(\.\d+)?/g) || []; const a = Number(n[0] || 0), b = Number(n[1] || n[0] || 0); return [a, b]; }
 function kiwiAgeYears(){ const b = parseYmd(S.kiwi_birthday), t = new Date(); return (t - b) / (365.25 * 864e5); }
 async function renderKiwiSports(el){
-  const rows = await q('kiwi_sports', x => x.order('sort_order', { nullsFirst:false }).order('created_at'));
-  const age = kiwiAgeYears();
+  const [rows, ev] = await Promise.all([q('kiwi_sports', x => x.order('sort_order', { nullsFirst:false }).order('created_at')), q('events')]);
+  const age = kiwiAgeYears(), t = todayStr();
   const stages = [...new Set(rows.map(r => r.age_stage))].sort((a, b) => stageRange(a)[0] - stageRange(b)[0] || stageRange(a)[1] - stageRange(b)[1]);
   const stageTag = st => { const [a, b] = stageRange(st);
     if (age >= a && age < b + 1) return '<span class="tag">現在</span>';
     if (age < a && a - age <= 1) return `<span class="tag clay">${Math.ceil((a - age) * 12)} 個月後</span>`;
     if (age >= b + 1) return '<span class="tag gray">已過</span>'; return ''; };
-  const active = rows.filter(r => r.status === '上課中');
-  const monthly = active.reduce((s, r) => s + num(r.cost), 0);
-  const row = r => `<div class="pitem" data-sp="${r.id}" style="cursor:pointer">
-      <div class="row" style="border:0;padding:0;align-items:flex-start"><div class="l" style="min-width:0"><div style="font-weight:600;color:var(--text)">${esc(r.item)}</div>
-        <div class="count" style="margin:2px 0 0">${[r.focus, r.frequency].filter(Boolean).map(esc).join(' · ')}</div>
-        ${r.note ? `<div class="count" style="margin:2px 0 0">💡 ${esc(r.note)}</div>` : ''}
-        ${r.review ? `<div class="count" style="margin:2px 0 0;color:var(--green-d)">📝 ${esc(r.review)}</div>` : ''}
-        ${r.next_check ? `<div class="count" style="margin:2px 0 0">👀 下次要看：${esc(r.next_check)}</div>` : ''}</div>
-        <div class="r" style="text-align:right;white-space:nowrap"><span class="tag ${SPORT_TAG[r.status] || 'gray'}">${esc(r.status)}</span>
-          ${r.cost ? `<div class="count" style="margin:4px 0 0">${money(r.cost)}／月</div>` : ''}${r.start_date ? `<div class="count" style="margin:2px 0 0">${r.start_date} 開始</div>` : ''}</div></div>
-      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost sm" data-spev="${r.id}">＋行程</button>
-        ${r.status === '上課中' && num(r.cost) ? `<button class="btn ghost sm" data-sprec="${r.id}">加到固定支出</button>` : ''}</div></div>`;
+  const info = rows.map(r => ({ r, ...sportPack(r, ev) }));
+  const I = id => info.find(x => x.r.id === id);
+  const active = rows.filter(r => r.status === '上課中'), paused = rows.filter(r => r.status === '暫停');
+  const left = info.filter(x => ['上課中', '暫停'].includes(x.r.status) && x.left != null).reduce((s, x) => s + x.left, 0);
+  const row = r => { const p = I(r.id);
+    const when = [spFreqText(r), r.start_date ? `${md(r.start_date).replace(/（.*/, '')}～${r.end_date ? md(r.end_date).replace(/（.*/, '') : '未定'}` : ''].filter(Boolean).join('・');
+    return `<div class="pitem sp-it" data-sk="${r.id}" data-sp="${r.id}">
+      <div class="sp-top"><div class="sp-tt"><b>${esc(r.item)}</b><span class="tag ${SPORT_TAG[r.status] || 'gray'}">${esc(r.status)}</span>${p.linked ? '<span class="tag gray">已排行程</span>' : ''}</div><span class="grip">⋮⋮</span></div>
+      ${when ? `<div class="sp-when">🗓 ${when}</div>` : ''}
+      ${r.status === '暫停' ? `<div class="sp-pause">⏸ 休息中${r.resume_date ? `・預計 ${md(r.resume_date).replace(/（.*/, '')} 回來上課` : '・還沒決定什麼時候繼續'}</div>` : ''}
+      ${p.total ? `<div class="sp-pack"><div class="sp-bar"><i style="width:${Math.min(100, p.used / p.total * 100)}%"></i></div>
+        <div class="sp-nums"><span>已上 <b>${p.used}</b> / ${p.total} 堂${p.auto ? '' : '（手動）'}</span><span class="${p.left <= 2 ? 'low' : ''}">剩 <b>${p.left}</b> 堂</span>${r.pack_price ? `<span>${money(r.pack_price)}・每堂 ${money(Math.round(num(r.pack_price) / p.total))}</span>` : ''}</div></div>` : ''}
+      ${r.focus ? `<div class="count" style="margin:4px 0 0">🎯 ${esc(r.focus)}</div>` : ''}
+      ${r.review ? `<div class="count" style="margin:2px 0 0;color:var(--green-d)">📝 ${esc(r.review)}</div>` : ''}
+      ${r.next_check ? `<div class="count" style="margin:2px 0 0">👀 下次要看：${esc(r.next_check)}</div>` : ''}
+      <div class="sp-btns nodrag"><button class="btn ghost sm" data-spev="${r.id}">${p.linked ? '更新行程' : '＋ 排進行程'}</button>${r.pack_price ? `<button class="btn ghost sm" data-sppay="${r.id}">記一筆學費</button>` : ''}</div></div>`; };
   el.innerHTML = `<div class="toolbar"><button class="btn" id="spNew">＋ 新增運動項目</button></div>
-    <div class="card" style="margin-bottom:14px"><h3>${hl('sprout', `Kiwi 現在 ${kiwiAgeAt(todayStr())}`)}</h3>
-      <div class="kpis">${kpi('上課中', active.length + ' 項')}${kpi('每月學費', money(monthly))}${kpi('完成', rows.filter(r => r.status === '完成').length + ' 項')}</div>
+    <div class="card" style="margin-bottom:14px"><h3>${hl('sprout', `Kiwi 現在 ${kiwiAgeAt(t)}`)}</h3>
+      <div class="kpis">${kpi('上課中', active.length + ' 項')}${kpi('休息中', paused.length + ' 項')}${kpi('剩餘堂數', left + ' 堂')}</div>
       ${active.length ? `<div class="count" style="margin:8px 0 0">上課中：${active.map(r => esc(r.item)).join('、')}</div>` : ''}</div>
-    <div class="grid">${stages.map(st => `<div class="card" style="grid-column:1/-1"><h3>${hl('sprout', st)} ${stageTag(st)}</h3>${rows.filter(r => r.age_stage === st).map(row).join('')}</div>`).join('')
-      || '<div class="empty">還沒有運動項目</div>'}</div>`;
+    <div class="grid">${stages.map(st => `<div class="card" style="grid-column:1/-1"><h3>${hl('sprout', st)} ${stageTag(st)}</h3><div class="sp-list" data-st="${esc(st)}">${rows.filter(r => r.age_stage === st).map(row).join('')}</div></div>`).join('')
+      || '<div class="empty">還沒有運動項目</div>'}</div>
+    <div class="count" style="margin-top:8px">按住右邊 ⋮⋮ 拖曳調整順序。已上堂數＝排進行程後，從開始日到今天（或結束日）上過的次數；沒排行程的可以在編輯裡手動填</div>`;
   const re = () => renderKiwiSports(el);
-  $('#spNew').onclick = () => openForm('kiwi_sports', null, re);
-  el.querySelectorAll('[data-sp]').forEach(c => c.onclick = e => { if (e.target.closest('button')) return; openView('kiwi_sports', rows.find(r => r.id === +c.dataset.sp), re); });
-  el.querySelectorAll('[data-spev]').forEach(b => b.onclick = () => { const r = rows.find(x => x.id === +b.dataset.spev);
-    openForm('events', null, re, { event_date: todayStr(), title: 'Kiwi ' + r.item, who: 'Kiwi', category: '課程', repeat_rule: 'none' }); });
-  el.querySelectorAll('[data-sprec]').forEach(b => b.onclick = async () => { const r = rows.find(x => x.id === +b.dataset.sprec);
-    const name = 'Kiwi ' + r.item;
-    const { data } = await sb.from('recurring_expenses').select('id').eq('item', name);
-    if (data && data.length) return toast('固定支出裡已經有「' + name + '」了');
-    const { error } = await sb.from('recurring_expenses').insert({ item: name, amount: num(r.cost), day_of_month: 1, who: 'Kiwi', category: '課程教育', is_active: true });
-    toast(error ? '加入失敗：' + friendlyErr(error) : '已加到固定支出（每月 1 號）✓，可以到 財務 → 固定支出 修改日期'); });
+  $('#spNew').onclick = () => openSport(null, re);
+  el.querySelectorAll('[data-sp]').forEach(c => c.onclick = e => { if (e.target.closest('button,.grip')) return; openSport(rows.find(r => r.id === +c.dataset.sp), re); });
+  el.querySelectorAll('.sp-list').forEach(box => makeSortable(box, '.sp-it', async keys => {
+    await Promise.all(keys.map((k, i) => sb.from('kiwi_sports').update({ sort_order: i + 1 }).eq('id', +k))); toast('順序已更新 ✓'); re(); }));
+  el.querySelectorAll('[data-spev]').forEach(b => b.onclick = e => { e.stopPropagation(); sportToEvents(rows.find(x => x.id === +b.dataset.spev), re); });
+  el.querySelectorAll('[data-sppay]').forEach(b => b.onclick = e => { e.stopPropagation(); const r = rows.find(x => x.id === +b.dataset.sppay);
+    openForm('transactions', null, re, { item: `Kiwi ${r.item}（${r.lessons_total || ''} 堂）`, amount: r.pack_price, who: 'Kiwi', category: '課程教育', tx_type: '支出' }); });
+}
+const WD = ['日','一','二','三','四','五','六'];
+const spDays = r => String(r.weekdays || '').split(',').filter(x => x !== '').map(Number);
+function spFreqText(r){
+  const tm = r.class_time ? ' ' + String(r.class_time).slice(0, 5) : '';
+  if (r.repeat_kind === 'weekdays' && spDays(r).length) return '每週' + spDays(r).map(d => WD[d]).join('、') + tm;
+  if (r.repeat_kind === 'weekly' && r.start_date) return '每週' + WD[parseYmd(r.start_date).getDay()] + tm;
+  return r.frequency || '';
+}
+// 堂數：有排進行程就照行程算上過幾次，沒有就用手動填的
+function sportPack(r, ev){
+  const tag = '#sp' + r.id, linked = ev.filter(e => String(e.note || '').includes(tag));
+  let used = null, auto = false;
+  if (linked.length && r.start_date){ const end = r.end_date && r.end_date < todayStr() ? r.end_date : todayStr(); used = 0;
+    for (let d = r.start_date; d <= end; d = addDaysStr(d, 1)) used += linked.filter(e => occursOn(e, d)).length; auto = true; }
+  if (r.lessons_used != null && r.lessons_used !== '') { used = num(r.lessons_used) + (auto ? 0 : 0); auto = false; }
+  const total = num(r.lessons_total) || 0; used = used ?? 0;
+  return { linked: linked.length > 0, used, total, left: total ? Math.max(0, total - used) : null, auto };
+}
+async function sportToEvents(r, after){
+  if (!r.start_date) return toast('先在編輯裡填「開始上課」日期');
+  const days = r.repeat_kind === 'weekdays' ? spDays(r) : r.repeat_kind === 'weekly' ? [parseYmd(r.start_date).getDay()] : [];
+  if (!days.length) return openForm('events', null, after, { event_date: r.start_date, title: 'Kiwi ' + r.item, who: 'Kiwi', category: '課程', repeat_rule: 'none', note: '運動規劃 #sp' + r.id });
+  const tag = '#sp' + r.id, ev = await q('events'), old = ev.filter(e => String(e.note || '').includes(tag));
+  if (old.length && !confirm(`會用「${spFreqText(r)}、${r.start_date}～${r.end_date || '未定'}」重新排「${r.item}」的行程，確定嗎？`)) return;
+  // 之前的課（開始日以前）保留在行事曆，只讓它停在新的開始日前一天；其他的重新排
+  const keep = old.filter(e => e.event_date < r.start_date), drop = old.filter(e => e.event_date >= r.start_date), stop = addDaysStr(r.start_date, -1);
+  for (const e of keep) if (!e.repeat_until || e.repeat_until > stop) await sb.from('events').update({ repeat_until: stop, note: String(e.note).replace(tag, tag + '-old') }).eq('id', e.id);
+  for (const e of keep) if (e.repeat_until && e.repeat_until <= stop) await sb.from('events').update({ note: String(e.note).replace(tag, tag + '-old') }).eq('id', e.id);
+  if (drop.length) await sb.from('events').delete().in('id', drop.map(e => e.id));
+  const recs = days.map(d => { let s = r.start_date; while (parseYmd(s).getDay() !== d) s = addDaysStr(s, 1);
+    return { event_date: s, start_time: r.class_time || null, title: 'Kiwi ' + r.item, who: 'Kiwi', category: '課程', repeat_rule: 'weekly', repeat_until: r.end_date || null, note: '運動規劃自動建立 ' + tag }; });
+  const { error } = await sb.from('events').insert(recs);
+  toast(error ? '排行程失敗：' + friendlyErr(error) : `已排進行程 ✓（${spFreqText(r)}${r.end_date ? '，到 ' + md(r.end_date).replace(/（.*/, '') : ''}）`); after();
+}
+function openSport(r, after){
+  const isNew = !r, x = r || { status:'未開始', age_stage: '', repeat_kind: 'weekdays' }, days = spDays(x);
+  const stages = ['2–3 歲','3 歲','4 歲','4–5 歲','5 歲','5–6 歲'];
+  $('#mbox').innerHTML = `<h3>${isNew ? '新增運動項目' : '編輯「' + esc(x.item) + '」'}</h3><div class="bform">
+    <label class="f"><span>項目</span><input id="sp_item" value="${esc(x.item || '')}" placeholder="例：游泳課"></label>
+    <div class="ka-g"><label class="f"><span>年齡</span><select id="sp_age">${[...new Set([...stages, x.age_stage].filter(Boolean))].map(s => `<option ${s === x.age_stage ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
+      <label class="f"><span>狀態</span><select id="sp_st">${SPORT_ST.map(s => `<option ${s === x.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label></div>
+    <div class="ka-sep">上課期間</div>
+    <div class="ka-g"><label class="f"><span>開始上課</span><input type="date" id="sp_s" value="${esc(x.start_date || '')}"></label><label class="f"><span>最後一堂（可空白）</span><input type="date" id="sp_e" value="${esc(x.end_date || '')}"></label></div>
+    <label class="f" id="sp_rsw" style="${x.status === '暫停' ? '' : 'display:none'}"><span>預計回來上課（可空白）</span><input type="date" id="sp_r" value="${esc(x.resume_date || '')}"></label>
+    <div class="ka-g"><label class="f"><span>上課頻率</span><select id="sp_k"><option value="">不固定</option><option value="weekly" ${x.repeat_kind === 'weekly' ? 'selected' : ''}>每週（和開始那天同一天）</option><option value="weekdays" ${x.repeat_kind === 'weekdays' ? 'selected' : ''}>每週固定星期</option></select></label>
+      <label class="f"><span>上課時間</span><input type="time" id="sp_t" value="${esc(String(x.class_time || '').slice(0, 5))}"></label></div>
+    <div class="sp-wd" id="sp_wd" style="${x.repeat_kind === 'weekdays' ? '' : 'display:none'}">${[1,2,3,4,5,6,0].map(d => `<button type="button" class="${days.includes(d) ? 'on' : ''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
+    <div class="ka-sep">堂數與費用（一次買好堂數）</div>
+    <div class="ka-g3"><label class="f"><span>買了幾堂</span><input type="number" inputmode="numeric" id="sp_n" value="${x.lessons_total ?? ''}"></label><label class="f"><span>總共多少錢</span><input type="number" inputmode="numeric" id="sp_p" value="${x.pack_price ?? ''}"></label>
+      <label class="f"><span>已上幾堂（選填）</span><input type="number" inputmode="numeric" id="sp_u" value="${x.lessons_used ?? ''}"></label></div>
+    <div class="count" style="margin:-6px 0 10px">已上幾堂空白＝照行程自動算。續購新的堂數時，把開始上課改成新的第一堂、填新的堂數和金額，再按「更新行程」，之前上過的課會留在行事曆</div>
+    <div class="ka-sep">其他</div>
+    <label class="f"><span>這階段的重點</span><input id="sp_f" value="${esc(x.focus || '')}"></label>
+    <label class="f"><span>體驗心得</span><textarea id="sp_rv">${esc(x.review || '')}</textarea></label>
+    <label class="f"><span>下次要看的事</span><input id="sp_nx" value="${esc(x.next_check || '')}"></label>
+    <label class="f"><span>備註</span><textarea id="sp_no">${esc(x.note || '')}</textarea></label></div>
+    <div class="mbtns">${isNew ? '' : '<button type="button" class="btn ghost sm" id="sp_del" style="color:#B5544A">刪除</button>'}<span class="sp"></span><button type="button" class="btn ghost" id="sp_c">取消</button><button type="button" class="btn" id="sp_ok">儲存</button></div>`;
+  $('#modal').classList.remove('hidden');
+  $('#sp_k').onchange = () => $('#sp_wd').style.display = $('#sp_k').value === 'weekdays' ? '' : 'none';
+  $('#sp_st').onchange = () => $('#sp_rsw').style.display = $('#sp_st').value === '暫停' ? '' : 'none';
+  $('#mbox').querySelectorAll('[data-wd]').forEach(b => b.onclick = () => b.classList.toggle('on'));
+  $('#sp_c').onclick = closeModal;
+  if ($('#sp_del')) $('#sp_del').onclick = async () => { if (!confirm('確定刪除「' + x.item + '」？（已排的行程不會刪）')) return;
+    await sb.from('kiwi_sports').delete().eq('id', x.id); pendingAfter = after; closeModal(); toast('已刪除'); };
+  $('#sp_ok').onclick = async () => {
+    const v = id => $(id).value.trim(), n = id => v(id) === '' ? null : Number(v(id));
+    const rec = { item: v('#sp_item'), age_stage: v('#sp_age'), status: v('#sp_st'), start_date: v('#sp_s') || null, end_date: v('#sp_e') || null,
+      resume_date: v('#sp_st') === '暫停' ? (v('#sp_r') || null) : null, repeat_kind: v('#sp_k') || null, class_time: v('#sp_t') || null,
+      weekdays: [...$('#mbox').querySelectorAll('[data-wd].on')].map(b => b.dataset.wd).join(',') || null,
+      lessons_total: n('#sp_n'), pack_price: n('#sp_p'), lessons_used: n('#sp_u'),
+      focus: v('#sp_f') || null, review: v('#sp_rv') || null, next_check: v('#sp_nx') || null, note: v('#sp_no') || null };
+    if (!rec.item) return toast('請填項目');
+    if (rec.end_date && rec.start_date && rec.end_date < rec.start_date) return toast('最後一堂不能早於開始');
+    if (rec.repeat_kind === 'weekdays' && !rec.weekdays) return toast('請點選星期幾');
+    const res = isNew ? await sb.from('kiwi_sports').insert({ ...rec, sort_order: 999 }) : await sb.from('kiwi_sports').update(rec).eq('id', x.id);
+    if (res.error) return toast('儲存失敗：' + friendlyErr(res.error));
+    pendingAfter = after; closeModal(); toast('已儲存 ✓');
+  };
 }
 
 /* ---------- Kiwi：年度計畫 ---------- */
