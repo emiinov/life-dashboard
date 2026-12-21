@@ -493,7 +493,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.17';
+const VERSION = 'v4.17.1';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -666,10 +666,12 @@ const T = {
       {k:'review',l:'體驗心得',t:'area'},{k:'next_check',l:'下次要看的事',t:'area'},{k:'sort_order',l:'排序（數字小的在前面）',t:'number'}],
     card:r=>({t:`${r.age_stage}｜${r.item}`, s:[r.frequency, r.cost?`${money(r.cost)}／月`:''].filter(Boolean).join(' · '), x:`<span class="tag ${r.status==='上課中'?'':'gray'}">${esc(r.status)}</span>`}) },
   kiwi_plans: { label:'年度計畫', icon:'🗓', order:['month',true],
-    fields:[{k:'plan_year',l:'年份',t:'number',req:1,def:()=>Number(todayStr().slice(0,4))},{k:'month',l:'月份',t:'select',o:[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>[m,m+' 月']),req:1},
-      {k:'activity',l:'活動',t:'text',req:1,wide:1},{k:'status',l:'狀態',t:'select',o:['想做','已排行程','完成'],def:'想做',req:1},
-      {k:'remind_date',l:'提醒日期（會出現在總覽和 LINE 早安）',t:'date'},{k:'note',l:'備註',t:'area'}],
-    card:r=>({t:`${r.plan_year}/${r.month} 月｜${r.activity}`, s:r.note||'', x:`<span class="tag ${r.status==='完成'?'':'gray'}">${esc(r.status)}</span>`}) },
+    fields:[{k:'act_date',l:'日期（還沒確定可空白）',t:'date'},{k:'activity',l:'活動名稱',t:'text',req:1,wide:1},
+      {k:'location',l:'地點（店名、地址或 Google 地圖連結）',t:'text',wide:1},{k:'status',l:'狀態',t:'select',o:['想做','已排行程','完成'],def:'想做',req:1},
+      {k:'note',l:'備註',t:'area'},
+      {k:'plan_year',l:'年份（沒填日期時用）',t:'number',req:1,def:()=>Number(todayStr().slice(0,4))},{k:'month',l:'月份（沒填日期時用）',t:'select',o:[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>[m,m+' 月']),req:1},
+      {k:'remind_date',l:'提醒日期（會出現在總覽和 LINE 早安）',t:'date'}],
+    card:r=>({t:r.activity, s:[r.act_date ? fmtDay(r.act_date) : `${r.plan_year}/${r.month} 月`, r.location].filter(Boolean).join(' · '), x:`<span class="tag ${r.status==='完成'?'':'gray'}">${esc(r.status)}</span>`}) },
   kiwi_size_changes: { label:'尺寸紀錄', icon:'👕', order:['change_date',false],
     fields:[{k:'change_date',l:'日期',t:'date',req:1,def:()=>todayStr()},{k:'kind',l:'種類',t:'select',o:['衣服','鞋子','尿布'],def:'衣服'},
       {k:'size',l:'尺寸',t:'text',req:1},{k:'note',l:'備註',t:'area'}],
@@ -2433,7 +2435,8 @@ async function renderKiwiPlans(el){
   const birth = parseYmd(S.kiwi_birthday); const ageLabel = planYear - birth.getFullYear();
   const item = r => `<div class="pitem" data-pl="${r.id}" style="cursor:pointer">
       <div class="row" style="border:0;padding:0;align-items:flex-start"><div class="l" style="min-width:0">
-        <div style="font-weight:600;color:var(--text)${r.status === '完成' ? ';text-decoration:line-through;opacity:.6' : ''}">${esc(r.activity)}</div>
+        <div style="font-weight:600;color:var(--text)">${esc(r.activity)}</div>
+        ${r.act_date || r.location ? `<div class="count" style="margin:2px 0 0;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center">${r.act_date ? `<span>🗓 ${md(r.act_date)}</span>` : ''}${locA(r.location)}</div>` : ''}
         ${r.note ? `<div class="count" style="margin:2px 0 0">${esc(r.note)}</div>` : ''}
         ${r._ev ? `<div class="count" style="margin:2px 0 0;color:var(--green-d)">📅 ${md(r._ev.event_date)}${r._ev.start_time ? ' ' + r._ev.start_time.slice(0, 5) : ''}</div>` : ''}
         ${r.remind_date && r.status === '想做' ? `<div class="count" style="margin:2px 0 0;color:#B5544A">🔔 ${md(r.remind_date)} 提醒</div>` : ''}</div>
@@ -2444,7 +2447,7 @@ async function renderKiwiPlans(el){
     <div class="card" style="margin-bottom:14px"><h3>${hl('calendar', `${planYear} 年・Kiwi ${ageLabel} 歲這一年`)}</h3>
       <div class="bar" style="margin:4px 0 6px"><i style="width:${yr.length ? done / yr.length * 100 : 0}%"></i></div>
       <div class="count" style="margin:0">完成 ${done} / ${yr.length} 項</div></div>
-    <div class="grid">${Array.from({ length: 12 }, (_, i) => i + 1).map(m => { const L = yr.filter(r => r.month === m);
+    <div class="grid">${Array.from({ length: 12 }, (_, i) => i + 1).map(m => { const L = yr.filter(r => r.month === m).sort((a, b) => (a.act_date || '9999').localeCompare(b.act_date || '9999'));
       const cur = planYear === thisY && m === Number(t.slice(5, 7));
       return `<div class="card" ${cur ? 'style="outline:2px solid var(--green)"' : ''}><h3>${m} 月 ${cur ? '<span class="tag">這個月</span>' : ''}</h3>
         ${L.map(item).join('') || '<div class="count" style="margin:0">還沒有安排</div>'}
@@ -2454,7 +2457,8 @@ async function renderKiwiPlans(el){
   $('#plYear').onchange = e => { planYear = Number(e.target.value); re(); };
   $('#plNew').onclick = () => openForm('kiwi_plans', null, re, { plan_year: planYear, month: Number(t.slice(5, 7)) });
   el.querySelectorAll('[data-pl]').forEach(c => c.onclick = e => { if (e.target.closest('button')) return; openView('kiwi_plans', rows.find(r => r.id === +c.dataset.pl), re); });
-  el.querySelectorAll('[data-plopen]').forEach(b => b.onclick = () => { b.classList.add('hidden'); const bx = el.querySelector(`[data-plbox="${b.dataset.plopen}"]`); bx.classList.remove('hidden'); bx.querySelector('input').focus(); });
+  el.querySelectorAll('[data-plopen]').forEach(b => b.onclick = () => { const m = +b.dataset.plopen, past = planYear < thisY || (planYear === thisY && m < Number(t.slice(5, 7)));
+    openForm('kiwi_plans', null, re, { plan_year: planYear, month: m, status: past ? '完成' : '想做' }); });
   const add = async m => { const inp = el.querySelector(`[data-pladd="${m}"]`); const v = inp.value.trim(); if (!v) return;
     const { error } = await sb.from('kiwi_plans').insert({ plan_year: planYear, month: m, activity: v, status: '想做' });
     if (error) return toast('新增失敗：' + friendlyErr(error)); re(); };
@@ -3035,6 +3039,7 @@ function openForm(table, row, after, presets, mode){
     for (const f of cfg.fields){ const v = readVal(f); if (f.req && (v === null || v === undefined)) return $('#ferr').textContent = `請填寫「${f.l}」`;
       if (f.virtual) virt[f.k] = v; else rec[f.k] = v; }
     if (table === 'todos') rec.done_at = rec.status === '完成' ? (row?.done_at || new Date().toISOString()) : null;
+    if (table === 'kiwi_plans' && rec.act_date){ rec.plan_year = +rec.act_date.slice(0, 4); rec.month = +rec.act_date.slice(5, 7); if (rec.act_date < todayStr() && rec.status === '想做') rec.status = '完成'; } // 有日期就照日期放到那個月；過去的日期直接算完成
     if (table === 'stocks' && rec.current_price !== (row?.current_price ?? null)) rec.price_updated_at = new Date().toISOString();
     const q = isNew ? sb.from(table).insert(rec) : sb.from(table).update(rec).eq('id', row.id);
     const { error } = await q;
