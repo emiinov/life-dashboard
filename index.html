@@ -72,9 +72,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pa-next{display:flex;align-items:center;gap:12px;margin-top:10px;border:1.5px dashed #EBC3C8;border-radius:14px;padding:10px 14px}
 .pa-next div{flex:1;display:flex;flex-direction:column}.pa-next span{font-size:12px;color:var(--muted)}.pa-next b{font-size:16px;color:#6E4A50}
 .pa-next i{font-style:normal;background:#D98A93;color:#fff;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap}
-.pt-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin:-2px 0 8px;align-items:center}
+.pt-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin:10px 0 8px;align-items:center}
 .pt-legend span{display:inline-flex;align-items:center;gap:5px}.pt-legend i{width:16px;height:8px;border-radius:4px;display:inline-block}.pt-legend i.dash{border:1.5px dashed #E5A3AC;height:6px}
-.pt-yr{margin-left:auto;margin-right:8px;font:inherit;font-size:13px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:4px 26px 4px 12px;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238A8174' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9.5 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+.pt-yrw{margin-left:auto;position:relative;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;color:var(--muted);background:var(--bg);border-radius:12px;padding:3px 9px 3px 10px;line-height:1.4}
+.pt-yrw svg{flex:none}
+.pt-yrw select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px!important;cursor:pointer;-webkit-appearance:none;appearance:none;border:0}
 .pt-box{position:relative;display:flex;gap:8px}
 .pt-scroll{flex:1;min-width:0;max-height:396px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
 .pt-scroll.end{-webkit-mask-image:none;mask-image:none}
@@ -444,7 +446,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.15.1';
+const VERSION = 'v4.15.2';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -3051,7 +3053,7 @@ async function renderPeriod(el){
       ${st.next ? `<div class="pa-next">${PR_FLOWER('#D98A93', 22)}<div><span>下次預估</span><b>${md(st.next)} ～ ${md(nextEnd).replace(/（.*/, '')}</b></div><i>${st.toNext > 0 ? `還有 ${st.toNext} 天` : st.toNext === 0 ? '今天' : `晚了 ${-st.toNext} 天`}</i></div>` : ''}
       <div class="pr-reg">${regOk ? PR_OK : PR_WARN}<span>${reg}</span></div>
       ${avgD != null ? `<div class="pr-reg" style="background:#FBEFF0">${PR_FLOWER('#D98A93', 18)}<span>${Math.abs(avgD) < 0.2 ? '經期前後體重變化不大' : `經期體重平均 ${avgD > 0 ? '+' : ''}${avgD.toFixed(1)} kg（和經期前比）`}，通常結束後一週內會回來</span></div>` : ''}</div>
-    <div class="card" style="grid-column:1/-1"><h3>${hl('calendar','週期紀錄')}${years.length ? `<select class="pt-yr" id="ptYr">${years.map(y => `<option value="${y}" ${prYear === y ? 'selected' : ''}>${y} 年</option>`).join('')}${years.length > 1 ? `<option value="all" ${prYear === 'all' ? 'selected' : ''}>全部年份</option>` : ''}</select>` : ''}<span class="count" style="margin:0">${shownRows.length} 次</span></h3>
+    <div class="card" style="grid-column:1/-1"><h3>${hl('calendar','週期紀錄')}${years.length ? `<label class="pt-yrw">${prYear === 'all' ? '全部年份' : prYear + ' 年'}${ic('chevron', 11)}<select id="ptYr" aria-label="選擇年份">${years.map(y => `<option value="${y}" ${prYear === y ? 'selected' : ''}>${y} 年</option>`).join('')}${years.length > 1 ? `<option value="all" ${prYear === 'all' ? 'selected' : ''}>全部年份</option>` : ''}</select></label>` : ''}</h3>
       ${tl ? `<div class="pt-legend"><span><i style="background:#E5A3AC"></i>經期</span><span><i style="background:#CFDDD3"></i>週期</span><span><i class="dash"></i>預估</span><span class="pt-w up" style="margin:0">體重</span>＝經期中最高和經期前比</div><div class="pt-box"><div class="pt-scroll" id="ptScroll">${tl}</div><div class="pt-track" id="ptTrack"><div class="pt-thumb" id="ptThumb"></div></div></div><div class="count" style="margin:8px 2px 0">點一筆可以修改・右邊粉色拖曳桿可以上下拉</div>` : '<div class="empty">還沒有紀錄</div>'}</div></div>
     <div class="count" style="margin:12px 4px 0">一般參考：週期 21–35 天、經期 2–7 天，週期長短相差 7 天以內算規律。這裡只是記錄和提醒，身體有不舒服還是以醫師判斷為準。</div>`;
   const again = () => renderPeriod(el);
