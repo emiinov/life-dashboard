@@ -39,6 +39,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* ---------- 彈出視窗 ✕、拖曳、復原 ---------- */
 #mbox > .mx{position:sticky;top:0;float:right;margin:-6px -6px 0 8px;width:34px;height:34px;border-radius:50%;border:0;background:var(--line);color:var(--muted);font-size:16px;cursor:pointer;z-index:2}
 [data-sk]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[data-sk] *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.grip{touch-action:none;cursor:grab;color:var(--muted);font-size:18px;padding:6px 8px;margin:-6px -4px -6px 0;letter-spacing:-2px}
 .dragging{position:relative;z-index:20;box-shadow:0 10px 28px rgba(60,50,30,.22)!important;transform-origin:center;opacity:.97;background:var(--card)}
 .sorting [data-sk]:not(.dragging){transition:transform .12s}
 .dhint{font-size:12px;color:var(--muted);margin:6px 4px 0}
@@ -420,7 +422,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.14';
+const VERSION = 'v4.14.1';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -452,12 +454,16 @@ function makeSortable(box, sel, onDrop){
     const it = e.target.closest(sel); if (!it || !box.contains(it) || e.target.closest('input,textarea,select,.nodrag')) return;
     if (e.type === 'mousedown' && e.button !== 0) return;
     const p = pt(e); sy = p.clientY; sx = p.clientX; el = it; moved = false;
+    const onGrip = !!e.target.closest('.grip');
+    if (onGrip && e.cancelable) e.preventDefault();
     timer = setTimeout(() => { active = true; ty = 0; grab = sy - el.getBoundingClientRect().top; el.classList.add('dragging'); box.classList.add('sorting');
-      if (navigator.vibrate) try { navigator.vibrate(15); } catch(_) {} }, e.type === 'mousedown' ? 250 : 400);
+      if (navigator.vibrate) try { navigator.vibrate(15); } catch(_) {} }, onGrip ? 0 : (e.type === 'mousedown' ? 250 : 400));
   };
   const move = e => {
     if (!el) return; const p = pt(e);
-    if (!active){ if (Math.abs(p.clientY - sy) > 8 || Math.abs(p.clientX - sx) > 8){ clearTimeout(timer); el = null; } return; }
+    if (!active){ if (Math.abs(p.clientY - sy) > 10 || Math.abs(p.clientX - sx) > 10){ clearTimeout(timer); el = null; }
+      else if (e.cancelable) e.preventDefault();  // 長按等待中手指微動，不讓畫面先捲走
+      return; }
     e.preventDefault(); moved = true;
     const list = items(), y = p.clientY;
     for (const o of list){ if (o === el) continue; const r = o.getBoundingClientRect(), mid = r.top + r.height / 2;
@@ -472,7 +478,7 @@ function makeSortable(box, sel, onDrop){
     const done = el; el = null;
     if (was){ done._noClick = true; setTimeout(() => done._noClick = false, 50); if (moved) onDrop(items().map(o => o.dataset.sk)); }
   };
-  box.addEventListener('touchstart', start, { passive: true });
+  box.addEventListener('touchstart', start, { passive: false });
   box.addEventListener('touchmove', move, { passive: false });
   box.addEventListener('touchend', end); box.addEventListener('touchcancel', end);
   box.addEventListener('mousedown', start); window.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
