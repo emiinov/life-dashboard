@@ -399,7 +399,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.13';
+const VERSION = 'v4.13.1';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -3002,7 +3002,7 @@ function buyNext(r, from){ const d = parseYmd(from), k = r.repeat_kind || '', n 
   else return null;
   return ymd(d); }
 const CK_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
-const buyRest = r => r.due_date && r.due_date > todayStr();   // 重複品項買好了、還沒到下次 → 先收起來
+const buyRest = r => !!(r.repeat_kind && r.due_date && r.due_date > todayStr());   // 重複品項買好了、還沒到下次 → 先收起來
 const buySo = r => r.sort_order ?? 1e9;
 async function loadBuys(){ const { data, error } = await sb.from('todos').select('*').eq('todo_type','待買').neq('status','完成').is('parent_id', null).is('project_id', null);
   if (error) throw error; return (data || []).sort((a, b) => buySo(a) - buySo(b) || String(a.created_at).localeCompare(String(b.created_at))); }
