@@ -1434,7 +1434,7 @@ async function renderKiwiView(el){
       curve(kind, 1.881, 'P97', '#D9C6A5'), curve(kind, 0, 'P50', '#CFC8BA'), curve(kind, -1.881, 'P3', '#D9C6A5'),
       { label:'Kiwi', data: km.filter(r => r[k] != null).map(r => ({ x: monthsAt(r.measure_date), y: num(r[k]) })), borderColor:'#7C9A86', backgroundColor:'#7C9A86', pointRadius:2.5, borderWidth:2, tension:.25 }] },
     options:{ parsing:false, scales:{ x:{ type:'linear', min:0, max:maxM, ticks:{ stepSize:6, callback: v => v < 12 ? (v ? v + '月' : '0歲') : (v / 12) + '歲' } } },
-      plugins:{ tooltip:{ callbacks:{ title: it => it[0].raw.x + ' 個月' } } } } });
+      plugins:{ tooltip:{ callbacks:{ title: it => { const m = Math.floor(it[0].raw.x), y = Math.floor(m / 12), r = m % 12; return y ? y + '歲' + (r ? r + '個月' : '') : r + '個月'; } } } } } });
   bindOutBuy(el);
   draw('cH', 'h', 'height'); draw('cWt', 'w', 'weight'); draw('cHc', 'hc', 'head');
 }
