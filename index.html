@@ -334,6 +334,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
 .pstep .sdone{color:var(--muted);text-decoration:line-through}
 .pstep .sx{border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer}
 .lay-row{display:flex;align-items:center;gap:10px;padding:11px 6px;border-bottom:1px solid var(--line);background:var(--card)}
+.lay-row input{accent-color:var(--green);width:18px;height:18px}.lay-row .grip{color:#9A8F80;font-size:20px}
 .lay-row .nm{flex:1}.lay-row.off .nm{color:var(--muted);text-decoration:line-through}
 .lay-row button{min-width:36px}
 @media print{#nav,.tabs,.no-print,header.top button,#toast{display:none!important}body,main{background:#fff!important}main{padding:0!important;margin:0!important}.card{break-inside:avoid;box-shadow:none!important;border:1px solid #eee}}
@@ -422,7 +423,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.14.1';
+const VERSION = 'v4.14.2';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -834,22 +835,24 @@ function homeLayout(){
     saved.splice(at, 0, { id, show: true }); });
   return saved;
 }
+// 版面調整直接在總覽頁上編輯（不用彈出視窗：iPhone 在可捲動的視窗裡拖曳會被捲動搶走）
 function openLayout(){
   let lay = homeLayout().map(c => ({ ...c }));
   const name = id => HOME_CARDS.find(h => h[0] === id)[1];
+  const main = $('#main');
   const draw = () => {
-    $('#mbox').innerHTML = `<h3>調整總覽版面</h3><div class="count" style="margin:0 0 6px">長按拖曳調整順序，取消勾選就會隱藏</div>
-      <div id="layList">${lay.map((c, i) => `<div class="lay-row ${c.show ? '' : 'off'}" data-sk="${i}"><input type="checkbox" class="nodrag" data-show="${i}" ${c.show ? 'checked' : ''}><span class="nm">${name(c.id)}</span><span class="grip">⋮⋮</span></div>`).join('')}</div>
-      <div class="mbtns"><button class="btn ghost sm" id="layReset">恢復預設</button><span class="sp"></span><button class="btn ghost" id="layCancel">取消</button><button class="btn" id="laySave">儲存</button></div>`;
-    $('#mbox').querySelectorAll('[data-show]').forEach(b => b.onchange = () => { lay[+b.dataset.show].show = b.checked; draw(); });
+    main.innerHTML = `<header class="top"><div><h2>調整總覽版面</h2><div class="sub">按住右邊 ⋮⋮ 拖曳調整順序，取消勾選就會隱藏</div></div></header>
+      <div class="card" style="max-width:560px"><div id="layList">${lay.map((c, i) => `<div class="lay-row ${c.show ? '' : 'off'}" data-sk="${i}"><input type="checkbox" class="nodrag" data-show="${i}" ${c.show ? 'checked' : ''}><span class="nm">${name(c.id)}</span><span class="grip">⋮⋮</span></div>`).join('')}</div>
+      <div class="mbtns" style="margin-top:14px"><button class="btn ghost sm" id="layReset">恢復預設</button><span class="sp"></span><button class="btn ghost" id="layCancel">取消</button><button class="btn" id="laySave">儲存</button></div></div>`;
+    main.querySelectorAll('[data-show]').forEach(b => b.onchange = () => { lay[+b.dataset.show].show = b.checked; draw(); });
     makeSortable($('#layList'), '.lay-row', keys => { lay = keys.map(k => lay[+k]); draw(); });
     $('#layReset').onclick = () => { lay = HOME_CARDS.map(([id]) => ({ id, show: true })); draw(); };
-    $('#layCancel').onclick = closeModal;
+    $('#layCancel').onclick = () => renderHome();
     $('#laySave').onclick = async () => {
-      try { await saveSettings({ ...S, home_cards: lay }); $('#modal').classList.add('hidden'); toast('版面已儲存 ✓'); renderHome(); }
+      try { await saveSettings({ ...S, home_cards: lay }); toast('版面已儲存 ✓'); renderHome(); }
       catch (e) { toast('儲存失敗：' + e.message); } };
   };
-  draw(); $('#modal').classList.remove('hidden');
+  draw(); window.scrollTo(0, 0);
 }
 async function renderHome(){
   const main = $('#main'); const t = todayStr(); const d = new Date();
