@@ -386,7 +386,20 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
 .cal-h{font-size:10px;line-height:1.3;color:#B5544A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px;margin-bottom:2px}
 .cal-c.mkwk .cal-h{color:var(--muted)}
 .cal-e{font-size:11px;line-height:1.35;background:var(--green-l);color:var(--green-d);border-radius:5px;padding:1px 4px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cal-e.k{background:var(--clay-l);color:#8E6845}.cal-e.a{background:#EEEBE4;color:var(--muted)}
+.cal-e{background:#EFE3D2;color:#7A5A3C}
+.cal-e.k{background:var(--green-l);color:var(--green-d)}.cal-e.a{background:#EEEBE4;color:var(--muted)}
+.cal-e.td{background:transparent;color:#7A5A3C;padding:1px 2px}.cal-e.td.k{color:var(--green-d)}
+.cal-e.td::before{content:'';display:inline-block;margin-right:3px;vertical-align:-1px;box-sizing:border-box;width:8px;height:8px;border:1.4px solid #C9A27E;border-radius:2.5px}.cal-e.td.k::before{border-color:#7C9A86}
+.cal-c.oth{opacity:.42}.cal-c.oth.on{opacity:.8}
+.cal-mode{display:flex;gap:4px;background:var(--bg);border-radius:20px;padding:3px;margin:0 0 10px;width:max-content}
+.cal-mode button{border:0;background:transparent;font:inherit;font-size:13px;color:var(--muted);padding:4px 14px;border-radius:16px;cursor:pointer}
+.cal-mode button.on{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.cal-lg .lg-td{width:9px!important;height:9px!important;border:1.4px solid #9A8F80;border-radius:3px!important;vertical-align:-1px!important}
+.cal-lg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:8px 2px 0}.cal-lg i{display:inline-block;width:14px;height:9px;border-radius:3px;margin-right:4px;vertical-align:0}
+.wdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#C9A27E;margin-right:7px;vertical-align:1px;flex:none}.wdot.k{background:#7C9A86}
+.tag.me{background:#EFE3D2;color:#7A5A3C}.tag.kw{background:var(--green-l);color:var(--green-d)}
+.tdck{width:20px;height:20px;border-radius:6px;border:1.8px solid #C9A27E;background:transparent;flex:none;margin-right:8px;cursor:pointer;padding:0;vertical-align:-5px}.tdck.k{border-color:#8FAE99}.tdck:hover{background:var(--clay-l)}
+.rp-end{font-size:11.5px;color:var(--muted);margin-left:4px}
 .cal-more{font-size:10.5px;color:var(--muted);padding-left:3px}
 @media (max-width:860px){.cal-c{min-height:58px;padding:3px}.cal-e{font-size:9.5px;padding:0 3px}.card[style*="span 2"]{grid-column:auto!important}}
 </style>
@@ -423,7 +436,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.14.2';
+const VERSION = 'v4.15';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -541,13 +554,13 @@ const T = {
       {k:'start_time',l:'開始時間',t:'time'},{k:'end_time',l:'結束時間',t:'time'},
       {k:'who',l:'對象',t:'select',o:WHO,def:'我'},{k:'category',l:'分類',t:'select',o:()=>S.event_categories,custom:'event_categories'},
       {k:'location',l:'地點（店名，或貼 Google 地圖分享連結）',t:'text',wide:1},
-      {k:'repeat_rule',l:'重複',t:'select',o:REPEAT,def:'none'},{k:'repeat_months',l:'每幾個月（選「每 N 個月」時填）',t:'number'},
+      {k:'repeat_rule',l:'重複',t:'select',o:REPEAT,def:'none'},{k:'repeat_months',l:'每幾個月（選「每 N 個月」時填）',t:'number'},{k:'repeat_until',l:'重複到哪天（選填，空白＝一直重複）',t:'date'},
       {k:'is_done',l:'已完成',t:'check'},{k:'note',l:'備註',t:'area'},{k:'reflection',l:'心得（完成後補記）',t:'area'},
       {k:'_next',l:'下次日期（回診、疫苗、塗氟等，填了會自動排進行程）',t:'date',virtual:1,wide:1}],
     sort:(a,b)=>{ const t=todayStr(), fa=a.event_date>=t, fb=b.event_date>=t;
       if(fa!==fb) return fa?-1:1; return fa ? a.event_date.localeCompare(b.event_date) : b.event_date.localeCompare(a.event_date); },
     card:r=>({t:r.title, s:[md(r.event_date), r.start_time?.slice(0,5)].filter(Boolean).join(' · '), h:locA(r.location),
-      x:`<span class="tag ${r.who==='Kiwi'?'clay':''}">${esc(r.who)}</span>${r.category?`<span class="tag gray">${esc(r.category)}</span>`:''}`, done:r.is_done}) },
+      x:`<span class="tag ${r.who==='Kiwi'?'kw':'me'}">${esc(r.who)}</span>${r.category?`<span class="tag gray">${esc(r.category)}</span>`:''}${r.repeat_rule&&r.repeat_rule!=='none'&&r.repeat_until?`<span class="rp-end">重複到 ${md(r.repeat_until)}</span>`:''}`, done:r.is_done}) },
   anniversaries: { label:'生日紀念日', icon:'🎂', order:['the_date',true],
     fields:[{k:'title',l:'名稱',t:'text',req:1},{k:'the_date',l:'日期（含年份）',t:'date',req:1},
       {k:'kind',l:'類型',t:'select',o:['生日','紀念日'],def:'生日'},{k:'remind_days',l:'提前幾天提醒',t:'number',def:7},{k:'note',l:'備註',t:'area'}],
@@ -703,6 +716,7 @@ function kiwiAgeAt(dateStr){
 // 行程是否在某天發生（含重複規則）
 function occursOn(e, day){
   if (day < e.event_date) return false;
+  if (e.repeat_until && e.repeat_rule && e.repeat_rule !== 'none' && day > e.repeat_until) return false;
   const a = parseYmd(e.event_date), d = parseYmd(day);
   switch(e.repeat_rule){
     case 'weekly': return dayDiff(e.event_date, day) % 7 === 0;
@@ -915,7 +929,7 @@ async function renderHome(){
   // 1-2 行程
   const up = upcoming(ev, 8).filter(e => e._day !== t);
   const evCard = `<div class="card"><h3>${hl('calendar','接下來 7 天')} <span class="more" data-go="events">全部 ›</span></h3>${
-    up.length ? up.slice(0,8).map(e => `<div class="row"><div class="l">${esc(e.title)}${e.who==='Kiwi'?' <span class="tag clay">Kiwi</span>':''}</div>
+    up.length ? up.slice(0,8).map(e => `<div class="row"><div class="l"><span class="wdot ${e.who==='Kiwi'?'k':''}"></span>${esc(e.title)}${e.who==='Kiwi'?' <span class="tag kw">Kiwi</span>':''}</div>
       <div class="r">${md(e._day)}${e.start_time?' '+e.start_time.slice(0,5):''}</div></div>`).join('') : '<div class="empty">接下來 7 天沒有行程</div>'}</div>`;
 
   // 1-3 待辦：逾期 → 今天 → 7 天內到期 → 進行中 → 高優先 → 其他未完成（我的待辦全部都會排進來，不會漏掉）
@@ -1637,56 +1651,91 @@ async function loadHolidays(y){
   return (HOLI[y] = {});
 }
 const holiOf = d => (HOLI[d.slice(0, 4)] || {})[d];
+// 月曆顯示：行程／待辦／兩個（記在這台裝置）
+let calMode = (() => { try { return localStorage.getItem('hibi_calmode') || 'both'; } catch(_) { return 'both'; } })();
+const calModeBar = () => `<div class="cal-mode" id="calMode">${[['both','全部'],['ev','行程'],['td','待辦']].map(([k, n]) => `<button type="button" data-cm="${k}" class="${calMode === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+function bindCalMode(el, redraw){ el.querySelectorAll('[data-cm]').forEach(b => b.onclick = () => { calMode = b.dataset.cm; try { localStorage.setItem('hibi_calmode', calMode); } catch(_) {} redraw(); }); }
+// 有日期、還沒完成的待辦（不含待買）
+async function calTodos(){
+  const r = await q('todos', x => x.neq('status', '完成').not('due_date', 'is', null));
+  return r.filter(x => x.todo_type !== '待買');
+}
+async function calTodoDone(id, redraw){
+  const { error } = await sb.from('todos').update({ status: '完成', done_at: new Date().toISOString() }).eq('id', id);
+  if (error) return toast('更新失敗：' + error.message);
+  toast('待辦完成 ✓', async () => { await sb.from('todos').update({ status: '未開始', done_at: null }).eq('id', id); redraw(); }); redraw();
+}
+const calEvRow = x => `<div class="row ${x.e ? 'clk' : ''}" data-id="${x.e ? x.e.id : ''}"><div class="l">${x.anniv ? '' : `<span class="wdot ${x.who === 'Kiwi' ? 'k' : ''}"></span>`}${esc(x.t)}${x.who === 'Kiwi' ? ' <span class="tag kw">Kiwi</span>' : ''}${locA(x.loc)}</div><div class="r">${x.time ? x.time.slice(0, 5) : ''}</div></div>`;
+const calTdRow = x => `<div class="row tdrow" data-tid="${x.id}" style="cursor:pointer"><div class="l"><button type="button" class="tdck ${x.who === 'Kiwi' ? 'k' : ''}" data-tdone="${x.id}" aria-label="完成"></button>${esc(x.title)}${x.who === 'Kiwi' ? ' <span class="tag kw">Kiwi</span>' : ''}</div><div class="r"><span class="tag gray">待辦</span></div></div>`;
+function bindCalRows(el, ev, tds, redraw){
+  el.querySelectorAll('.row.clk').forEach(r => r.onclick = e => { e.stopPropagation(); const x = ev.find(v => String(v.id) === r.dataset.id); if (x) openForm('events', x, redraw); });
+  el.querySelectorAll('.tdrow').forEach(r => r.onclick = e => { e.stopPropagation(); const x = tds.find(v => String(v.id) === r.dataset.tid); if (x) openForm('todos', x, redraw); });
+  el.querySelectorAll('[data-tdone]').forEach(b => b.onclick = e => { e.stopPropagation(); calTodoDone(+b.dataset.tdone, redraw); });
+}
 async function renderCalendar(el){
   const now = new Date(); calMonth ||= `${now.getFullYear()}-${pad(now.getMonth() + 1)}`; calDay ||= todayStr();
-  const [ev, an, rcx] = await Promise.all([q('events'), q('anniversaries'), q('recurring_expenses', x => x.eq('is_active', true)), loadHolidays(calMonth.slice(0, 4))]);
-  const [y, m] = calMonth.split('-').map(Number); const first = new Date(y, m - 1, 1); const startW = first.getDay(); const days = new Date(y, m, 0).getDate();
+  const [y, m] = calMonth.split('-').map(Number);
+  const [ev, an, rcx, tds] = await Promise.all([q('events'), q('anniversaries'), q('recurring_expenses', x => x.eq('is_active', true)), calTodos(),
+    loadHolidays(String(y)), m === 1 ? loadHolidays(String(y - 1)) : null, m === 12 ? loadHolidays(String(y + 1)) : null]);
+  const first = new Date(y, m - 1, 1); const startW = first.getDay(); const days = new Date(y, m, 0).getDate();
+  const showEv = calMode !== 'td', showTd = calMode !== 'ev';
   // 固定支出扣款日（超過當月天數的，算在月底）
-  const billsOn = d => { const dd = +d.slice(8, 10); return rcx.filter(r => Math.min(num(r.day_of_month) || 1, days) === dd); };
-  const onDay = d => [...ev.filter(e => occursOn(e, d)).map(e => ({ t: e.title, who: e.who, time: e.start_time, loc: e.location, e })),
+  const billsOn = d => { const dim = new Date(+d.slice(0, 4), +d.slice(5, 7), 0).getDate(), dd = +d.slice(8, 10); return rcx.filter(r => Math.min(num(r.day_of_month) || 1, dim) === dd); };
+  const onDay = d => !showEv ? [] : [...ev.filter(e => occursOn(e, d)).map(e => ({ t: e.title, who: e.who, time: e.start_time, loc: e.location, e })),
     ...an.filter(a => { const x = parseYmd(a.the_date), z = parseYmd(d); return x.getMonth() === z.getMonth() && x.getDate() === z.getDate() && d >= a.the_date; }).map(a => ({ t: '🎂 ' + a.title, who: '', anniv: true }))]
     .sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
-  let cells = ''; for (let i = 0; i < startW; i++) cells += '<div class="cal-c empty"></div>';
-  for (let d = 1; d <= days; d++){ const ds = `${y}-${pad(m)}-${pad(d)}`; const list = onDay(ds);
-    const ho = holiOf(ds);
-    cells += `<div class="cal-c ${ds === todayStr() ? 'today' : ''} ${ds === calDay ? 'on' : ''} ${ho && ho.off ? 'holi' : ''} ${ho && ho.work ? 'mkwk' : ''} ${billsOn(ds).length ? 'bill' : ''}" data-d="${ds}"><div class="cal-n">${d}</div>${ho ? `<div class="cal-h">${esc(ho.n)}</div>` : ''}
-      ${list.slice(0, 3).map(x => `<div class="cal-e ${x.who === 'Kiwi' ? 'k' : ''} ${x.anniv ? 'a' : ''}">${esc(x.t)}</div>`).join('')}${list.length > 3 ? `<div class="cal-more">+${list.length - 3}</div>` : ''}</div>`; }
-  const sel = onDay(calDay);
+  const tdOn = d => showTd ? tds.filter(x => x.due_date === d) : [];
+  const cell = (dt, oth) => { const ds = ymd(dt); const list = [...onDay(ds).map(x => ({ ...x, k: 'e' })), ...tdOn(ds).map(x => ({ t: x.title, who: x.who, k: 't' }))]; const ho = holiOf(ds);
+    return `<div class="cal-c ${oth ? 'oth' : ''} ${ds === todayStr() ? 'today' : ''} ${ds === calDay ? 'on' : ''} ${ho && ho.off ? 'holi' : ''} ${ho && ho.work ? 'mkwk' : ''} ${showEv && billsOn(ds).length ? 'bill' : ''}" data-d="${ds}"><div class="cal-n">${dt.getDate()}</div>${ho ? `<div class="cal-h">${esc(ho.n)}</div>` : ''}
+      ${list.slice(0, 3).map(x => `<div class="cal-e ${x.k === 't' ? 'td' : ''} ${x.who === 'Kiwi' ? 'k' : ''} ${x.anniv ? 'a' : ''}">${esc(x.t)}</div>`).join('')}${list.length > 3 ? `<div class="cal-more">+${list.length - 3}</div>` : ''}</div>`; };
+  // 前後月的日期補滿整週（淡色）
+  const rows = Math.ceil((startW + days) / 7); let cells = '';
+  for (let i = 0; i < rows * 7; i++){ const dt = new Date(y, m - 1, 1 - startW + i); cells += cell(dt, dt.getMonth() !== m - 1); }
+  const sel = onDay(calDay), selTd = tdOn(calDay);
   el.innerHTML = `<div class="card"><div class="cal-top"><button class="btn ghost sm" id="cPrev">‹</button><button type="button" class="mp-t" id="cTitle">${y} 年 ${m} 月 ${ic('chevron',14)}</button><button class="btn ghost sm" id="cNext">›</button>
-      <span class="sp"></span><button class="btn ghost sm" id="cToday">今天</button></div><div id="cMpk"></div>
-    <div class="cal-g">${WEEK.map(w => `<div class="cal-w">${w}</div>`).join('')}${cells}</div></div>
+      <span class="sp"></span><button class="btn ghost sm" id="cToday">今天</button></div><div id="cMpk"></div>${calModeBar()}
+    <div class="cal-g">${WEEK.map(w => `<div class="cal-w">${w}</div>`).join('')}${cells}</div>
+    <div class="cal-lg">${showEv ? '<span><i style="background:#EFE3D2"></i>我</span><span><i style="background:var(--green-l)"></i>Kiwi</span>' : ''}${showTd ? '<span><i class="lg-td"></i>待辦</span>' : ''}</div></div>
   <div class="card" style="margin-top:14px"><h3>${hl('calendar', md(calDay))}<button class="btn sm" id="cAdd">＋ 新增這天的行程</button></h3>
     ${holiOf(calDay) ? `<div class="row"><div class="l"><span class="tag ${holiOf(calDay).off ? 'red' : 'gray'}">${holiOf(calDay).off ? '放假' : '補班'}</span> ${esc(holiOf(calDay).n)}</div></div>` : ''}
-    ${billsOn(calDay).map(b => `<div class="row"><div class="l">💳 ${esc(b.item)} <span class="tag clay">扣款</span></div><div class="r">${money(b.amount)}</div></div>`).join('')}
-    ${sel.length ? sel.map(x => `<div class="row ${x.e ? 'clk' : ''}" data-id="${x.e ? x.e.id : ''}"><div class="l">${esc(x.t)}${x.who === 'Kiwi' ? ' <span class="tag clay">Kiwi</span>' : ''}${locA(x.loc)}</div><div class="r">${x.time ? x.time.slice(0, 5) : ''}</div></div>`).join('') : '<div class="empty">這天沒有行程</div>'}</div>`;
-  const shift = n => { const d = new Date(y, m - 1 + n, 1); calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; renderCalendar(el); };
+    ${showEv ? billsOn(calDay).map(b => `<div class="row"><div class="l">💳 ${esc(b.item)} <span class="tag clay">扣款</span></div><div class="r">${money(b.amount)}</div></div>`).join('') : ''}
+    ${sel.map(calEvRow).join('')}${selTd.map(calTdRow).join('')}
+    ${!sel.length && !selTd.length ? `<div class="empty">${calMode === 'td' ? '這天沒有待辦' : calMode === 'ev' ? '這天沒有行程' : '這天沒有行程和待辦'}</div>` : ''}</div>`;
+  const redraw = () => renderCalendar(el);
+  const shift = n => { const d = new Date(y, m - 1 + n, 1); calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; redraw(); };
   $('#cPrev').onclick = () => shift(-1); $('#cNext').onclick = () => shift(1);
-  $('#cToday').onclick = () => { calMonth = null; calDay = null; renderCalendar(el); };
-  monthPicker($('#cTitle'), $('#cMpk'), y, m, ev, (Y, M) => { calMonth = `${Y}-${pad(M)}`; calDay = `${Y}-${pad(M)}-01`; renderCalendar(el); }, () => { calMonth = null; calDay = null; renderCalendar(el); });
-  el.querySelectorAll('.cal-c[data-d]').forEach(c => c.onclick = () => { calDay = c.dataset.d; renderCalendar(el); });
-  $('#cAdd').onclick = () => openForm('events', null, () => renderCalendar(el), { event_date: calDay });
-  el.querySelectorAll('.row.clk').forEach(r => r.onclick = () => { const e = ev.find(x => String(x.id) === r.dataset.id); if (e) openForm('events', e, () => renderCalendar(el)); });
+  $('#cToday').onclick = () => { calMonth = null; calDay = null; redraw(); };
+  monthPicker($('#cTitle'), $('#cMpk'), y, m, ev, (Y, M) => { calMonth = `${Y}-${pad(M)}`; calDay = `${Y}-${pad(M)}-01`; redraw(); }, () => { calMonth = null; calDay = null; redraw(); });
+  bindCalMode(el, redraw);
+  el.querySelectorAll('.cal-c[data-d]').forEach(c => c.onclick = () => { calDay = c.dataset.d; calMonth = calDay.slice(0, 7); redraw(); });
+  $('#cAdd').onclick = () => openForm('events', null, redraw, { event_date: calDay });
+  bindCalRows(el, ev, tds, redraw);
 }
 
 let weekStart = null;
 async function renderWeek(el){
   weekStart ||= mondayOf(todayStr());
-  const [ev, an] = await Promise.all([q('events'), q('anniversaries')]);
+  const [ev, an, tds] = await Promise.all([q('events'), q('anniversaries'), calTodos()]);
   const days = Array.from({ length:7 }, (_, i) => ymd(addDays(parseYmd(weekStart), i)));
   await Promise.all([...new Set(days.map(d => d.slice(0, 4)))].map(loadHolidays));
-  const list = d => [...ev.filter(e => occursOn(e, d)).map(e => ({ t: e.title, who: e.who, time: e.start_time, loc: e.location, e })),
-    ...an.filter(a => { const x = parseYmd(a.the_date), z = parseYmd(d); return x.getMonth() === z.getMonth() && x.getDate() === z.getDate() && d >= a.the_date; }).map(a => ({ t: '🎂 ' + a.title }))]
+  const showEv = calMode !== 'td', showTd = calMode !== 'ev';
+  const list = d => !showEv ? [] : [...ev.filter(e => occursOn(e, d)).map(e => ({ t: e.title, who: e.who, time: e.start_time, loc: e.location, e })),
+    ...an.filter(a => { const x = parseYmd(a.the_date), z = parseYmd(d); return x.getMonth() === z.getMonth() && x.getDate() === z.getDate() && d >= a.the_date; }).map(a => ({ t: '🎂 ' + a.title, anniv: true }))]
     .sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+  const tdOn = d => showTd ? tds.filter(x => x.due_date === d) : [];
   const end = days[6];
   el.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="cal-top"><button class="btn ghost sm" id="wPrev">‹</button><button type="button" class="mp-t" id="wTitle">${md(weekStart).replace(/（.*/, '')} – ${md(end).replace(/（.*/, '')} ${ic('chevron',14)}</button><button class="btn ghost sm" id="wNext">›</button>
-    <span class="sp"></span><button class="btn ghost sm" id="wToday">本週</button></div><div id="wMpk"></div></div>
-    <div class="week">${days.map(d => { const L = list(d); return `<div class="wk-d ${d === todayStr() ? 'today' : ''}" data-d="${d}"><div class="wk-h"><b>${md(d)}${holiOf(d) ? ` <span class="tag ${holiOf(d).off ? 'red' : 'gray'}">${esc(holiOf(d).n)}</span>` : ''}</b><span>${L.length ? L.length + ' 個行程' : ''}</span></div>
-      ${L.length ? L.map(x => `<div class="row ${x.e ? 'clk' : ''}" data-id="${x.e ? x.e.id : ''}"><div class="l">${esc(x.t)}${x.who === 'Kiwi' ? ' <span class="tag clay">Kiwi</span>' : ''}${locA(x.loc)}</div><div class="r">${x.time ? x.time.slice(0, 5) : ''}</div></div>`).join('') : '<div class="count" style="margin:0">點一下新增行程</div>'}</div>`; }).join('')}</div>`;
-  const shift = n => { weekStart = ymd(addDays(parseYmd(weekStart), n * 7)); renderWeek(el); };
-  $('#wPrev').onclick = () => shift(-1); $('#wNext').onclick = () => shift(1); $('#wToday').onclick = () => { weekStart = null; renderWeek(el); };
-  { const ws = parseYmd(weekStart); monthPicker($('#wTitle'), $('#wMpk'), ws.getFullYear(), ws.getMonth() + 1, ev, (Y, M) => { const f = new Date(Y, M - 1, 1); weekStart = mondayOf(ymd(f)); renderWeek(el); }, () => { weekStart = null; renderWeek(el); }); }
-  el.querySelectorAll('.row.clk').forEach(r => r.onclick = e => { e.stopPropagation(); const x = ev.find(v => String(v.id) === r.dataset.id); if (x) openForm('events', x, () => renderWeek(el)); });
-  el.querySelectorAll('.wk-d').forEach(c => c.onclick = () => openForm('events', null, () => renderWeek(el), { event_date: c.dataset.d }));
+    <span class="sp"></span><button class="btn ghost sm" id="wToday">本週</button></div><div id="wMpk"></div>${calModeBar().replace('margin:0 0 10px', '')}</div>
+    <div class="week">${days.map(d => { const L = list(d), TD = tdOn(d); const n = [L.length ? L.length + ' 個行程' : '', TD.length ? TD.length + ' 個待辦' : ''].filter(Boolean).join('・');
+      return `<div class="wk-d ${d === todayStr() ? 'today' : ''}" data-d="${d}"><div class="wk-h"><b>${md(d)}${holiOf(d) ? ` <span class="tag ${holiOf(d).off ? 'red' : 'gray'}">${esc(holiOf(d).n)}</span>` : ''}</b><span>${n}</span></div>
+      ${L.map(calEvRow).join('')}${TD.map(calTdRow).join('')}${!L.length && !TD.length ? '<div class="count" style="margin:0">點一下新增行程</div>' : ''}</div>`; }).join('')}</div>`;
+  const redraw = () => renderWeek(el);
+  const shift = n => { weekStart = ymd(addDays(parseYmd(weekStart), n * 7)); redraw(); };
+  $('#wPrev').onclick = () => shift(-1); $('#wNext').onclick = () => shift(1); $('#wToday').onclick = () => { weekStart = null; redraw(); };
+  { const ws = parseYmd(weekStart); monthPicker($('#wTitle'), $('#wMpk'), ws.getFullYear(), ws.getMonth() + 1, ev, (Y, M) => { const f = new Date(Y, M - 1, 1); weekStart = mondayOf(ymd(f)); redraw(); }, () => { weekStart = null; redraw(); }); }
+  bindCalMode(el, redraw);
+  bindCalRows(el, ev, tds, redraw);
+  el.querySelectorAll('.wk-d').forEach(c => c.onclick = () => openForm('events', null, redraw, { event_date: c.dataset.d }));
 }
 
 /* ---------- Kiwi：健康時程（疫苗、健檢、塗氟） ---------- */
