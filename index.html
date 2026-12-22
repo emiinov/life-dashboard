@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500&family=Zen+Maru+Gothic:wght@500&family=Lora:ital,wght@1,500&text=%E6%97%A5Emi%20%26Kiwhb&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500&family=Zen+Maru+Gothic:wght@500&family=Lora:ital,wght@1,500&text=%E6%97%A5Emi%20%26Kiwhb0123456789&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
@@ -78,6 +78,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pt-yrw svg{flex:none}
 .pt-yrw select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px!important;cursor:pointer;-webkit-appearance:none;appearance:none;border:0}
 .pt-box{position:relative;display:flex;gap:8px}
+.ky-m{display:flex;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}.ky-m:last-of-type{border-bottom:0}.ky-m>b{width:44px;flex:none;color:var(--green-d)}.ky-m>div{flex:1;min-width:0}
+.ky-a{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;font-size:14px;padding:2px 0}.ky-a span{font-weight:600}.ky-a em{font-style:normal;font-size:12px;color:var(--muted)}.ky-a i{font-style:normal;font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:3px}
+.ig-crop{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:-4px 0 12px}.ig-cv{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--muted)}
+.ig-cv canvas{border-radius:10px;touch-action:none;cursor:grab;box-shadow:0 1px 4px rgba(0,0,0,.12);background:var(--bg)}#ig_c1{width:168px;height:150px}#ig_c2{width:168px;height:116px}
+.ig-z{display:flex;align-items:center;gap:8px;width:100%;color:var(--muted)}.ig-z input{flex:1;accent-color:var(--green)}
+.ig-out{margin-top:6px}.ig-th{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}.ig-th a{flex:none;text-align:center;font-size:11px;color:var(--muted);text-decoration:none}.ig-th img{display:block;height:150px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.12);margin-bottom:3px}
 .sp-it{cursor:pointer}.sp-top{display:flex;align-items:center;gap:8px}.sp-tt{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.sp-tt b{font-size:16px;color:var(--text)}
 .sp-when{font-size:13px;color:var(--text);margin-top:4px}.sp-pause{font-size:13px;color:#8E6845;background:var(--clay-l);border-radius:10px;padding:5px 10px;margin-top:6px;width:max-content;max-width:100%}
 .sp-pack{margin-top:8px}.sp-bar{height:8px;border-radius:4px;background:#EEEAE1;overflow:hidden}.sp-bar i{display:block;height:100%;background:#9DB7A8;border-radius:4px}
@@ -493,7 +499,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.17.1';
+const VERSION = 'v4.18';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -666,11 +672,11 @@ const T = {
       {k:'review',l:'體驗心得',t:'area'},{k:'next_check',l:'下次要看的事',t:'area'},{k:'sort_order',l:'排序（數字小的在前面）',t:'number'}],
     card:r=>({t:`${r.age_stage}｜${r.item}`, s:[r.frequency, r.cost?`${money(r.cost)}／月`:''].filter(Boolean).join(' · '), x:`<span class="tag ${r.status==='上課中'?'':'gray'}">${esc(r.status)}</span>`}) },
   kiwi_plans: { label:'年度計畫', icon:'🗓', order:['month',true],
-    fields:[{k:'act_date',l:'日期（還沒確定可空白）',t:'date'},{k:'activity',l:'活動名稱',t:'text',req:1,wide:1},
+    fields:[{k:'activity',l:'活動名稱',t:'text',req:1,wide:1},
+      {k:'plan_year',l:'年份',t:'number',req:1,def:()=>Number(todayStr().slice(0,4))},{k:'month',l:'月份',t:'select',o:[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>[m,m+' 月']),req:1},
       {k:'location',l:'地點（店名、地址或 Google 地圖連結）',t:'text',wide:1},{k:'status',l:'狀態',t:'select',o:['想做','已排行程','完成'],def:'想做',req:1},
       {k:'note',l:'備註',t:'area'},
-      {k:'plan_year',l:'年份（沒填日期時用）',t:'number',req:1,def:()=>Number(todayStr().slice(0,4))},{k:'month',l:'月份（沒填日期時用）',t:'select',o:[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>[m,m+' 月']),req:1},
-      {k:'remind_date',l:'提醒日期（會出現在總覽和 LINE 早安）',t:'date'}],
+      {k:'act_date',l:'日期（選填，填了會自動對到月份）',t:'date'},{k:'remind_date',l:'提醒日期（會出現在總覽和 LINE 早安）',t:'date'}],
     card:r=>({t:r.activity, s:[r.act_date ? fmtDay(r.act_date) : `${r.plan_year}/${r.month} 月`, r.location].filter(Boolean).join(' · '), x:`<span class="tag ${r.status==='完成'?'':'gray'}">${esc(r.status)}</span>`}) },
   kiwi_size_changes: { label:'尺寸紀錄', icon:'👕', order:['change_date',false],
     fields:[{k:'change_date',l:'日期',t:'date',req:1,def:()=>todayStr()},{k:'kind',l:'種類',t:'select',o:['衣服','鞋子','尿布'],def:'衣服'},
@@ -2128,49 +2134,259 @@ function bindOutBuy(root){
 /* ---------- Kiwi：年度回顧 ---------- */
 let kiwiYear = null;
 async function renderKiwiYear(el){
-  const [km, ms, lg, sz, ev, tx] = await Promise.all([q('kiwi_measurements', x => x.order('measure_date')), Promise.resolve([]),
-    Promise.resolve([]), q('kiwi_size_changes', x => x.order('change_date')), q('events', x => x.order('event_date')),
-    q('transactions', x => x.eq('who', 'Kiwi').eq('tx_type', '支出'))]);
-  const years = [...new Set([...km.map(r => r.measure_date), ...ms.map(r => r.month), ...lg.map(r => r.log_date), ...ev.filter(e => e.who === 'Kiwi').map(e => e.event_date)]
-    .map(d => d.slice(0, 4)).filter(y => y <= todayStr().slice(0, 4)))].sort().reverse();
+  const [km, pl] = await Promise.all([q('kiwi_measurements', x => x.order('measure_date')), q('kiwi_plans', x => x.order('month'))]);
+  const T = todayStr(), nowY = T.slice(0, 4);
+  const years = [...new Set([...km.map(r => r.measure_date.slice(0, 4)), ...pl.filter(r => r.status === '完成').map(r => String(r.plan_year))])].filter(y => y <= nowY).sort().reverse();
+  if (!years.includes(nowY) && Number(T.slice(5, 7)) === 12) years.unshift(nowY);
   if (!years.length){ el.innerHTML = '<div class="empty">還沒有紀錄</div>'; return; }
   kiwiYear = years.includes(kiwiYear) ? kiwiYear : years[0];
-  const Y = kiwiYear, inY = d => d && d.slice(0, 4) === Y;
-  const yEnd = Y === todayStr().slice(0, 4) ? todayStr() : `${Y}-12-31`;
-  const kmY = km.filter(r => inY(r.measure_date)), msY = ms.filter(r => inY(r.month)), lgY = lg.filter(r => inY(r.log_date)), szY = sz.filter(r => inY(r.change_date));
-  const evY = ev.filter(e => e.who === 'Kiwi' && inY(e.event_date) && e.event_date <= todayStr()), txY = tx.filter(x => inY(ymd(new Date(x.tx_time))));
-  const split = s => String(s || '').split(/[、，,\n]+/).map(x => x.trim()).filter(Boolean);
-  const learned = msY.flatMap(r => split(r.learned)), firsts = msY.flatMap(r => split(r.firsts)), places = [...new Set(msY.flatMap(r => split(r.places)))];
-  const grow = k => { const a = kmY.filter(r => r[k] != null); if (a.length < 2) return null; return { a: a[0], b: a[a.length - 1], d: num(a[a.length - 1][k]) - num(a[0][k]) }; };
-  const gh = grow('height'), gw = grow('weight');
-  const spend = txY.reduce((a, x) => a + num(x.amount), 0);
-  const byCat = {}; txY.forEach(x => byCat[x.category || '其他'] = (byCat[x.category || '其他'] || 0) + num(x.amount));
-  const evCat = {}; evY.forEach(e => (evCat[e.category || '其他'] ||= []).push(e));
-  const kpi = (k, v, s = '') => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div>${s ? `<div class="k">${s}</div>` : ''}</div>`;
-  const bStart = `${Y}-01-01` < S.kiwi_birthday ? S.kiwi_birthday : `${Y}-01-01`;
-  el.innerHTML = `<div class="toolbar no-print"><select class="inp" id="kyYear" style="max-width:120px">${years.map(y => `<option ${y === Y ? 'selected' : ''}>${y}</option>`).join('')}</select>
-      <button class="btn ghost sm" id="kyPrint">列印／存成 PDF</button></div>
-    <div class="card hello" style="margin-bottom:14px"><div style="opacity:.9;font-size:14px">年度回顧</div><div class="big">Kiwi 的 ${Y}</div>
-      <div style="margin-top:6px">${kiwiAgeAt(bStart) || '出生'} → ${kiwiAgeAt(yEnd)}</div></div>
+  const D = kiwiYearData(kiwiYear, km, pl);
+  const g = D.grow;
+  const stat = (k, u, x, fix) => `<div class="kpi"><div class="k">${k}</div><div class="v">${x ? `${x.d >= 0 ? '+' : ''}${x.d.toFixed(fix)} ${u}` : '—'}</div>${x ? `<div class="k">${x.a.toFixed(fix)} → ${x.b.toFixed(fix)} ${u}</div>` : ''}</div>`;
+  const byM = {}; D.acts.forEach(a => (byM[a.m] ||= []).push(a));
+  el.innerHTML = `<div class="toolbar">${yrChip('kyYr', years, kiwiYear)}<span class="sp"></span><button class="btn" id="kyIg">做成 IG 圖片</button></div>
+    <div class="card hello" style="margin-bottom:14px"><div style="opacity:.9;font-size:14px">年度回顧</div><div class="big">Kiwi 的 ${D.Y}</div>
+      <div style="margin-top:6px">${D.ageA} → ${D.ageB}</div></div>
     <div class="grid">
-      <div class="card" style="grid-column:1/-1"><h3>${hl('sprout','這一年')}</h3><div class="kpis">
-        ${kpi('長高', gh ? `+${gh.d.toFixed(1)} cm` : '—', gh ? `${gh.a.height} → ${gh.b.height} cm` : '')}
-        ${kpi('體重', gw ? `${gw.d >= 0 ? '+' : ''}${gw.d.toFixed(2)} kg` : '—', gw ? `${gw.a.weight} → ${gw.b.weight} kg` : '')}
-        ${kpi('行程', evY.length + ' 個')}${kpi('Kiwi 花費', money(spend))}</div></div>
-      ${msY.length ? `<div class="card" style="grid-column:1/-1"><h3>${hl('sprout','每個月')}</h3>${msY.map(r => `<div class="row" style="align-items:flex-start"><div class="l" style="flex:none;width:92px"><b>${Number(r.month.slice(5, 7))} 月</b><div class="count" style="margin:2px 0 0">${kiwiAgeAt(r.month.slice(0, 8) + '28')}</div></div>
-        <div style="flex:1;font-size:14px">${[r.learned && `<div><span class="tag">學會</span>${esc(r.learned)}</div>`, r.firsts && `<div><span class="tag clay">第一次</span>${esc(r.firsts)}</div>`, r.places && `<div><span class="tag gray">去過</span>${esc(r.places)}</div>`, r.note && `<div class="count">${esc(r.note)}</div>`].filter(Boolean).join('')}</div></div>`).join('')}</div>` : ''}
-      ${lgY.length ? `<div class="card"><h3>${hl('sprout','Kiwi 說')}</h3>${lgY.map(r => `<div class="row"><div class="l">「${esc(r.words)}」${r.context ? `<span class="count">　${esc(r.context)}</span>` : ''}</div><div class="r">${kiwiAgeAt(r.log_date)}</div></div>`).join('')}</div>` : ''}
-      ${evY.length ? `<div class="card"><h3>${hl('calendar','一起做的事')}</h3>${Object.entries(evCat).sort((a, b) => b[1].length - a[1].length).map(([c, a]) => `<div class="row" style="align-items:flex-start"><div class="l"><b>${esc(c)}</b> ${a.length} 次<div class="count" style="margin:2px 0 0">${esc([...new Set(a.map(e => e.title.replace(/^kiwi\s*/i, '')))].slice(0, 12).join('、'))}</div></div></div>`).join('')}</div>` : ''}
-      ${kmY.length ? `<div class="card"><h3>${hl('sprout','身高體重')}</h3>${chartBox('kyChart', 220)}</div>` : ''}
-      ${spend ? `<div class="card"><h3>${hl('wallet','Kiwi 的花費')}</h3>${Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div class="row"><div class="l">${esc(c)}</div><div class="r">${money(v)}　<span class="count">${Math.round(v / spend * 100)}%</span></div></div>`).join('')}</div>` : ''}
-      ${szY.length ? `<div class="card"><h3>${hl('sprout','換尺寸')}</h3>${szY.map(r => `<div class="row"><div class="l">${esc(r.kind)} 換成 <b>${esc(r.size)}</b></div><div class="r">${md(r.change_date)}</div></div>`).join('')}</div>` : ''}
+      <div class="card" style="grid-column:1/-1"><h3>${hl('sprout','成長變化')}</h3><div class="kpis">${stat('身高', 'cm', g.height, 1)}${stat('體重', 'kg', g.weight, 1)}${stat('腳長', 'cm', g.foot, 1)}</div>
+        ${D.kmY.length > 1 ? chartBox('kyChart', 200) : ''}</div>
+      <div class="card" style="grid-column:1/-1"><h3>${hl('calendar','一起做的事')}<span class="count" style="margin:0">${D.acts.length} 件・${D.places} 個地方</span></h3>
+        ${D.acts.length ? Object.keys(byM).sort((a, b) => a - b).map(m => `<div class="ky-m"><b>${m} 月</b><div>${byM[m].map(a => `<div class="ky-a"><span>${esc(a.name)}</span>${a.loc ? `<i>${ic('pin', 12)}${esc(a.loc)}</i>` : ''}</div>`).join('')}</div></div>`).join('')
+          : '<div class="empty">年度計畫裡還沒有「完成」的活動</div>'}
+        <div class="count" style="margin-top:8px">來自 Kiwi → 年度計畫裡狀態是「完成」的項目</div></div>
     </div>`;
-  $('#kyYear').onchange = e => { kiwiYear = e.target.value; renderKiwiYear(el); };
-  $('#kyPrint').onclick = () => window.print();
-  if (kmY.length) mkChart('kyChart', { type:'line', data:{ labels: kmY.map(r => r.measure_date.slice(5)), datasets:[
-      { label:'身高 cm', data: kmY.map(r => r.height ?? null), borderColor:'#7C9A86', backgroundColor:'#7C9A86', yAxisID:'y', spanGaps:true, tension:.25 },
-      { label:'體重 kg', data: kmY.map(r => r.weight ?? null), borderColor:'#C9A27E', backgroundColor:'#C9A27E', yAxisID:'y1', spanGaps:true, tension:.25 }] },
+  const re = () => { killCharts(); renderKiwiYear(el); };
+  if ($('#kyYr')) $('#kyYr').onchange = e => { kiwiYear = e.target.value; re(); };
+  $('#kyIg').onclick = () => openYearIg(D);
+  if (D.kmY.length > 1) mkChart('kyChart', { type:'line', data:{ labels: D.kmY.map(r => r.measure_date.slice(5)), datasets:[
+      { label:'身高 cm', data: D.kmY.map(r => r.height ?? null), borderColor:'#7C9A86', backgroundColor:'#7C9A86', yAxisID:'y', spanGaps:true, tension:.25 },
+      { label:'體重 kg', data: D.kmY.map(r => r.weight ?? null), borderColor:'#C9A27E', backgroundColor:'#C9A27E', yAxisID:'y1', spanGaps:true, tension:.25 }] },
     options:{ scales:{ y:{ position:'left' }, y1:{ position:'right', grid:{ drawOnChartArea:false } } } } });
+}
+// 年度回顧要用的資料：成長（年初→年底，年內只有一筆就和前一年最後一筆比）、年度計畫裡完成的事
+function kiwiYearData(Y, km, pl){
+  const T = todayStr(), yEnd = Y === T.slice(0, 4) ? T : `${Y}-12-31`, yStart = `${Y}-01-01` < S.kiwi_birthday ? S.kiwi_birthday : `${Y}-01-01`;
+  const kmY = km.filter(r => r.measure_date.startsWith(Y));
+  const grow = {};
+  ['height', 'weight', 'foot'].forEach(k => { const inY = kmY.filter(r => r[k] != null); if (!inY.length) return;
+    const before = km.filter(r => r[k] != null && r.measure_date < `${Y}-01-01`).slice(-1)[0];
+    const a = inY.length > 1 ? inY[0] : before, b = inY[inY.length - 1]; if (!a) return;
+    grow[k] = { a: num(a[k]), b: num(b[k]), d: num(b[k]) - num(a[k]) }; });
+  const clean = v => String(v || '').replace(/https?:\/\/\S+/g, '').trim();
+  const acts = pl.filter(r => String(r.plan_year) === Y && r.status === '完成')
+    .map(r => ({ m: r.act_date ? +r.act_date.slice(5, 7) : r.month, d: r.act_date || null, name: r.activity, loc: clean(r.location) }))
+    .sort((a, b) => a.m - b.m || (a.d || '').localeCompare(b.d || ''));
+  return { Y, kmY, grow, acts, places: new Set(acts.map(a => a.loc).filter(Boolean)).size, ageA: kiwiAgeAt(yStart) || '出生', ageB: kiwiAgeAt(yEnd), yEnd };
+}
+
+/* ---------- 年度回顧：做成 IG 圖片（4:5 輪播＋限時動態） ---------- */
+let igPhoto = null, igCrop = { fx: .5, fy: .5, z: 1 };   // 照片焦點（0~1）和放大倍數
+function openYearIg(D){
+  $('#mbox').innerHTML = `<h3>做成 IG 圖片</h3>
+    <label class="f"><span>封面照片（只用來做圖，不會上傳）</span><input type="file" accept="image/*" id="ig_ph"></label>
+    <div id="ig_crop" class="ig-crop hidden"><div class="ig-cv"><canvas id="ig_c1" width="480" height="430"></canvas><span>輪播封面</span></div><div class="ig-cv"><canvas id="ig_c2" width="300" height="206"></canvas><span>限動</span></div>
+      <label class="ig-z">${ic('search', 14)}<input type="range" id="ig_z" min="1" max="3" step="0.01" value="1"></label>
+      <div class="count" style="margin:2px 0 0">用手指拖曳照片調整位置，拉滑桿放大</div></div>
+    <label class="f"><span>最後一張想對 Kiwi 說的話（選填）</span><textarea id="ig_msg" placeholder="例：謝謝你這一年帶給我們好多笑聲">${esc(S['ig_msg_' + D.Y] || '')}</textarea></label>
+    <button type="button" class="btn" id="ig_go" style="width:100%">產生圖片</button>
+    <div id="ig_out" class="ig-out"></div>
+    <div class="mbtns"><span class="sp"></span><button type="button" class="btn ghost" id="ig_c">關閉</button></div>`;
+  $('#modal').classList.remove('hidden');
+  $('#ig_c').onclick = closeModal;
+  const drawCrop = () => { [['#ig_c1', 960, 860], ['#ig_c2', 960, 660]].forEach(([id, w, h]) => { const c = $(id), x = c.getContext('2d'); x.setTransform(c.width / w, 0, 0, c.height / h, 0, 0); x.clearRect(0, 0, w, h); igPhotoIn(x, 0, 0, w, h, 30); }); };
+  $('#ig_ph').onchange = e => { const f = e.target.files[0]; if (!f) return; const img = new Image();
+    img.onload = () => { igPhoto = img; igCrop = { fx: .5, fy: .5, z: 1 }; $('#ig_z').value = 1; $('#ig_crop').classList.remove('hidden'); drawCrop(); }; img.src = URL.createObjectURL(f); };
+  $('#ig_z').oninput = e => { igCrop.z = +e.target.value; drawCrop(); };
+  ['#ig_c1', '#ig_c2'].forEach(id => { const c = $(id); let st = null;
+    const pt = e => (e.touches ? e.touches[0] : e);
+    const down = e => { if (!igPhoto) return; const p = pt(e); st = { x: p.clientX, y: p.clientY, fx: igCrop.fx, fy: igCrop.fy }; if (e.cancelable) e.preventDefault(); };
+    const move = e => { if (!st) return; const p = pt(e), r = c.getBoundingClientRect();
+      // 拖動距離換算成照片上的比例（照片顯示寬度＝框寬 × 放大倍數 × 鋪滿比例）
+      const sc = Math.max(r.width / igPhoto.width, r.height / igPhoto.height) * igCrop.z;
+      igCrop.fx = Math.min(1, Math.max(0, st.fx - (p.clientX - st.x) / (igPhoto.width * sc)));
+      igCrop.fy = Math.min(1, Math.max(0, st.fy - (p.clientY - st.y) / (igPhoto.height * sc))); drawCrop(); if (e.cancelable) e.preventDefault(); };
+    const up = () => { st = null; };
+    c.addEventListener('touchstart', down, { passive: false }); c.addEventListener('touchmove', move, { passive: false }); c.addEventListener('touchend', up);
+    c.addEventListener('mousedown', down); window.addEventListener('mousemove', move); window.addEventListener('mouseup', up); });
+  $('#ig_go').onclick = async () => {
+    const msg = $('#ig_msg').value.trim();
+    if (msg !== (S['ig_msg_' + D.Y] || '')) saveSettings({ ...S, ['ig_msg_' + D.Y]: msg }).catch(() => {});
+    $('#ig_out').innerHTML = '<div class="count">產生中…</div>';
+    await igFonts(); try { await document.fonts.ready; } catch (_) {}
+    const posts = igPost(D, msg), story = igStory(D, msg);
+    const all = [...posts.map((c, i) => ({ c, n: `Kiwi ${D.Y} 回顧 ${i + 1}.png` })), { c: story, n: `Kiwi ${D.Y} 限動.png` }];
+    const blobs = await Promise.all(all.map(x => new Promise(r => x.c.toBlob(b => r(b), 'image/png'))));
+    const files = blobs.map((b, i) => new File([b], all[i].n, { type: 'image/png' }));
+    $('#ig_out').innerHTML = `<div class="count" style="margin:10px 0 6px">輪播 ${posts.length} 張（4:5）＋限時動態 1 張（9:16）</div>
+      <div class="ig-th">${all.map((x, i) => `<a download="${x.n}" href="${URL.createObjectURL(blobs[i])}"><img src="${URL.createObjectURL(blobs[i])}" alt=""><span>${i < posts.length ? '輪播 ' + (i + 1) : '限動'}</span></a>`).join('')}</div>
+      <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn" id="ig_sp" style="flex:1">分享／存到相簿（輪播）</button><button type="button" class="btn ghost" id="ig_ss">限動</button></div>
+      <div class="count" style="margin-top:6px">iPhone 會跳出分享選單，選「儲存 N 張影像」存到相簿，或直接選 Instagram；電腦版點縮圖就會下載</div>`;
+    const share = async fs => { if (navigator.canShare && navigator.canShare({ files: fs })) { try { await navigator.share({ files: fs }); } catch (_) {} }
+      else fs.forEach(f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); }); };
+    $('#ig_sp').onclick = () => share(files.slice(0, posts.length));
+    $('#ig_ss').onclick = () => share(files.slice(-1));
+  };
+}
+const IG = { bg:'#FBF8F1', card:'#FFFFFF', green:'#7C9A86', dg:'#56705F', lg:'#E7EEE8', clay:'#C9A27E', dc:'#8E6845', cl:'#F3E8DC', text:'#3F3A33', mute:'#9A8F80', line:'#ECE7DD',
+  sans:'"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif', serif:'"Noto Serif TC","Songti TC",serif', lora:'"Lora",serif' };
+// 做圖時才載入完整的宋體和 Lora（只有按「產生圖片」才下載）
+async function igFonts(){
+  if (!document.getElementById('igFontCss')){ const l = document.createElement('link'); l.id = 'igFontCss'; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&family=Lora:ital,wght@1,500&display=swap'; document.head.appendChild(l);
+    await new Promise(r => { l.onload = r; l.onerror = r; setTimeout(r, 4000); }); }
+  try { await Promise.all([document.fonts.load(`700 80px "Noto Serif TC"`, '這一年長大了一起做的事我們件事個地方月'), document.fonts.load(`600 40px "Noto Serif TC"`, 'Kiwi的這一年回顧'), document.fonts.load(`italic 500 100px "Lora"`, 'Kiwi 0123456789')]); } catch (_) {}
+}
+function igCanvas(w, h){ const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = IG.bg; x.fillRect(0, 0, w, h); x.textBaseline = 'alphabetic'; return [c, x]; }
+function igRR(x, X, Y, W, H, r){ x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); }
+function igPhotoIn(x, X, Y, W, H, r){
+  x.save(); igRR(x, X, Y, W, H, r); x.clip();
+  if (igPhoto){ const s = Math.max(W / igPhoto.width, H / igPhoto.height) * igCrop.z, w = igPhoto.width * s, h = igPhoto.height * s;
+    const ox = Math.min(0, Math.max(W - w, W / 2 - igCrop.fx * w)), oy = Math.min(0, Math.max(H - h, H / 2 - igCrop.fy * h));
+    x.drawImage(igPhoto, X + ox, Y + oy, w, h); }
+  else { x.fillStyle = IG.lg; x.fillRect(X, Y, W, H); x.fillStyle = IG.green; x.font = `600 40px ${IG.sans}`; x.textAlign = 'center'; x.fillText('（選一張照片放這裡）', X + W / 2, Y + H / 2); x.textAlign = 'left'; }
+  x.restore();
+}
+// 網站選單上那隻奇異鳥（同一組線條），size＝寬度
+function igKiwi(x, X, Y, size, col = IG.green, lw = 1.5){
+  x.save(); x.translate(X, Y); x.scale(size / 24, size / 24); x.strokeStyle = col; x.lineWidth = lw; x.lineCap = 'round'; x.lineJoin = 'round';
+  ['M6 10.4C6.4 8.6 8.6 8 10 8.8c2.5-1.6 7.6-1.8 9.8.8 1.8 2.2 1 6.2-2 7.8-2.6 1.4-6.8 1-8.6-1-1-1.2-1.2-2.6-1.6-3.8-.5-.2-1.2-.6-1.6-1.2',
+   'M6.3 10.2C4.9 11 3.5 13 2.6 15.7c1.2-1.9 2.6-3.3 4-4.1', 'M13 17.9l-.3 2.8M16.3 17.7l.2 3M11.4 20.8h2.2M15.3 20.8h2.2'].forEach(d => x.stroke(new Path2D(d)));
+  x.fillStyle = col; x.beginPath(); x.arc(9.1, 10.9, .75, 0, Math.PI * 2); x.fill(); x.restore();
+}
+// 「A → B」：箭頭自己畫，放在文字中間高度、箭頭頭部清楚；align 'left' 或 'center'
+// 「A ▸ B」：中間用小實心三角形，放在文字中間高度；align 'left' 或 'center'
+function igArrowText(x, a, b, X, base, size, align = 'left'){
+  const aw = x.measureText(a).width, bw = x.measureText(b).width, gap = size * .4, tw = size * .44, th = size * .52, tot = aw + gap * 2 + tw + bw;
+  const sx = align === 'center' ? X - tot / 2 : X, prev = x.textAlign; x.textAlign = 'left';
+  x.fillText(a, sx, base); x.fillText(b, sx + aw + gap * 2 + tw, base);
+  const cy = base - size * .36, tx = sx + aw + gap;
+  x.save(); x.globalAlpha = .75; x.beginPath(); x.moveTo(tx, cy - th / 2); x.lineTo(tx + tw, cy); x.lineTo(tx, cy + th / 2); x.closePath(); x.fill(); x.restore();
+  x.textAlign = prev; return tot;
+}
+function igWrap(x, t, maxW){ const out = []; let line = ''; for (const ch of String(t)) { if (x.measureText(line + ch).width > maxW && line) { out.push(line); line = ch; } else line += ch; } if (line) out.push(line); return out; }
+function igOne(x, t, maxW){ const L = igWrap(x, t, maxW); return L[0] + (L.length > 1 ? '…' : ''); }
+// 每張上方：小奇異鳥＋「2026・Kiwi 的這一年」，下面大標題
+function igHead(x, D, title, y = 150){
+  igKiwi(x, 66, y - 62, 52, IG.green, 1.6); x.fillStyle = IG.mute; x.font = `600 30px ${IG.sans}`; x.fillText(`${D.Y}・Kiwi 的這一年`, 128, y - 26);
+  x.fillStyle = IG.text; x.font = `700 76px ${IG.serif}`; x.fillText(title, 72, y + 100);
+  return y + 170;
+}
+function igFoot(x, w, h){ x.fillStyle = IG.mute; x.font = `500 24px ${IG.sans}`; x.textAlign = 'left'; x.fillText('Emi & Kiwi 日日 hibi', 72, h - 52); }
+function igStats(x, D, X, Y, W, ch = 250){
+  const items = [['身高', 'cm', D.grow.height], ['體重', 'kg', D.grow.weight], ['腳長', 'cm', D.grow.foot]], gap = 22, cw = (W - gap * 2) / 3;
+  items.forEach(([k, u, g], i) => { const cx = X + i * (cw + gap), mid = cx + cw / 2, fg = i === 1 ? IG.dc : IG.dg; igRR(x, cx, Y, cw, ch, 28); x.fillStyle = i === 1 ? IG.cl : IG.lg; x.fill();
+    // 全部置中：項目 → 數字＋單位 → 前後數字
+    // 三行等距：上下留白和行與行之間一樣
+    const fs = ch > 230 ? 76 : 64, hL = 22, hN = fs * .72, hC = 19, gp = (ch - hL - hN - hC) / 4;
+    const bL = Y + gp + hL, base = bL + gp + hN, bC = base + gp + hC;
+    x.textAlign = 'center'; x.fillStyle = IG.mute; x.font = `600 28px ${IG.sans}`; x.fillText(k, mid, bL);
+    const v = g ? `${g.d >= 0 ? '+' : ''}${g.d.toFixed(1)}` : '—';
+    x.font = `italic 500 ${fs}px ${IG.lora}`; const vw = x.measureText(v).width; x.font = `600 28px ${IG.sans}`; const uw = g ? x.measureText(u).width + 8 : 0;
+    x.textAlign = 'left'; x.fillStyle = fg; x.font = `italic 500 ${fs}px ${IG.lora}`; x.fillText(v, mid - (vw + uw) / 2, base);
+    if (g){ x.font = `600 28px ${IG.sans}`; x.fillText(u, mid - (vw + uw) / 2 + vw + 8, base); }
+    if (g){ x.fillStyle = IG.mute; x.font = `500 24px ${IG.sans}`; igArrowText(x, g.a.toFixed(1), g.b.toFixed(1), mid, bC, 24, 'center'); }
+    x.textAlign = 'left'; });
+  return Y + ch;
+}
+// 和網站「身高體重」同一款：身高綠線（左軸）、體重奶茶線（右軸）、圓點、格線、上方圖例
+function igChart(x, D, X, Y, W, H){
+  const pts = D.kmY.filter(r => r.height != null || r.weight != null); if (pts.length < 2) return;
+  const hs = pts.filter(r => r.height != null).map(r => num(r.height)), ws = pts.filter(r => r.weight != null).map(r => num(r.weight));
+  const N = 6, rng = (a, steps) => { const mn = Math.min(...a), mx = Math.max(...a);
+    for (const st of steps){ const lo = Math.floor(mn / st) * st; if (lo + st * N >= mx) return [lo, lo + st * N, st]; } const st = steps[steps.length - 1], lo = Math.floor(mn / st) * st; return [lo, lo + st * N, st]; };
+  const [hl, hh, hst] = hs.length ? rng(hs, [.5, 1, 2, 5, 10]) : [0, 6, 1], [wl, wh, wst] = ws.length ? rng(ws, [.1, .2, .5, 1, 2]) : [0, 6, 1];
+  // 圖例
+  x.font = `500 28px ${IG.sans}`; const lg = [['身高 cm', IG.green], ['體重 kg', IG.clay]]; let lx = X + W / 2 - 170;
+  lg.forEach(([t, c]) => { x.fillStyle = c; x.beginPath(); x.arc(lx, Y + 2, 13, 0, Math.PI * 2); x.fill(); x.fillStyle = IG.mute; x.fillText(t, lx + 22, Y + 12); lx += 190; });
+  const gx = X + 70, gw = W - 140, gy = Y + 50, gh = H - 110, n = pts.length, px = i => gx + (n === 1 ? gw / 2 : i / (n - 1) * gw);
+  x.strokeStyle = IG.line; x.lineWidth = 2; x.font = `500 24px ${IG.sans}`;
+  for (let k = 0; k <= N; k++){ const yy = gy + gh - k / N * gh; x.beginPath(); x.moveTo(gx, yy); x.lineTo(gx + gw, yy); x.stroke();
+    x.fillStyle = IG.mute; x.textAlign = 'right'; x.fillText(String(+(hl + hst * k).toFixed(1)), gx - 14, yy + 8);
+    x.textAlign = 'left'; x.fillText((wl + wst * k).toFixed(1), gx + gw + 14, yy + 8); }
+  const months = new Set(pts.map(r => r.measure_date.slice(5, 7))).size === n;
+  pts.forEach((r, i) => { x.beginPath(); x.moveTo(px(i), gy); x.lineTo(px(i), gy + gh); x.stroke();
+    if (n <= 8 || i % Math.ceil(n / 8) === 0 || i === n - 1){ x.fillStyle = IG.mute; x.textAlign = 'center';
+      x.fillText(months ? `${+r.measure_date.slice(5, 7)}月` : `${+r.measure_date.slice(5, 7)}/${+r.measure_date.slice(8)}`, px(i), gy + gh + 38); } });
+  x.textAlign = 'left';
+  const line = (k, lo, hi, col) => { const P = pts.map((r, i) => r[k] == null ? null : [px(i), gy + gh - (num(r[k]) - lo) / (hi - lo) * gh]).filter(Boolean);
+    x.strokeStyle = col; x.lineWidth = 7; x.lineJoin = 'round'; x.lineCap = 'round'; x.beginPath();
+    P.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.stroke();
+    P.forEach(p => { x.fillStyle = col; x.beginPath(); x.arc(p[0], p[1], 11, 0, Math.PI * 2); x.fill(); }); };
+  line('weight', wl, wh, IG.clay); line('height', hl, hh, IG.green);
+}
+function igPin(x, cx, cy, col = IG.clay){ x.fillStyle = col; x.beginPath(); x.arc(cx, cy - 6, 9, Math.PI, 0); x.lineTo(cx, cy + 10); x.closePath(); x.fill();
+  x.beginPath(); x.arc(cx, cy - 6, 9, 0, Math.PI * 2); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cy - 6, 3.5, 0, Math.PI * 2); x.fill(); }
+// 一起做的事：照月份分組（不需要日期）
+function igMonthBlocks(D){ const m = {}; D.acts.forEach(a => (m[a.m] ||= []).push(a)); return Object.keys(m).map(Number).sort((a, b) => a - b).map(k => ({ m: k, list: m[k] })); }
+function igDrawMonth(x, b, X, Y, W){
+  // 月份數字靠右對齊（1 和 12 的「月」字會在同一直線），底線和第一件事對齊
+  x.fillStyle = IG.dg; x.font = `italic 500 60px ${IG.lora}`; x.fillText(String(b.m), X + 4, Y + 44); const mw = x.measureText(String(b.m)).width;
+  x.fillStyle = IG.mute; x.font = `600 24px ${IG.sans}`; x.fillText('月', X + 4 + mw + 6, Y + 44);
+  let y = Y + 4;
+  b.list.forEach(a => { x.fillStyle = IG.text; x.font = `600 36px ${IG.sans}`; x.fillText(igOne(x, a.name, W - 136), X + 128, y + 40); y += 52;
+    if (a.loc){ igPin(x, X + 138, y + 22); x.fillStyle = IG.mute; x.font = `500 26px ${IG.sans}`; x.fillText(igOne(x, a.loc, W - 166), X + 156, y + 32); } y += 52 + 10; }); // 沒地點也留一樣的空間
+  y = Math.max(y, Y + 70);
+  x.strokeStyle = IG.line; x.lineWidth = 2; x.setLineDash([6, 8]); x.beginPath(); x.moveTo(X, y + 14); x.lineTo(X + W, y + 14); x.stroke(); x.setLineDash([]);
+  return y + 34;
+}
+const igMonthH = b => Math.max(4 + b.list.length * 114, 70) + 34;
+function igNumbers(x, D, X, Y, W, H){
+  const gap = 24, cw = (W - gap) / 2;
+  [[D.acts.length, '件事', '一起做了', IG.lg, IG.dg], [D.places, '個地方', '一起去了', IG.cl, IG.dc]].forEach(([n, u, k, bg, fg], i) => {
+    const cx = X + i * (cw + gap); igRR(x, cx, Y, cw, H, 36); x.fillStyle = bg; x.fill();
+    x.textAlign = 'center'; x.fillStyle = IG.mute; x.font = `600 30px ${IG.sans}`; x.fillText(k, cx + cw / 2, Y + 64);
+    const fs = H > 340 ? 180 : 130, base = Y + 104 + fs * .78;   // 數字和「件事」之間留空
+    x.fillStyle = fg; x.font = `italic 500 ${fs}px ${IG.lora}`; x.fillText(String(n), cx + cw / 2, base);
+    x.font = `700 38px ${IG.serif}`; x.fillText(u, cx + cw / 2, base + 76); x.textAlign = 'left'; });
+}
+// 「2026」斜體大字＋「Kiwi 的這一年」放同一排，回傳整排寬度
+function igTitleRow(x, D, X, Y, yS, tS){
+  x.fillStyle = IG.dg; x.font = `italic 500 ${yS}px ${IG.lora}`; x.fillText(D.Y, X, Y); const w1 = x.measureText(D.Y).width;
+  x.fillStyle = IG.text; x.font = `700 ${tS}px ${IG.serif}`; x.fillText('Kiwi 的這一年', X + w1 + tS * .45, Y - 4);
+  return w1 + tS * .45 + x.measureText('Kiwi 的這一年').width;
+}
+function igPost(D, msg){
+  const W = 1080, H = 1350, out = [];
+  // 1 封面
+  { const [c, x] = igCanvas(W, H); igPhotoIn(x, 60, 60, W - 120, 860, 44);
+    const tw1 = igTitleRow(x, D, 66, 1100, 130, 58);
+    x.font = `500 32px ${IG.sans}`; const tw = x.measureText(D.ageA + D.ageB).width + 32 * 1.2;
+    igRR(x, 72, 1176, tw + 44, 54, 27); x.fillStyle = IG.lg; x.fill(); x.fillStyle = IG.dg; igArrowText(x, D.ageA, D.ageB, 94, 1214, 32);
+    igKiwi(x, Math.min(66 + tw1 + 30, W - 250), 990, 190, IG.green, 1.3); out.push(c); }
+  // 2 成長
+  { const [c, x] = igCanvas(W, H); let y = igHead(x, D, '這一年長大了'); y = igStats(x, D, 72, y + 10, W - 144, 260);
+    igRR(x, 72, y + 36, W - 144, 1350 - y - 160, 32); x.fillStyle = IG.card; x.fill(); igChart(x, D, 96, y + 96, W - 192, 1350 - y - 220);
+    igFoot(x, W, H); out.push(c); }
+  // 3+ 一起做的事：照月份，一張放得下就放
+  // 兩欄：左欄排滿再排右欄，兩欄都滿就換下一張
+  const blocks = igMonthBlocks(D), CW = (W - 144 - 44) / 2, top = 350, room = H - top - 110, pages = [];
+  let pg = [[], []], col = 0, used = 0;
+  blocks.forEach(b => { const h = igMonthH(b); if (used + h > room && pg[col].length){ if (col === 0){ col = 1; used = 0; } else { pages.push(pg); pg = [[], []]; col = 0; used = 0; } } pg[col].push(b); used += h; });
+  if (pg[0].length || !pages.length) pages.push(pg);
+  pages.forEach((P, i) => { const [c, x] = igCanvas(W, H); igHead(x, D, '一起做的事');
+    if (!P[0].length){ x.fillStyle = IG.mute; x.font = `500 36px ${IG.sans}`; x.fillText('（年度計畫裡還沒有完成的活動）', 72, top + 60); }
+    P.forEach((L, k) => { let y = top; L.forEach(b => { y = igDrawMonth(x, b, 72 + k * (CW + 44), y, CW); }); });
+    igFoot(x, W, H); out.push(c); });
+  // 最後：數字
+  { const [c, x] = igCanvas(W, H); igKiwi(x, W / 2 - 90, 120, 180, IG.green, 1.3);
+    x.textAlign = 'center'; x.fillStyle = IG.text; x.font = `700 64px ${IG.serif}`; x.fillText(`${D.Y} 年，我們`, W / 2, 400); x.textAlign = 'left';
+    igNumbers(x, D, 72, 460, W - 144, 420);
+    if (msg){ x.textAlign = 'center'; x.fillStyle = IG.text; x.font = `600 40px ${IG.serif}`; igWrap(x, msg, W - 220).slice(0, 4).forEach((l, i) => x.fillText(l, W / 2, 990 + i * 62)); x.textAlign = 'left'; }
+    igFoot(x, W, H); out.push(c); }
+  out.forEach((c, i) => { const x = c.getContext('2d'); x.fillStyle = IG.mute; x.font = `500 24px ${IG.sans}`; x.textAlign = 'right'; x.fillText(`${i + 1} / ${out.length}`, W - 72, H - 52); x.textAlign = 'left'; });
+  return out;
+}
+function igStory(D, msg){
+  // 9:16；上下各留約 220px 給 IG 的名稱列和回覆框
+  const W = 1080, H = 1920, [c, x] = igCanvas(W, H);
+  igPhotoIn(x, 60, 200, W - 120, 660, 44);
+  const tw2 = igTitleRow(x, D, 66, 990, 110, 50);
+  x.fillStyle = IG.dg; x.font = `500 32px ${IG.sans}`; igArrowText(x, D.ageA, D.ageB, 74, 1070, 32);
+  igKiwi(x, Math.min(66 + tw2 + 30, W - 220), 880, 170, IG.green, 1.3);
+  let y = igStats(x, D, 60, 1110, W - 120, 220) + 24;
+  igNumbers(x, D, 60, y, W - 120, 320); y += 320;
+  if (msg){ x.textAlign = 'center'; x.fillStyle = IG.text; x.font = `600 34px ${IG.serif}`; x.fillText(igOne(x, msg, W - 160), W / 2, y + 62); x.textAlign = 'left'; }
+  return c;   // 限動不放浮水印：下方會被 IG 的回覆框蓋住
 }
 
 /* ---------- 待辦：專案（資料夾 → 項目 → 小步驟） ---------- */
