@@ -2323,13 +2323,13 @@ function igDrawMonth(x, b, X, Y, W){
   x.fillStyle = IG.dg; x.font = `italic 500 60px ${IG.lora}`; x.fillText(String(b.m), X + 4, Y + 44); const mw = x.measureText(String(b.m)).width;
   x.fillStyle = IG.mute; x.font = `600 24px ${IG.sans}`; x.fillText('月', X + 4 + mw + 6, Y + 44);
   let y = Y + 4;
-  b.list.forEach(a => { x.fillStyle = IG.text; x.font = `600 36px ${IG.sans}`; x.fillText(igOne(x, a.name, W - 136), X + 128, y + 40); y += 52;
-    if (a.loc){ igPin(x, X + 138, y + 22); x.fillStyle = IG.mute; x.font = `500 26px ${IG.sans}`; x.fillText(igOne(x, a.loc, W - 166), X + 156, y + 32); } y += 52 + 10; }); // 沒地點也留一樣的空間
+  b.list.forEach(a => { x.fillStyle = IG.text; x.font = `600 36px ${IG.sans}`; x.fillText(igOne(x, a.name, W - 136), X + 128, y + 38); y += 48;
+    if (a.loc){ igPin(x, X + 138, y + 18); x.fillStyle = IG.mute; x.font = `500 26px ${IG.sans}`; x.fillText(igOne(x, a.loc, W - 166), X + 156, y + 28); } y += 42 + 6; }); // 沒地點也留一樣的空間
   y = Math.max(y, Y + 70);
-  x.strokeStyle = IG.line; x.lineWidth = 2; x.setLineDash([6, 8]); x.beginPath(); x.moveTo(X, y + 14); x.lineTo(X + W, y + 14); x.stroke(); x.setLineDash([]);
-  return y + 34;
+  x.strokeStyle = IG.line; x.lineWidth = 2; x.setLineDash([6, 8]); x.beginPath(); x.moveTo(X, y + 6); x.lineTo(X + W, y + 6); x.stroke(); x.setLineDash([]);
+  return y + 26;
 }
-const igMonthH = b => Math.max(4 + b.list.length * 114, 70) + 34;
+const igMonthH = b => Math.max(4 + b.list.length * 96, 70) + 26;
 function igNumbers(x, D, X, Y, W, H){
   const gap = 24, cw = (W - gap) / 2;
   [[D.acts.length, '件事', '一起做了', IG.lg, IG.dg], [D.places, '個地方', '一起去了', IG.cl, IG.dc]].forEach(([n, u, k, bg, fg], i) => {
