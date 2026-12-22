@@ -499,7 +499,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.18';
+const VERSION = 'v4.18.1';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -2187,12 +2187,14 @@ function openYearIg(D){
     <div id="ig_crop" class="ig-crop hidden"><div class="ig-cv"><canvas id="ig_c1" width="480" height="430"></canvas><span>輪播封面</span></div><div class="ig-cv"><canvas id="ig_c2" width="300" height="206"></canvas><span>限動</span></div>
       <label class="ig-z">${ic('search', 14)}<input type="range" id="ig_z" min="1" max="3" step="0.01" value="1"></label>
       <div class="count" style="margin:2px 0 0">用手指拖曳照片調整位置，拉滑桿放大</div></div>
-    <label class="f"><span>最後一張想對 Kiwi 說的話（選填）</span><textarea id="ig_msg" placeholder="例：謝謝你這一年帶給我們好多笑聲">${esc(S['ig_msg_' + D.Y] || '')}</textarea></label>
+    <label class="f"><span>最後一張想對 Kiwi 說的話（選填）</span><textarea id="ig_msg" maxlength="60" placeholder="例：謝謝你這一年帶給我們好多笑聲">${esc(S['ig_msg_' + D.Y] || '')}</textarea></label>
+    <div class="count" style="margin:-8px 0 10px;display:flex;justify-content:space-between"><span>想斷在哪裡就按 Enter 換行</span><span id="ig_n">0 / 60</span></div>
     <button type="button" class="btn" id="ig_go" style="width:100%">產生圖片</button>
     <div id="ig_out" class="ig-out"></div>
     <div class="mbtns"><span class="sp"></span><button type="button" class="btn ghost" id="ig_c">關閉</button></div>`;
   $('#modal').classList.remove('hidden');
   $('#ig_c').onclick = closeModal;
+  const cnt = () => { $('#ig_n').textContent = `${[...$('#ig_msg').value.replace(/\n/g, '')].length} / 60`; }; $('#ig_msg').oninput = cnt; cnt();
   const drawCrop = () => { [['#ig_c1', 960, 860], ['#ig_c2', 960, 660]].forEach(([id, w, h]) => { const c = $(id), x = c.getContext('2d'); x.setTransform(c.width / w, 0, 0, c.height / h, 0, 0); x.clearRect(0, 0, w, h); igPhotoIn(x, 0, 0, w, h, 30); }); };
   $('#ig_ph').onchange = e => { const f = e.target.files[0]; if (!f) return; const img = new Image();
     img.onload = () => { igPhoto = img; igCrop = { fx: .5, fy: .5, z: 1 }; $('#ig_z').value = 1; $('#ig_crop').classList.remove('hidden'); drawCrop(); }; img.src = URL.createObjectURL(f); };
@@ -2262,6 +2264,29 @@ function igArrowText(x, a, b, X, base, size, align = 'left'){
   const cy = base - size * .36, tx = sx + aw + gap;
   x.save(); x.globalAlpha = .75; x.beginPath(); x.moveTo(tx, cy - th / 2); x.lineTo(tx + tw, cy); x.lineTo(tx, cy + th / 2); x.closePath(); x.fill(); x.restore();
   x.textAlign = prev; return tot;
+}
+// 最後那句話的斷行：照 Enter 分段；太長的段落平均分成幾行，標點不放行首、最後一行不會只剩一兩個字
+const IG_NOHEAD = '，。、！？：；」』）》〉…～,.!?:;)';
+function igLines(x, text, maxW, maxLines){
+  const out = [];
+  String(text).split(/\n/).map(t => t.trim()).filter(Boolean).forEach(par => {
+    const chars = [...par], full = x.measureText(par).width;
+    if (full <= maxW){ out.push(par); return; }
+    const k = Math.ceil(full / maxW), target = Math.min(maxW, full / k + x.measureText('字').width * .6);
+    let line = '';
+    chars.forEach((ch, i) => {
+      if (line && x.measureText(line + ch).width > target && !IG_NOHEAD.includes(ch)){
+        // 附近 8 個字內有逗號、句號，就斷在標點後面，比較好讀
+        const cut = Math.max(...[...'，。、！？；：,.!?;'].map(p => line.lastIndexOf(p)));
+        if (cut >= 0 && line.length - 1 - cut <= 8 && cut < line.length - 1){ out.push(line.slice(0, cut + 1)); line = line.slice(cut + 1) + ch; }
+        else { out.push(line); line = ch; }
+      } else line += ch;
+    });
+    if (line) out.push(line);
+  });
+  // 標點不放行首（保險：如果還有，就接回上一行）
+  for (let i = 1; i < out.length; i++) while (out[i] && IG_NOHEAD.includes(out[i][0])){ out[i - 1] += out[i][0]; out[i] = out[i].slice(1); }
+  return out.filter(Boolean).slice(0, maxLines);
 }
 function igWrap(x, t, maxW){ const out = []; let line = ''; for (const ch of String(t)) { if (x.measureText(line + ch).width > maxW && line) { out.push(line); line = ch; } else line += ch; } if (line) out.push(line); return out; }
 function igOne(x, t, maxW){ const L = igWrap(x, t, maxW); return L[0] + (L.length > 1 ? '…' : ''); }
@@ -2371,7 +2396,7 @@ function igPost(D, msg){
   { const [c, x] = igCanvas(W, H); igKiwi(x, W / 2 - 90, 120, 180, IG.green, 1.3);
     x.textAlign = 'center'; x.fillStyle = IG.text; x.font = `700 64px ${IG.serif}`; x.fillText(`${D.Y} 年，我們`, W / 2, 400); x.textAlign = 'left';
     igNumbers(x, D, 72, 460, W - 144, 420);
-    if (msg){ x.textAlign = 'center'; x.fillStyle = IG.text; x.font = `600 40px ${IG.serif}`; igWrap(x, msg, W - 220).slice(0, 4).forEach((l, i) => x.fillText(l, W / 2, 990 + i * 62)); x.textAlign = 'left'; }
+    if (msg){ x.textAlign = 'center'; x.fillStyle = IG.text; x.font = `600 36px ${IG.serif}`; igLines(x, msg, W - 220, 4).forEach((l, i) => x.fillText(l, W / 2, 990 + i * 58)); x.textAlign = 'left'; }
     igFoot(x, W, H); out.push(c); }
   out.forEach((c, i) => { const x = c.getContext('2d'); x.fillStyle = IG.mute; x.font = `500 24px ${IG.sans}`; x.textAlign = 'right'; x.fillText(`${i + 1} / ${out.length}`, W - 72, H - 52); x.textAlign = 'left'; });
   return out;
@@ -2385,7 +2410,7 @@ function igStory(D, msg){
   igKiwi(x, Math.min(66 + tw2 + 30, W - 220), 880, 170, IG.green, 1.3);
   let y = igStats(x, D, 60, 1110, W - 120, 220) + 24;
   igNumbers(x, D, 60, y, W - 120, 320); y += 320;
-  if (msg){ x.textAlign = 'center'; x.fillStyle = IG.text; x.font = `600 34px ${IG.serif}`; x.fillText(igOne(x, msg, W - 160), W / 2, y + 62); x.textAlign = 'left'; }
+  if (msg){ x.textAlign = 'center'; x.fillStyle = IG.text; x.font = `600 30px ${IG.serif}`; igLines(x, msg, W - 220, 3).forEach((l, i) => x.fillText(l, W / 2, y + 60 + i * 50)); x.textAlign = 'left'; }
   return c;   // 限動不放浮水印：下方會被 IG 的回覆框蓋住
 }
 
