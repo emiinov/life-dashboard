@@ -79,6 +79,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pt-yrw select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px!important;cursor:pointer;-webkit-appearance:none;appearance:none;border:0}
 .pt-box{position:relative;display:flex;gap:8px}
 .ky-m{display:flex;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}.ky-m:last-of-type{border-bottom:0}.ky-m>b{width:44px;flex:none;color:var(--green-d)}.ky-m>div{flex:1;min-width:0}
+.fcnt{font-size:12px;color:var(--muted);text-align:right;margin-top:3px}.fcnt.over{color:#B4534B;font-weight:600}
+.ky-n{width:100%;font-size:12.5px;color:#7A7064;line-height:1.5;white-space:pre-wrap}
 .ky-a{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;font-size:14px;padding:2px 0}.ky-a span{font-weight:600}.ky-a em{font-style:normal;font-size:12px;color:var(--muted)}.ky-a i{font-style:normal;font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:3px}
 .ig-crop{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:-4px 0 12px}.ig-cv{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--muted)}
 .ig-cv canvas{border-radius:10px;touch-action:none;cursor:grab;box-shadow:0 1px 4px rgba(0,0,0,.12);background:var(--bg)}#ig_c1{width:168px;height:150px}#ig_c2{width:168px;height:116px}
@@ -499,7 +501,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.18.2';
+const VERSION = 'v4.18.3';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -675,7 +677,7 @@ const T = {
     fields:[{k:'activity',l:'活動名稱',t:'text',req:1,wide:1},
       {k:'plan_year',l:'年份',t:'number',req:1,def:()=>Number(todayStr().slice(0,4))},{k:'month',l:'月份',t:'select',o:[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>[m,m+' 月']),req:1},
       {k:'location',l:'地點（店名、地址或 Google 地圖連結）',t:'text',wide:1},{k:'status',l:'狀態',t:'select',o:['想做','已排行程','完成'],def:'想做',req:1},
-      {k:'note',l:'備註',t:'area'},
+      {k:'note',l:'備註',t:'area',max:40,maxTip:'做成 IG 圖片時可能放不下'},
       {k:'act_date',l:'日期（選填，填了會自動對到月份）',t:'date'},{k:'remind_date',l:'提醒日期（會出現在總覽和 LINE 早安）',t:'date'}],
     card:r=>({t:r.activity, s:[r.act_date ? fmtDay(r.act_date) : `${r.plan_year}/${r.month} 月`, r.location].filter(Boolean).join(' · '), x:`<span class="tag ${r.status==='完成'?'':'gray'}">${esc(r.status)}</span>`}) },
   kiwi_size_changes: { label:'尺寸紀錄', icon:'👕', order:['change_date',false],
@@ -2151,7 +2153,7 @@ async function renderKiwiYear(el){
       <div class="card" style="grid-column:1/-1"><h3>${hl('sprout','成長變化')}</h3><div class="kpis">${stat('身高', 'cm', g.height, 1)}${stat('體重', 'kg', g.weight, 1)}${stat('腳長', 'cm', g.foot, 1)}</div>
         ${D.kmY.length > 1 ? chartBox('kyChart', 200) : ''}</div>
       <div class="card" style="grid-column:1/-1"><h3>${hl('calendar','一起做的事')}<span class="count" style="margin:0">${D.acts.length} 件・${D.places} 個地方</span></h3>
-        ${D.acts.length ? Object.keys(byM).sort((a, b) => a - b).map(m => `<div class="ky-m"><b>${m} 月</b><div>${byM[m].map(a => `<div class="ky-a"><span>${esc(a.name)}</span>${a.loc ? `<i>${ic('pin', 12)}${esc(a.loc)}</i>` : ''}</div>`).join('')}</div></div>`).join('')
+        ${D.acts.length ? Object.keys(byM).sort((a, b) => a - b).map(m => `<div class="ky-m"><b>${m} 月</b><div>${byM[m].map(a => `<div class="ky-a"><span>${esc(a.name)}</span>${a.loc ? `<i>${ic('pin', 12)}${esc(a.loc)}</i>` : ''}${a.note ? `<div class="ky-n">${esc(a.note)}</div>` : ''}</div>`).join('')}</div></div>`).join('')
           : '<div class="empty">年度計畫裡還沒有「完成」的活動</div>'}
         <div class="count" style="margin-top:8px">來自 Kiwi → 年度計畫裡狀態是「完成」的項目</div></div>
     </div>`;
@@ -2174,8 +2176,8 @@ function kiwiYearData(Y, km, pl){
     grow[k] = { a: num(a[k]), b: num(b[k]), d: num(b[k]) - num(a[k]) }; });
   const clean = v => String(v || '').replace(/https?:\/\/\S+/g, '').trim();
   const acts = pl.filter(r => String(r.plan_year) === Y && r.status === '完成')
-    .map(r => ({ m: r.act_date ? +r.act_date.slice(5, 7) : r.month, d: r.act_date || null, name: r.activity, loc: clean(r.location) }))
-    .sort((a, b) => a.m - b.m || (a.d || '').localeCompare(b.d || ''));
+    .map(r => ({ m: r.act_date ? +r.act_date.slice(5, 7) : r.month, d: r.act_date || null, name: r.activity, loc: clean(r.location), note: String(r.note || '').trim(), o: r.sort_order ?? 9999, id: r.id }))
+    .sort((a, b) => a.m - b.m || a.o - b.o || (a.d || '').localeCompare(b.d || '') || a.id - b.id);
   return { Y, kmY, grow, acts, places: new Set(acts.map(a => a.loc).filter(Boolean)).size, ageA: kiwiAgeAt(yStart) || '出生', ageB: kiwiAgeAt(yEnd), yEnd };
 }
 
@@ -2189,6 +2191,7 @@ function openYearIg(D){
       <div class="count" style="margin:2px 0 0">用手指拖曳照片調整位置，拉滑桿放大</div></div>
     <label class="f"><span>最後一張想對 Kiwi 說的話（選填）</span><textarea id="ig_msg" maxlength="60" placeholder="例：謝謝你這一年帶給我們好多笑聲">${esc(S['ig_msg_' + D.Y] || '')}</textarea></label>
     <div class="count" style="margin:-8px 0 10px;display:flex;justify-content:space-between"><span>想斷在哪裡就按 Enter 換行</span><span id="ig_n">0 / 60</span></div>
+    ${(() => { const L = D.acts.filter(a => [...a.note].length > 40); return L.length ? `<div class="note" style="margin:0 0 10px;background:#F3DEDA">有 ${L.length} 件活動的備註超過 40 字，圖片上可能放不下：${L.map(a => esc(a.name)).join('、')}（到年度計畫修改）</div>` : ''; })()}
     <button type="button" class="btn" id="ig_go" style="width:100%">產生圖片</button>
     <div id="ig_out" class="ig-out"></div>
     <div class="mbtns"><span class="sp"></span><button type="button" class="btn ghost" id="ig_c">關閉</button></div>`;
@@ -2343,18 +2346,25 @@ function igPin(x, cx, cy, col = IG.clay){ x.fillStyle = col; x.beginPath(); x.ar
   x.beginPath(); x.arc(cx, cy - 6, 9, 0, Math.PI * 2); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cy - 6, 3.5, 0, Math.PI * 2); x.fill(); }
 // 一起做的事：照月份分組（不需要日期）
 function igMonthBlocks(D){ const m = {}; D.acts.forEach(a => (m[a.m] ||= []).push(a)); return Object.keys(m).map(Number).sort((a, b) => a - b).map(k => ({ m: k, list: m[k] })); }
-function igDrawMonth(x, b, X, Y, W){
+function igDrawMonth(x, b, X, Y, W, inline){
   // 月份數字靠右對齊（1 和 12 的「月」字會在同一直線），底線和第一件事對齊
   x.fillStyle = IG.dg; x.font = `italic 500 60px ${IG.lora}`; x.fillText(String(b.m), X + 4, Y + 44); const mw = x.measureText(String(b.m)).width;
   x.fillStyle = IG.mute; x.font = `600 24px ${IG.sans}`; x.fillText('月', X + 4 + mw + 6, Y + 44);
   let y = Y + 4;
-  b.list.forEach(a => { x.fillStyle = IG.text; x.font = `600 36px ${IG.sans}`; x.fillText(igOne(x, a.name, W - 136), X + 128, y + 38); y += 48;
-    if (a.loc){ igPin(x, X + 138, y + 18); x.fillStyle = IG.mute; x.font = `500 26px ${IG.sans}`; x.fillText(igOne(x, a.loc, W - 166), X + 156, y + 28); } y += 42 + 6; }); // 沒地點也留一樣的空間
+  // 行距：名稱 52、地點 46、備註每行 42，活動之間再空 18
+  b.list.forEach((a, i) => { if (i) y += 18; x.fillStyle = IG.text; x.font = `600 36px ${IG.sans}`;
+    if (inline){ // 一欄：地點接在活動名稱同一排
+      const nm = igOne(x, a.name, (W - 136) * (a.loc ? .6 : 1)); x.fillText(nm, X + 128, y + 40); const nw = x.measureText(nm).width;
+      if (a.loc){ const lx = X + 128 + nw + 28; igPin(x, lx + 10, y + 30); x.fillStyle = IG.mute; x.font = `500 26px ${IG.sans}`; x.fillText(igOne(x, a.loc, X + W - lx - 30), lx + 28, y + 39); }
+      y += 62;
+    } else { x.fillText(igOne(x, a.name, W - 136), X + 128, y + 40); y += 52;
+      if (a.loc){ igPin(x, X + 138, y + 20); x.fillStyle = IG.mute; x.font = `500 26px ${IG.sans}`; x.fillText(igOne(x, a.loc, W - 166), X + 156, y + 30); } y += 46; } // 兩欄：沒地點也留一樣的空間
+    if (a.note){ x.fillStyle = '#6E655A'; x.font = `500 27px ${IG.sans}`; y += 4; igLines(x, a.note, W - 136, 3).forEach(l => { x.fillText(l, X + 128, y + 30); y += 42; }); } });
   y = Math.max(y, Y + 70);
-  x.strokeStyle = IG.line; x.lineWidth = 2; x.setLineDash([6, 8]); x.beginPath(); x.moveTo(X, y + 6); x.lineTo(X + W, y + 6); x.stroke(); x.setLineDash([]);
-  return y + 26;
+  x.strokeStyle = IG.line; x.lineWidth = 2; x.setLineDash([6, 8]); x.beginPath(); x.moveTo(X, y + 14); x.lineTo(X + W, y + 14); x.stroke(); x.setLineDash([]);
+  return y + 40;
 }
-const igMonthH = b => Math.max(4 + b.list.length * 96, 70) + 26;
+const igMonthH = (b, x, W, inline) => { let h = 4; b.list.forEach((a, i) => { h += (i ? 18 : 0) + (inline ? 62 : 98); if (a.note){ x.font = `500 27px ${IG.sans}`; h += 4 + igLines(x, a.note, W - 136, 3).length * 42; } }); return Math.max(h, 70) + 40; };
 function igNumbers(x, D, X, Y, W, H){
   const gap = 24, cw = (W - gap) / 2;
   [[D.acts.length, '件事', '一起做了', IG.lg, IG.dg], [D.places, '個地方', '一起去了', IG.cl, IG.dc]].forEach(([n, u, k, bg, fg], i) => {
@@ -2384,13 +2394,15 @@ function igPost(D, msg){
     igFoot(x, W, H); out.push(c); }
   // 3+ 一起做的事：照月份，一張放得下就放
   // 兩欄：左欄排滿再排右欄，兩欄都滿就換下一張
-  const blocks = igMonthBlocks(D), CW = (W - 144 - 44) / 2, top = 350, room = H - top - 110, pages = [];
-  let pg = [[], []], col = 0, used = 0;
-  blocks.forEach(b => { const h = igMonthH(b); if (used + h > room && pg[col].length){ if (col === 0){ col = 1; used = 0; } else { pages.push(pg); pg = [[], []]; col = 0; used = 0; } } pg[col].push(b); used += h; });
+  // 有備註就排成一欄（備註才放得下），沒有就兩欄
+  const blocks = igMonthBlocks(D), one = D.acts.some(a => a.note), NC = one ? 1 : 2, CW = one ? W - 144 : (W - 144 - 44) / 2, top = 350, room = H - top - 110, pages = [];
+  const [, mx] = igCanvas(10, 10);
+  let pg = Array.from({ length: NC }, () => []), col = 0, used = 0;
+  blocks.forEach(b => { const h = igMonthH(b, mx, CW, one); if (used + h > room && pg[col].length){ if (col < NC - 1){ col++; used = 0; } else { pages.push(pg); pg = Array.from({ length: NC }, () => []); col = 0; used = 0; } } pg[col].push(b); used += h; });
   if (pg[0].length || !pages.length) pages.push(pg);
   pages.forEach((P, i) => { const [c, x] = igCanvas(W, H); igHead(x, D, '一起做的事');
     if (!P[0].length){ x.fillStyle = IG.mute; x.font = `500 36px ${IG.sans}`; x.fillText('（年度計畫裡還沒有完成的活動）', 72, top + 60); }
-    P.forEach((L, k) => { let y = top; L.forEach(b => { y = igDrawMonth(x, b, 72 + k * (CW + 44), y, CW); }); });
+    P.forEach((L, k) => { let y = top; L.forEach(b => { y = igDrawMonth(x, b, 72 + k * (CW + 44), y, CW, one); }); });
     igFoot(x, W, H); out.push(c); });
   // 最後：數字
   { const [c, x] = igCanvas(W, H); igKiwi(x, W / 2 - 90, 120, 180, IG.green, 1.3);
@@ -2674,7 +2686,7 @@ async function renderKiwiPlans(el){
   const yr = rows.filter(r => r.plan_year === planYear);
   const done = yr.filter(r => r.status === '完成').length;
   const birth = parseYmd(S.kiwi_birthday); const ageLabel = planYear - birth.getFullYear();
-  const item = r => `<div class="pitem" data-pl="${r.id}" style="cursor:pointer">
+  const item = r => `<div class="pitem" data-pl="${r.id}" data-sk="${r.id}" style="cursor:pointer;position:relative;padding-right:34px"><span class="grip" style="position:absolute;right:8px;top:10px">⋮⋮</span>
       <div class="row" style="border:0;padding:0;align-items:flex-start"><div class="l" style="min-width:0">
         <div style="font-weight:600;color:var(--text)">${esc(r.activity)}</div>
         ${r.act_date || r.location ? `<div class="count" style="margin:2px 0 0;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center">${r.act_date ? `<span>🗓 ${md(r.act_date)}</span>` : ''}${locA(r.location)}</div>` : ''}
@@ -2688,16 +2700,19 @@ async function renderKiwiPlans(el){
     <div class="card" style="margin-bottom:14px"><h3>${hl('calendar', `${planYear} 年・Kiwi ${ageLabel} 歲這一年`)}</h3>
       <div class="bar" style="margin:4px 0 6px"><i style="width:${yr.length ? done / yr.length * 100 : 0}%"></i></div>
       <div class="count" style="margin:0">完成 ${done} / ${yr.length} 項</div></div>
-    <div class="grid">${Array.from({ length: 12 }, (_, i) => i + 1).map(m => { const L = yr.filter(r => r.month === m).sort((a, b) => (a.act_date || '9999').localeCompare(b.act_date || '9999'));
+    <div class="grid">${Array.from({ length: 12 }, (_, i) => i + 1).map(m => { const L = yr.filter(r => r.month === m).sort((a, b) => (a.sort_order ?? 9999) - (b.sort_order ?? 9999) || (a.act_date || '9999').localeCompare(b.act_date || '9999') || a.id - b.id);
       const cur = planYear === thisY && m === Number(t.slice(5, 7));
       return `<div class="card" ${cur ? 'style="outline:2px solid var(--green)"' : ''}><h3>${m} 月 ${cur ? '<span class="tag">這個月</span>' : ''}</h3>
-        ${L.map(item).join('') || '<div class="count" style="margin:0">還沒有安排</div>'}
+        ${L.length ? `<div class="pl-list" data-m="${m}">${L.map(item).join('')}</div>` : '<div class="count" style="margin:0">還沒有安排</div>'}
         <button type="button" class="linkbtn" data-plopen="${m}">＋ 新增</button>
         <div class="step-add hidden" data-plbox="${m}" style="margin-top:6px"><input class="inp" data-pladd="${m}" placeholder="想帶 Kiwi 做什麼？"><button type="button" class="btn sm" data-plbtn="${m}">加入</button></div></div>`; }).join('')}</div>`;
   const re = () => renderKiwiPlans(el);
   $('#plYear').onchange = e => { planYear = Number(e.target.value); re(); };
   $('#plNew').onclick = () => openForm('kiwi_plans', null, re, { plan_year: planYear, month: Number(t.slice(5, 7)) });
-  el.querySelectorAll('[data-pl]').forEach(c => c.onclick = e => { if (e.target.closest('button')) return; openView('kiwi_plans', rows.find(r => r.id === +c.dataset.pl), re); });
+  // 每個月裡可以按住 ⋮⋮ 拖曳排順序（IG 圖也照這個順序）
+  el.querySelectorAll('.pl-list').forEach(box => makeSortable(box, '.pitem', async keys => {
+    await Promise.all(keys.map((k, i) => sb.from('kiwi_plans').update({ sort_order: i + 1 }).eq('id', +k))); toast('順序已更新 ✓'); re(); }));
+  el.querySelectorAll('[data-pl]').forEach(c => c.onclick = e => { if (e.target.closest('button,.grip')) return; openView('kiwi_plans', rows.find(r => r.id === +c.dataset.pl), re); });
   el.querySelectorAll('[data-plopen]').forEach(b => b.onclick = () => { const m = +b.dataset.plopen, past = planYear < thisY || (planYear === thisY && m < Number(t.slice(5, 7)));
     openForm('kiwi_plans', null, re, { plan_year: planYear, month: m, status: past ? '完成' : '想做' }); });
   const add = async m => { const inp = el.querySelector(`[data-pladd="${m}"]`); const v = inp.value.trim(); if (!v) return;
@@ -3138,6 +3153,10 @@ async function deleteSelected(tab, sec){
 const parseMonths = v => [...new Set(String(v ?? '').split(/[^0-9]+/).map(Number).filter(n => n >= 1 && n <= 12))].sort((a, b) => a - b);
 document.addEventListener('click', e => { const b = e.target.closest('.mchips [data-mm]'); if (!b) return;
   b.classList.toggle('on'); const box = b.parentElement; $('#' + box.dataset.for).value = [...box.querySelectorAll('.on')].map(x => x.dataset.mm).join(','); });
+// 有字數建議的欄位：打字時更新「12 / 40」，超過變紅並提醒
+document.addEventListener('input', e => { const c = document.querySelector(`.fcnt[data-for="${e.target.id}"]`); if (!c) return;
+  const n = [...e.target.value].length, mx = +c.dataset.max, over = n > mx;
+  c.classList.toggle('over', over); c.textContent = over ? `${n} / ${mx}　超過 ${n - mx} 字${c.dataset.tip ? '，' + c.dataset.tip : ''}` : `${n} / ${mx}`; });
 const optsOf = f => (typeof f.o === 'function' ? f.o() : f.o) || [];
 function inputHtml(f, v){
   const id = 'f_' + f.k; const val = v ?? '';
@@ -3151,7 +3170,7 @@ function inputHtml(f, v){
     const opts = optsOf(f).map(o => Array.isArray(o) ? o : [o, o]);
     if (val !== '' && val != null && !opts.some(([k]) => String(k) === String(val))) opts.push([val, val]);
     inp = `<select id="${id}">${f.req ? '' : '<option value="">—</option>'}${opts.map(([k,l]) => `<option value="${esc(k)}" ${String(k)===String(val)?'selected':''}>${esc(l)}</option>`).join('')}${f.custom ? '<option value="__new__">＋ 新增分類…</option>' : ''}</select>`;
-  } else if (f.t === 'area') inp = `<textarea id="${id}">${esc(val)}</textarea>`;
+  } else if (f.t === 'area') inp = `<textarea id="${id}">${esc(val)}</textarea>${f.max ? `<div class="fcnt ${[...String(val)].length > f.max ? 'over' : ''}" data-for="${id}" data-max="${f.max}" data-tip="${esc(f.maxTip || '')}">${[...String(val)].length} / ${f.max}</div>` : ''}`;
   else {
     const type = f.dateOnly ? 'date' : ({date:'date', time:'time', number:'number', datetime:'datetime-local', month:'month'}[f.t] || 'text');
     let vv = val;
