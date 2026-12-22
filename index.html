@@ -499,7 +499,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.18.1';
+const VERSION = 'v4.18.2';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -2136,7 +2136,7 @@ let kiwiYear = null;
 async function renderKiwiYear(el){
   const [km, pl] = await Promise.all([q('kiwi_measurements', x => x.order('measure_date')), q('kiwi_plans', x => x.order('month'))]);
   const T = todayStr(), nowY = T.slice(0, 4);
-  const years = [...new Set([...km.map(r => r.measure_date.slice(0, 4)), ...pl.filter(r => r.status === '完成').map(r => String(r.plan_year))])].filter(y => y <= nowY).sort().reverse();
+  const years = [...new Set([...km.map(r => r.measure_date.slice(0, 4)), ...pl.filter(r => r.status === '完成').map(r => String(r.plan_year))])].filter(y => y <= nowY && y >= '2026').sort().reverse();   // 年度回顧從 2026 開始做
   if (!years.includes(nowY) && Number(T.slice(5, 7)) === 12) years.unshift(nowY);
   if (!years.length){ el.innerHTML = '<div class="empty">還沒有紀錄</div>'; return; }
   kiwiYear = years.includes(kiwiYear) ? kiwiYear : years[0];
