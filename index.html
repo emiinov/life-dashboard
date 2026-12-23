@@ -467,15 +467,16 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
 .cal-w{text-align:center;font-size:12px;color:var(--muted);padding:2px 0}
 .cal-c{min-height:78px;background:var(--bg);border-radius:10px;padding:4px 5px;cursor:pointer;overflow:hidden;border:1.5px solid transparent}
 .cal-c.empty{background:transparent;cursor:default}
-.cal-c.today .cal-n{background:var(--green);color:#fff;border-radius:20px;display:inline-block;min-width:22px;text-align:center}
+.cal-c.today .cal-n{background:var(--green);color:#fff;border-radius:20px;display:block;width:fit-content;min-width:22px;text-align:center;box-sizing:border-box}
 .cal-c.on{border-color:var(--green)}
-.cal-n{font-size:12px;font-weight:600;margin-bottom:2px;padding:0 3px}
+.cal-n{font-size:12px;font-weight:600;margin-bottom:2px;padding:0 3px;height:19px;line-height:19px}
 .cal-c.holi:not(.today) .cal-n{color:#B5544A}
 .cal-c.holi{background:#F8ECEA}
 .cal-h{font-size:10px;line-height:1.3;color:#B5544A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px;margin-bottom:2px}
 .cal-c.mkwk .cal-h{color:var(--muted)}
 .cal-e{font-size:11px;line-height:1.35;background:var(--green-l);color:var(--green-d);border-radius:5px;padding:1px 4px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal-e{background:#EFE3D2;color:#7A5A3C}
+.cal-e.span{border-radius:0;margin-left:-6.5px;margin-right:-6.5px;padding-left:6px;text-overflow:clip}.cal-e.span.s{margin-left:0;border-radius:5px 0 0 5px;padding-left:4px}.cal-e.span.e{margin-right:0;border-radius:0 5px 5px 0}.cal-e.span.s.e{border-radius:5px}
 .cal-e.k{background:var(--green-l);color:var(--green-d)}.cal-e.a{background:#EEEBE4;color:var(--muted)}
 .cal-e.td{background:transparent;color:#7A5A3C;padding:1px 2px}.cal-e.td.k{color:var(--green-d)}
 .cal-e.td::before{content:'';display:inline-block;margin-right:3px;vertical-align:-1px;box-sizing:border-box;width:8px;height:8px;border:1.4px solid #C9A27E;border-radius:2.5px}.cal-e.td.k::before{border-color:#7C9A86}
@@ -490,7 +491,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
 .tdck{width:20px;height:20px;border-radius:6px;border:1.8px solid #C9A27E;background:transparent;flex:none;margin-right:8px;cursor:pointer;padding:0;vertical-align:-5px}.tdck.k{border-color:#8FAE99}.tdck:hover{background:var(--clay-l)}
 .rp-end{font-size:11.5px;color:var(--muted);margin-left:4px}
 .cal-more{font-size:10.5px;color:var(--muted);padding-left:3px}
-@media (max-width:860px){.cal-c{min-height:58px;padding:3px}.cal-e{font-size:9.5px;padding:0 3px}.card[style*="span 2"]{grid-column:auto!important}}
+@media (max-width:860px){.cal-c{min-height:58px;padding:3px}.cal-e{font-size:9.5px;padding:0 3px}.cal-e.span{margin-left:-4.5px;margin-right:-4.5px}.cal-e.span.s{margin-left:0}.cal-e.span.e{margin-right:0}.card[style*="span 2"]{grid-column:auto!important}}
 </style>
 </head>
 <body>
@@ -525,7 +526,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.19';
+const VERSION = 'v4.20';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -639,8 +640,8 @@ const SPORT_ST_LIST = ['未開始','上課中','暫停','完成'];
 const T = {
   events: { label:'行程', icon:'📅', order:['event_date',true],
     fields:[
-      {k:'event_date',l:'日期',t:'date',req:1},{k:'title',l:'標題',t:'text',req:1},
-      {k:'start_time',l:'開始時間',t:'time'},{k:'end_time',l:'結束時間',t:'time'},
+      {k:'event_date',l:'開始日期',t:'date',req:1},{k:'end_date',l:'結束日期（一天以上才填）',t:'date'},{k:'title',l:'標題',t:'text',req:1,wide:1},
+      {k:'start_time',l:'開始時間（第一天）',t:'time'},{k:'end_time',l:'結束時間（最後一天）',t:'time'},
       {k:'who',l:'對象',t:'select',o:WHO,def:'我'},{k:'category',l:'分類',t:'select',o:()=>S.event_categories,custom:'event_categories'},
       {k:'location',l:'地點（店名，或貼 Google 地圖分享連結）',t:'text',wide:1},
       {k:'repeat_rule',l:'重複',t:'select',o:REPEAT,def:'none'},{k:'repeat_months',l:'每幾個月（選「每 N 個月」時填）',t:'number'},{k:'repeat_until',l:'重複到哪天（選填，空白＝一直重複）',t:'date'},
@@ -648,7 +649,7 @@ const T = {
       {k:'_next',l:'下次日期（回診、疫苗、塗氟等，填了會自動排進行程）',t:'date',virtual:1,wide:1}],
     sort:(a,b)=>{ const t=todayStr(), fa=a.event_date>=t, fb=b.event_date>=t;
       if(fa!==fb) return fa?-1:1; return fa ? a.event_date.localeCompare(b.event_date) : b.event_date.localeCompare(a.event_date); },
-    card:r=>({t:r.title, s:[md(r.event_date), r.start_time?.slice(0,5)].filter(Boolean).join(' · '), h:locA(r.location),
+    card:r=>({t:r.title, s:[evMulti(r) ? `${md(r.event_date)} ～ ${md(r.end_date)}（${evLen(r)} 天）` : md(r.event_date), r.start_time?.slice(0,5)].filter(Boolean).join(' · '), h:locA(r.location),
       x:`<span class="tag ${r.who==='Kiwi'?'kw':'me'}">${esc(r.who)}</span>${r.category?`<span class="tag gray">${esc(r.category)}</span>`:''}${r.repeat_rule&&r.repeat_rule!=='none'&&r.repeat_until?`<span class="rp-end">重複到 ${md(r.repeat_until)}</span>`:''}`, done:r.is_done}) },
   anniversaries: { label:'生日紀念日', icon:'🎂', order:['the_date',true],
     fields:[{k:'title',l:'名稱',t:'text',req:1},{k:'the_date',l:'日期（含年份）',t:'date',req:1},
@@ -815,9 +816,13 @@ function occursOn(e, day){
     case 'every_n_months': { const n = num(e.repeat_months) || 1; const mm = (d.getFullYear()-a.getFullYear())*12 + d.getMonth()-a.getMonth();
       return a.getDate() === d.getDate() && mm % n === 0; }
     case 'yearly': return a.getMonth() === d.getMonth() && a.getDate() === d.getDate();
-    default: return e.event_date === day;
+    default: return evMulti(e) ? day <= e.end_date : e.event_date === day;
   }
 }
+// 多天的行程（有結束日、不重複）
+const evMulti = e => !!(e && e.end_date && e.end_date > e.event_date && (!e.repeat_rule || e.repeat_rule === 'none'));
+const evLen = e => dayDiff(e.event_date, e.end_date) + 1;
+const evRange = e => `${md(e.event_date).replace(/（.*/, '')}–${md(e.end_date).replace(/（.*/, '')}`;
 function upcoming(events, days){
   const out = []; const t = new Date();
   for (let i = 0; i < days; i++){ const day = ymd(addDays(t, i));
@@ -965,7 +970,7 @@ async function renderHome(){
   const range = monthRange();
   const q = (tb, f) => f(sb.from(tb).select('*'));
   const res = await Promise.all([
-    q('events', x=>x.or(`event_date.gte.${t},repeat_rule.neq.none`)),
+    q('events', x=>x.or(`event_date.gte.${ymd(addDays(parseYmd(t), -60))},repeat_rule.neq.none`)),
     q('todos', x=>x.neq('status','完成').is('parent_id', null)),
     q('anniversaries', x=>x),
     q('health_daily', x=>x.order('log_date',{ascending:false}).limit(60)),
@@ -1007,7 +1012,7 @@ async function renderHome(){
   const todayDue = td.filter(x => !x.project_id && x.todo_type !== '待買' && x.due_date && x.due_date <= t).length;
   const hello = `<div class="card hello"><div class="hl-top"><div><div style="opacity:.9;font-size:14px">今天</div><div class="big">${md(t)}</div>
       <div style="margin-top:4px;font-size:14px">Kiwi 今天 <b>${age || '—'}</b></div></div><div id="wx" class="wx"></div></div>
-    <div class="hl-ev">${todayEv.length ? todayEv.map(e => `<div class="hl-row" data-go="events" style="cursor:pointer"><span class="hl-time">${e.start_time ? e.start_time.slice(0,5) : '全天'}</span><span class="hl-t">${esc(e.title)}${e.who==='Kiwi'?' <span class="hl-tag">Kiwi</span>':''}${e.location ? `<span class="hl-loc">📍 ${esc(locLabel(e.location))}</span>` : ''}</span></div>`).join('')
+    <div class="hl-ev">${todayEv.length ? todayEv.map(e => `<div class="hl-row" data-go="events" style="cursor:pointer"><span class="hl-time">${e.start_time && (!evMulti(e) || e.event_date === t) ? e.start_time.slice(0,5) : '全天'}</span><span class="hl-t">${esc(e.title)}${evMulti(e) ? ` <span class="hl-tag">第 ${dayDiff(e.event_date, t) + 1} / ${evLen(e)} 天</span>` : ''}${e.who==='Kiwi'?' <span class="hl-tag">Kiwi</span>':''}${e.location ? `<span class="hl-loc">📍 ${esc(locLabel(e.location))}</span>` : ''}</span></div>`).join('')
       : '<div class="hl-none">今天沒有行程，好好休息 🌿</div>'}</div>
     ${todayDue ? `<div class="hl-foot" data-go="todos" style="cursor:pointer">✅ 今天到期的待辦 ${todayDue} 項 ›</div>` : ''}</div>`;
 
@@ -1018,10 +1023,10 @@ async function renderHome(){
     <button class="btn sm ghost" data-q="exercises">＋ 運動</button><button class="btn sm ghost" data-q="kiwi_measurements">＋ Kiwi 測量</button></div></div>`;
 
   // 1-2 行程
-  const up = upcoming(ev, 8).filter(e => e._day !== t);
+  const upSeen = new Set(todayEv.filter(evMulti).map(e => e.id)), up = upcoming(ev, 8).filter(e => e._day !== t && !(evMulti(e) && (upSeen.has(e.id) || !upSeen.add(e.id))));
   const evCard = `<div class="card"><h3>${hl('calendar','接下來 7 天')} <span class="more" data-go="events">全部 ›</span></h3>${
     up.length ? up.slice(0,8).map(e => `<div class="row"><div class="l"><span class="wdot ${e.who==='Kiwi'?'k':''}"></span>${esc(e.title)}${e.who==='Kiwi'?' <span class="tag kw">Kiwi</span>':''}</div>
-      <div class="r">${md(e._day)}${e.start_time?' '+e.start_time.slice(0,5):''}</div></div>`).join('') : '<div class="empty">接下來 7 天沒有行程</div>'}</div>`;
+      <div class="r">${evMulti(e) ? `${evRange(e)}（${evLen(e)} 天）` : md(e._day)}${e.start_time && e._day === e.event_date ? ' '+e.start_time.slice(0,5) : ''}</div></div>`).join('') : '<div class="empty">接下來 7 天沒有行程</div>'}</div>`;
 
   // 1-3 待辦：逾期 → 今天 → 7 天內到期 → 進行中 → 高優先 → 其他未完成（我的待辦全部都會排進來，不會漏掉）
   const tdDays = x => x.due_date ? Math.round((parseYmd(x.due_date) - parseYmd(t)) / 864e5) : null;
@@ -1855,7 +1860,7 @@ async function calTodoDone(id, redraw){
   if (error) return toast('更新失敗：' + error.message);
   toast('待辦完成 ✓', async () => { await sb.from('todos').update({ status: '未開始', done_at: null }).eq('id', id); redraw(); }); redraw();
 }
-const calEvRow = x => `<div class="row ${x.e ? 'clk' : ''}" data-id="${x.e ? x.e.id : ''}"><div class="l">${x.anniv ? '' : `<span class="wdot ${x.who === 'Kiwi' ? 'k' : ''}"></span>`}${esc(x.t)}${x.who === 'Kiwi' ? ' <span class="tag kw">Kiwi</span>' : ''}${x.e && x.who !== 'Kiwi' && x.d && prOnDay(x.d) ? `<span class="prtag ev">${PR_FLOWER('#D98A93', 12)}可能遇到生理期</span>` : ''}${locA(x.loc)}</div><div class="r">${x.time ? x.time.slice(0, 5) : ''}</div></div>`;
+const calEvRow = x => `<div class="row ${x.e ? 'clk' : ''}" data-id="${x.e ? x.e.id : ''}"><div class="l">${x.anniv ? '' : `<span class="wdot ${x.who === 'Kiwi' ? 'k' : ''}"></span>`}${esc(x.t)}${x.who === 'Kiwi' ? ' <span class="tag kw">Kiwi</span>' : ''}${x.e && evMulti(x.e) && x.d ? ` <span class="tag gray">第 ${dayDiff(x.e.event_date, x.d) + 1} 天 / 共 ${evLen(x.e)} 天</span>` : ''}${x.e && x.who !== 'Kiwi' && x.d && prOnEv(x.e, x.d) ? `<span class="prtag ev">${PR_FLOWER('#D98A93', 12)}可能遇到生理期</span>` : ''}${locA(x.loc)}</div><div class="r">${x.e && evMulti(x.e) ? evRange(x.e) : x.time ? x.time.slice(0, 5) : ''}</div></div>`;
 const calTdRow = x => `<div class="row tdrow" data-tid="${x.id}" style="cursor:pointer"><div class="l"><button type="button" class="tdck ${x.who === 'Kiwi' ? 'k' : ''}" data-tdone="${x.id}" aria-label="完成"></button>${esc(x.title)}${x.who === 'Kiwi' ? ' <span class="tag kw">Kiwi</span>' : ''}</div><div class="r"><span class="tag gray">待辦</span></div></div>`;
 function bindCalRows(el, ev, tds, redraw){
   el.querySelectorAll('.row.clk').forEach(r => r.onclick = e => { e.stopPropagation(); const x = ev.find(v => String(v.id) === r.dataset.id); if (x) openForm('events', x, redraw); });
@@ -1873,11 +1878,13 @@ async function renderCalendar(el){
   const billsOn = d => { const dim = new Date(+d.slice(0, 4), +d.slice(5, 7), 0).getDate(), dd = +d.slice(8, 10); return rcx.filter(r => Math.min(num(r.day_of_month) || 1, dim) === dd); };
   const onDay = d => !showEv ? [] : [...ev.filter(e => occursOn(e, d)).map(e => ({ t: e.title, who: e.who, time: e.start_time, loc: e.location, e, d })),
     ...an.filter(a => { const x = parseYmd(a.the_date), z = parseYmd(d); return x.getMonth() === z.getMonth() && x.getDate() === z.getDate() && d >= a.the_date; }).map(a => ({ t: '🎂 ' + a.title, who: '', anniv: true }))]
-    .sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+    .sort((a, b) => (evMulti(b.e) - evMulti(a.e)) || (evMulti(a.e) && evMulti(b.e) ? a.e.event_date.localeCompare(b.e.event_date) || a.e.id - b.e.id : 0) || (a.time || '99').localeCompare(b.time || '99'));
   const tdOn = d => showTd ? tds.filter(x => x.due_date === d) : [];
   const cell = (dt, oth) => { const ds = ymd(dt); const list = [...onDay(ds).map(x => ({ ...x, k: 'e' })), ...tdOn(ds).map(x => ({ t: x.title, who: x.who, k: 't' }))]; const ho = holiOf(ds);
+    const spanCls = x => { if (!x.e || !evMulti(x.e)) return ''; const s0 = ds === x.e.event_date, e0 = ds === x.e.end_date; return ' span' + (s0 ? ' s' : '') + (e0 ? ' e' : ''); };
+    const spanTxt = x => !x.e || !evMulti(x.e) || ds === x.e.event_date || dt.getDay() === 0 ? esc(x.t) : '&nbsp;';
     return `<div class="cal-c ${oth ? 'oth' : ''} ${ds === todayStr() ? 'today' : ''} ${ds === calDay ? 'on' : ''} ${ho && ho.off ? 'holi' : ''} ${ho && ho.work ? 'mkwk' : ''} ${showEv && billsOn(ds).length ? 'bill' : ''}" data-d="${ds}"><div class="cal-n">${dt.getDate()}</div>${ho ? `<div class="cal-h">${esc(ho.n)}</div>` : ''}
-      ${list.slice(0, 3).map(x => `<div class="cal-e ${x.k === 't' ? 'td' : ''} ${x.who === 'Kiwi' ? 'k' : ''} ${x.anniv ? 'a' : ''}">${esc(x.t)}</div>`).join('')}${list.length > 3 ? `<div class="cal-more">+${list.length - 3}</div>` : ''}</div>`; };
+      ${list.slice(0, 3).map(x => `<div class="cal-e ${x.k === 't' ? 'td' : ''} ${x.who === 'Kiwi' ? 'k' : ''} ${x.anniv ? 'a' : ''}${spanCls(x)}">${spanTxt(x)}</div>`).join('')}${list.length > 3 ? `<div class="cal-more">+${list.length - 3}</div>` : ''}</div>`; };
   // 前後月的日期補滿整週（淡色）
   const rows = Math.ceil((startW + days) / 7); let cells = '';
   for (let i = 0; i < rows * 7; i++){ const dt = new Date(y, m - 1, 1 - startW + i); cells += cell(dt, dt.getMonth() !== m - 1); }
@@ -1911,7 +1918,7 @@ async function renderWeek(el){
   const showEv = calMode !== 'td', showTd = calMode !== 'ev';
   const list = d => !showEv ? [] : [...ev.filter(e => occursOn(e, d)).map(e => ({ t: e.title, who: e.who, time: e.start_time, loc: e.location, e, d })),
     ...an.filter(a => { const x = parseYmd(a.the_date), z = parseYmd(d); return x.getMonth() === z.getMonth() && x.getDate() === z.getDate() && d >= a.the_date; }).map(a => ({ t: '🎂 ' + a.title, anniv: true }))]
-    .sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+    .sort((a, b) => (evMulti(b.e) - evMulti(a.e)) || (a.time || '99').localeCompare(b.time || '99'));
   const tdOn = d => showTd ? tds.filter(x => x.due_date === d) : [];
   const end = days[6];
   el.innerHTML = `<div class="card" style="margin-bottom:12px"><div class="cal-top"><button class="btn ghost sm" id="wPrev">‹</button><button type="button" class="mp-t" id="wTitle">${md(weekStart).replace(/（.*/, '')} – ${md(end).replace(/（.*/, '')} ${ic('chevron',14)}</button><button class="btn ghost sm" id="wNext">›</button>
@@ -3312,6 +3319,12 @@ function openForm(table, row, after, presets, mode){
       if (sh > 0 && ps > 0 && !manual) $('#f_amount').value = Math.floor(sh * ps + 1e-6); };
     ['f_shares','f_per_share'].forEach(k => $('#' + k).addEventListener('input', () => { manual = false; calc(); }));
   }
+  if (table === 'events' && $('#f_end_date')){   // 結束日期旁邊顯示共幾天
+    const lab = $('#f_end_date').closest('label')?.querySelector('span'), base = lab ? lab.textContent : '';
+    const upd = () => { const a = $('#f_event_date').value, b = $('#f_end_date').value; if (!lab) return;
+      lab.textContent = a && b && b > a ? `結束日期・共 ${dayDiff(a, b) + 1} 天` : b && a && b < a ? '結束日期（不能早於開始日期）' : base; };
+    ['f_event_date', 'f_end_date'].forEach(k => $('#' + k).addEventListener('change', upd)); upd();
+  }
   $('#cancelBtn').onclick = () => { if (row){ const keep = pendingAfter; openView(table, row, after); pendingAfter = keep; } else closeModal(); };
   if (!isNew) $('#delBtn').onclick = async () => {
     if (!confirm('確定要刪除這筆資料嗎？' + (table === 'todos' ? '（小步驟也會一起刪除）' : ''))) return;
@@ -3323,6 +3336,11 @@ function openForm(table, row, after, presets, mode){
     for (const f of cfg.fields){ const v = readVal(f); if (f.req && (v === null || v === undefined)) return $('#ferr').textContent = `請填寫「${f.l}」`;
       if (f.virtual) virt[f.k] = v; else rec[f.k] = v; }
     if (table === 'todos') rec.done_at = rec.status === '完成' ? (row?.done_at || new Date().toISOString()) : null;
+    if (table === 'events'){
+      if (rec.end_date && rec.end_date <= rec.event_date) rec.end_date = null;
+      if (!rec.end_date && !(row && row.end_date)) delete rec.end_date;   // 還沒執行 SQL 時一般行程照樣能存
+      if (rec.end_date && rec.repeat_rule && rec.repeat_rule !== 'none') return $('#ferr').textContent = '一天以上的行程不能設重複，請把「重複」改成不重複，或清掉結束日期';
+    }
     if (table === 'kiwi_plans' && rec.act_date){ rec.plan_year = +rec.act_date.slice(0, 4); rec.month = +rec.act_date.slice(5, 7); if (rec.act_date < todayStr() && rec.status === '想做') rec.status = '完成'; } // 有日期就照日期放到那個月；過去的日期直接算完成
     if (table === 'stocks' && rec.current_price !== (row?.current_price ?? null)) rec.price_updated_at = new Date().toISOString();
     const q = isNew ? sb.from(table).insert(rec) : sb.from(table).update(rec).eq('id', row.id);
@@ -3572,6 +3590,10 @@ function prTrip(st, from, to, today){
   const prev = ws.filter(w => w.hi < from).pop(), next = ws.find(w => w.lo > to);
   return { level: yes ? 'yes' : maybe ? 'maybe' : 'no', w: yes || maybe, prev, next, ws };
 }
+// 行程會不會遇到：多天行程看整段（很可能或有可能都提醒），單天只看平均預估
+const prOnEv = (e, d) => { const st = PR_CACHE, t = todayStr(); if (!st || !st.last) return false;
+  if (!evMulti(e)) return prOnDay(d); if (e.end_date < t) return false;
+  const lv = prTrip(st, e.event_date < t ? t : e.event_date, e.end_date, t).level; return lv !== 'no'; };
 const prOnDay = d => { const st = PR_CACHE; if (!st || !st.last || d < todayStr()) return false; return prTrip(st, d, d, todayStr()).level === 'yes'; };
 const PR_FLOWER = (c = '#D98A93', size = 18, core = '#F6D48B') => `<svg class="pr-fl" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${[0,72,144,216,288].map(a => `<ellipse cx="12" cy="6.6" rx="3.6" ry="5" fill="${c}" transform="rotate(${a} 12 12)"/>`).join('')}<circle cx="12" cy="12" r="2.8" fill="${core}"/></svg>`;
 const PR_OK = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="10" fill="#DDE8DF"/><path d="M7.5 12.4l3 3 6-6.6" fill="none" stroke="#56705F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
