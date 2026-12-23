@@ -47,6 +47,30 @@ button,input,select,textarea{font:inherit;color:inherit}
 #toast .tundo{margin-left:12px;border:0;background:none;color:#F5D9B8;font-weight:700;font-size:inherit;cursor:pointer;padding:0}
 /* ---------- 生理期 ---------- */
 .prtag{display:inline-flex;align-items:center;gap:3px;margin-left:8px;background:#F8E4E6;color:#9C4F5A;border-radius:10px;padding:0 8px 0 5px;font-size:12px;font-weight:500;vertical-align:1px}
+.prtag.ev{font-size:11px;margin-left:6px}
+.ptrip h3 .ptrip-s{margin-left:auto;font-size:12px;font-weight:400;color:var(--muted)}
+.ptrip-in{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin:4px 0 12px}
+.ptrip-in label{display:block;background:#FDF6F7;border:1px solid #F1DDE1;border-radius:12px;padding:7px 10px}
+.ptrip-in label span{display:block;font-size:11px;color:var(--muted)}
+.ptrip-in input{border:0;background:transparent;padding:0;width:100%;font-size:16px;font-weight:500;color:var(--text);min-height:26px}
+.ptrip-in i{font-style:normal;color:#D7B3BB}
+.pq-res{border-radius:12px;padding:11px 13px;margin-bottom:12px}
+.pq-res div{display:flex;align-items:center;gap:8px;font-size:14px}
+.pq-res p{margin:6px 0 0;font-size:12.5px;line-height:1.65}
+.pq-pill{font-size:11.5px!important;font-weight:500;color:#fff;border-radius:10px;padding:2px 9px}
+.pq-res.no{background:#EEF3EC;color:#4E6A55}.pq-res.no .pq-pill{background:#6F8B76}
+.pq-res.maybe{background:#FBF1EC;color:#94604E}.pq-res.maybe .pq-pill{background:#C99683}
+.pq-res.yes{background:#F8E4E6;color:#9C4F5A}.pq-res.yes .pq-pill{background:#D98A93}
+.pq-tl{position:relative;height:62px;margin:0 2px}
+.pq-trk{position:absolute;left:0;right:0;top:26px;height:10px;border-radius:5px;background:#F3EEEC}
+.pq-tl .pq-r,.pq-tl .pq-a{position:absolute;top:26px;height:10px;border-radius:5px}
+.pq-r{background:#F6D9DE}.pq-a{background:#E5A3AC}
+.pq-trip{position:absolute;top:19px;height:24px;border:1.5px solid #7C9A86;border-radius:7px;background:rgba(124,154,134,.14);min-width:6px;box-sizing:border-box}
+.pq-trip em{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;font-weight:500;color:#56705F;white-space:nowrap;margin-bottom:1px}
+.pq-lab span{position:absolute;top:47px;font-size:11px;color:var(--muted);white-space:nowrap}
+.pq-lg{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:4px}
+.pq-lg i{display:inline-block;width:11px;height:8px;border-radius:3px;margin-right:4px;vertical-align:0}
+.pq-lg .pq-tb{border:1.5px solid #7C9A86;background:rgba(124,154,134,.14);box-sizing:border-box}
 .pr-hint{display:flex;gap:10px;align-items:flex-start;background:#FBEFF0;border:1px solid #F1D9DC;border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:14px;line-height:1.6;color:#6E4A50}.pr-hint svg{margin-top:2px}
 .pr-main{display:flex;flex-direction:column;align-items:center}
 .pr-wrap{width:100%;max-width:320px}.pr-ring{width:100%;height:auto;display:block}
@@ -501,7 +525,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.18.3';
+const VERSION = 'v4.19';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -1831,7 +1855,7 @@ async function calTodoDone(id, redraw){
   if (error) return toast('更新失敗：' + error.message);
   toast('待辦完成 ✓', async () => { await sb.from('todos').update({ status: '未開始', done_at: null }).eq('id', id); redraw(); }); redraw();
 }
-const calEvRow = x => `<div class="row ${x.e ? 'clk' : ''}" data-id="${x.e ? x.e.id : ''}"><div class="l">${x.anniv ? '' : `<span class="wdot ${x.who === 'Kiwi' ? 'k' : ''}"></span>`}${esc(x.t)}${x.who === 'Kiwi' ? ' <span class="tag kw">Kiwi</span>' : ''}${locA(x.loc)}</div><div class="r">${x.time ? x.time.slice(0, 5) : ''}</div></div>`;
+const calEvRow = x => `<div class="row ${x.e ? 'clk' : ''}" data-id="${x.e ? x.e.id : ''}"><div class="l">${x.anniv ? '' : `<span class="wdot ${x.who === 'Kiwi' ? 'k' : ''}"></span>`}${esc(x.t)}${x.who === 'Kiwi' ? ' <span class="tag kw">Kiwi</span>' : ''}${x.e && x.who !== 'Kiwi' && x.d && prOnDay(x.d) ? `<span class="prtag ev">${PR_FLOWER('#D98A93', 12)}可能遇到生理期</span>` : ''}${locA(x.loc)}</div><div class="r">${x.time ? x.time.slice(0, 5) : ''}</div></div>`;
 const calTdRow = x => `<div class="row tdrow" data-tid="${x.id}" style="cursor:pointer"><div class="l"><button type="button" class="tdck ${x.who === 'Kiwi' ? 'k' : ''}" data-tdone="${x.id}" aria-label="完成"></button>${esc(x.title)}${x.who === 'Kiwi' ? ' <span class="tag kw">Kiwi</span>' : ''}</div><div class="r"><span class="tag gray">待辦</span></div></div>`;
 function bindCalRows(el, ev, tds, redraw){
   el.querySelectorAll('.row.clk').forEach(r => r.onclick = e => { e.stopPropagation(); const x = ev.find(v => String(v.id) === r.dataset.id); if (x) openForm('events', x, redraw); });
@@ -1841,13 +1865,13 @@ function bindCalRows(el, ev, tds, redraw){
 async function renderCalendar(el){
   const now = new Date(); calMonth ||= `${now.getFullYear()}-${pad(now.getMonth() + 1)}`; calDay ||= todayStr();
   const [y, m] = calMonth.split('-').map(Number);
-  const [ev, an, rcx, tds] = await Promise.all([q('events'), q('anniversaries'), q('recurring_expenses', x => x.eq('is_active', true)), calTodos(),
+  const [ev, an, rcx, tds] = await Promise.all([q('events'), q('anniversaries'), q('recurring_expenses', x => x.eq('is_active', true)), calTodos(), PR_CACHE ? null : loadPrDays(),
     loadHolidays(String(y)), m === 1 ? loadHolidays(String(y - 1)) : null, m === 12 ? loadHolidays(String(y + 1)) : null]);
   const first = new Date(y, m - 1, 1); const startW = first.getDay(); const days = new Date(y, m, 0).getDate();
   const showEv = calMode !== 'td', showTd = calMode !== 'ev';
   // 固定支出扣款日（超過當月天數的，算在月底）
   const billsOn = d => { const dim = new Date(+d.slice(0, 4), +d.slice(5, 7), 0).getDate(), dd = +d.slice(8, 10); return rcx.filter(r => Math.min(num(r.day_of_month) || 1, dim) === dd); };
-  const onDay = d => !showEv ? [] : [...ev.filter(e => occursOn(e, d)).map(e => ({ t: e.title, who: e.who, time: e.start_time, loc: e.location, e })),
+  const onDay = d => !showEv ? [] : [...ev.filter(e => occursOn(e, d)).map(e => ({ t: e.title, who: e.who, time: e.start_time, loc: e.location, e, d })),
     ...an.filter(a => { const x = parseYmd(a.the_date), z = parseYmd(d); return x.getMonth() === z.getMonth() && x.getDate() === z.getDate() && d >= a.the_date; }).map(a => ({ t: '🎂 ' + a.title, who: '', anniv: true }))]
     .sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const tdOn = d => showTd ? tds.filter(x => x.due_date === d) : [];
@@ -1881,11 +1905,11 @@ async function renderCalendar(el){
 let weekStart = null, wYear = String(new Date().getFullYear()), snapYear = 'all';
 async function renderWeek(el){
   weekStart ||= mondayOf(todayStr());
-  const [ev, an, tds] = await Promise.all([q('events'), q('anniversaries'), calTodos()]);
+  const [ev, an, tds] = await Promise.all([q('events'), q('anniversaries'), calTodos(), PR_CACHE ? null : loadPrDays()]);
   const days = Array.from({ length:7 }, (_, i) => ymd(addDays(parseYmd(weekStart), i)));
   await Promise.all([...new Set(days.map(d => d.slice(0, 4)))].map(loadHolidays));
   const showEv = calMode !== 'td', showTd = calMode !== 'ev';
-  const list = d => !showEv ? [] : [...ev.filter(e => occursOn(e, d)).map(e => ({ t: e.title, who: e.who, time: e.start_time, loc: e.location, e })),
+  const list = d => !showEv ? [] : [...ev.filter(e => occursOn(e, d)).map(e => ({ t: e.title, who: e.who, time: e.start_time, loc: e.location, e, d })),
     ...an.filter(a => { const x = parseYmd(a.the_date), z = parseYmd(d); return x.getMonth() === z.getMonth() && x.getDate() === z.getDate() && d >= a.the_date; }).map(a => ({ t: '🎂 ' + a.title, anniv: true }))]
     .sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const tdOn = d => showTd ? tds.filter(x => x.due_date === d) : [];
@@ -3524,6 +3548,31 @@ function periodStats(rows, today){
   const okLen = lens.every(l => l >= 21 && l <= 35), okP = plens.every(l => l >= 2 && l <= 7);
   return { list, cycles, recent, avg, pavg, last, day, next, ongoing, spread, okLen, okP, toNext: next ? dayDiff(today, next) : null };
 }
+// 往後幾次的預估：平均那幾天（a～b）和可能範圍（lo～hi，用最近週期最短～最長推算）
+function prWindows(st, until, today){
+  if (!st || !st.last) return [];
+  const lens = st.recent.map(c => c.len), plens = st.list.slice(-6).filter(r => r.end_date).map(r => dayDiff(r.start_date, r.end_date) + 1);
+  const mn = lens.length >= 2 ? Math.min(...lens) : st.avg - 3, mx = lens.length >= 2 ? Math.max(...lens) : st.avg + 3;
+  const pmx = plens.length ? Math.max(...plens, st.pavg) : st.pavg, base = parseYmd(st.last.start_date);
+  const lastEnd = st.last.end_date || ymd(addDays(base, st.pavg - 1));
+  const out = [{ n: 0, a: st.last.start_date, b: lastEnd, lo: st.last.start_date, hi: lastEnd }];
+  const late = st.next && st.next < today ? dayDiff(st.next, today) : 0;   // 比預計晚還沒來：往後順延
+  for (let n = 1; n <= 40; n++){
+    const A = ymd(addDays(base, n * st.avg + late));
+    let lo = ymd(addDays(base, n * mn + late)); if (n === 1 && lo < today) lo = today;
+    const w = { n, a: A, b: ymd(addDays(parseYmd(A), st.pavg - 1)), lo, hi: ymd(addDays(base, n * mx + late + pmx - 1)) };
+    out.push(w); if (w.lo > until) break;
+  }
+  return out;
+}
+// 一段日期會不會遇到：yes＝碰到平均那幾天、maybe＝在可能範圍內、no＝都沒碰到
+function prTrip(st, from, to, today){
+  const ws = prWindows(st, to, today), hit = (a, b) => a <= to && b >= from;
+  const yes = ws.find(w => hit(w.a, w.b)), maybe = ws.find(w => hit(w.lo, w.hi));
+  const prev = ws.filter(w => w.hi < from).pop(), next = ws.find(w => w.lo > to);
+  return { level: yes ? 'yes' : maybe ? 'maybe' : 'no', w: yes || maybe, prev, next, ws };
+}
+const prOnDay = d => { const st = PR_CACHE; if (!st || !st.last || d < todayStr()) return false; return prTrip(st, d, d, todayStr()).level === 'yes'; };
 const PR_FLOWER = (c = '#D98A93', size = 18, core = '#F6D48B') => `<svg class="pr-fl" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${[0,72,144,216,288].map(a => `<ellipse cx="12" cy="6.6" rx="3.6" ry="5" fill="${c}" transform="rotate(${a} 12 12)"/>`).join('')}<circle cx="12" cy="12" r="2.8" fill="${core}"/></svg>`;
 const PR_OK = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="10" fill="#DDE8DF"/><path d="M7.5 12.4l3 3 6-6.6" fill="none" stroke="#56705F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PR_WARN = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="10" fill="#F6E5E2"/><path d="M12 7v6" stroke="#B4534B" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="16.6" r="1.4" fill="#B4534B"/></svg>';
@@ -3603,6 +3652,9 @@ async function renderPeriod(el){
       ${st.next ? `<div class="pa-next">${PR_FLOWER('#D98A93', 22)}<div><span>下次預估</span><b>${md(st.next)} ～ ${md(nextEnd).replace(/（.*/, '')}</b></div><i>${st.toNext > 0 ? `還有 ${st.toNext} 天` : st.toNext === 0 ? '今天' : `晚了 ${-st.toNext} 天`}</i></div>` : ''}
       <div class="pr-reg">${regOk ? PR_OK : PR_WARN}<span>${reg}</span></div>
       ${avgD != null ? `<div class="pr-reg" style="background:#FBEFF0">${PR_FLOWER('#D98A93', 18)}<span>${Math.abs(avgD) < 0.2 ? '經期前後體重變化不大' : `經期體重平均 ${avgD > 0 ? '+' : ''}${avgD.toFixed(1)} kg（和經期前比）`}，通常結束後一週內會回來</span></div>` : ''}</div>
+    <div class="card ptrip" style="grid-column:1/-1"><h3>${hl('plane','出門前查一下')}<span class="ptrip-s">用最近 ${st.recent.length || 0} 次週期推算</span></h3>
+      <div class="ptrip-in"><label><span>出發</span><input type="date" id="ptFrom" min="${t}" value="${esc(PT_Q.from || '')}"></label><i>～</i><label><span>回來</span><input type="date" id="ptTo" min="${t}" value="${esc(PT_Q.to || '')}"></label></div>
+      <div id="ptRes"></div></div>
     <div class="card" style="grid-column:1/-1"><h3>${hl('calendar','週期紀錄')}${years.length ? `<label class="pt-yrw">${prYear === 'all' ? '全部年份' : prYear + ' 年'}${ic('chevron', 11)}<select id="ptYr" aria-label="選擇年份">${years.map(y => `<option value="${y}" ${prYear === y ? 'selected' : ''}>${y} 年</option>`).join('')}${years.length > 1 ? `<option value="all" ${prYear === 'all' ? 'selected' : ''}>全部年份</option>` : ''}</select></label>` : ''}</h3>
       ${tl ? `<div class="pt-legend"><span><i style="background:#E5A3AC"></i>經期</span><span><i style="background:#CFDDD3"></i>週期</span><span><i class="dash"></i>預估</span><span class="pt-w up" style="margin:0">體重</span>＝經期中最高和經期前比</div><div class="pt-box"><div class="pt-scroll" id="ptScroll">${tl}</div><div class="pt-track" id="ptTrack"><div class="pt-thumb" id="ptThumb"></div></div></div><div class="count" style="margin:8px 2px 0">點一筆可以修改・右邊粉色拖曳桿可以上下拉</div>` : '<div class="empty">還沒有紀錄</div>'}</div></div>
     <div class="count" style="margin:12px 4px 0">一般參考：週期 21–35 天、經期 2–7 天，週期長短相差 7 天以內算規律。這裡只是記錄和提醒，身體有不舒服還是以醫師判斷為準。</div>`;
@@ -3614,9 +3666,45 @@ async function renderPeriod(el){
     if (d < st.ongoing.start_date) return toast('結束日不能早於開始日');
     const { error } = await sb.from('periods').update({ end_date: d }).eq('id', st.ongoing.id); if (error) return toast('儲存失敗：' + error.message); toast(`已記下 ${md(d).replace(/（.*/, '')} 結束 ✓`); again(); });
   $('#prAdd').onclick = () => openPeriod(null, again);
+  const ptRun = () => { const f = $('#ptFrom').value, to = $('#ptTo').value; PT_Q = { from: f, to };
+    try { localStorage.setItem('hibi_prtrip', JSON.stringify(PT_Q)); } catch (_) {}
+    if (f && (!to || to < f)) { $('#ptTo').value = f; PT_Q.to = f; }
+    $('#ptRes').innerHTML = prTripHtml(st, PT_Q.from, PT_Q.to, t); };
+  $('#ptFrom').onchange = ptRun; $('#ptTo').onchange = ptRun; ptRun();
   if ($('#ptYr')) $('#ptYr').onchange = e => { prYear = e.target.value; again(); };
   ptScrollBar($('#ptScroll'), $('#ptTrack'), $('#ptThumb'));
   el.querySelectorAll('[data-pid]').forEach(b => b.onclick = () => openPeriod(st.list.find(r => String(r.id) === b.dataset.pid), again));
+}
+let PT_Q = (() => { try { return JSON.parse(localStorage.getItem('hibi_prtrip') || '{}') || {}; } catch (_) { return {}; } })();
+function prTripHtml(st, from, to, today){
+  const s = d => md(d).replace(/（.*/, '');
+  if (!st.last || st.recent.length < 1) return '<div class="count" style="margin:4px 2px 0">記錄 2 次以上就能預估</div>';
+  if (!from || !to) return '<div class="count" style="margin:4px 2px 0">選出國或出遊的日期，看會不會遇到生理期</div>';
+  if (to < today) return '<div class="count" style="margin:4px 2px 0">請選今天以後的日期</div>';
+  const R = prTrip(st, from, to, today);
+  const gap = (a, b) => dayDiff(a, b) - 1;
+  let head, sub, cls;
+  if (R.level === 'yes'){ cls = 'yes'; head = ['很可能遇到', '記得帶用品']; const a = R.w.a < from ? from : R.w.a, b = R.w.b > to ? to : R.w.b;
+    sub = `預估 ${s(R.w.a)}～${s(R.w.b)} 來，${a === b ? s(a) : s(a) + '～' + s(b)} 會在旅途中`; }
+  else if (R.level === 'maybe'){ cls = 'maybe'; head = ['有可能遇到', '帶著比較安心'];
+    sub = `平均預估是 ${s(R.w.a)}～${s(R.w.b)}，但週期長短會差幾天，最早可能 ${s(R.w.lo)}、最晚 ${s(R.w.hi)} 結束`; }
+  else { cls = 'no'; head = ['不太會遇到', '安心出門'];
+    const p = R.prev ? `前一次最晚 ${s(R.prev.hi)} 結束` : '', n = R.next ? `下一次最早 ${s(R.next.lo)} 才開始` : '';
+    const g = Math.min(R.prev ? gap(R.prev.hi, from) : 99, R.next ? gap(to, R.next.lo) : 99);
+    sub = [p, n].filter(Boolean).join('、') + (g < 99 ? `<br>前後都還有 ${g} 天以上` : ''); }
+  // 時間軸：選的日期前後各留一點，並包含前後兩次預估
+  let A = ymd(addDays(parseYmd(from), -7)), B = ymd(addDays(parseYmd(to), 7));
+  if (R.prev && R.prev.lo > ymd(addDays(parseYmd(from), -40))) A = R.prev.lo < A ? R.prev.lo : A;
+  if (R.next && R.next.hi < ymd(addDays(parseYmd(to), 40))) B = R.next.hi > B ? R.next.hi : B;
+  if (R.w){ if (R.w.lo < A) A = R.w.lo; if (R.w.hi > B) B = R.w.hi; }
+  const span = dayDiff(A, B) + 1, X = d => Math.max(0, Math.min(100, dayDiff(A, d) / span * 100)), W = (a, b) => Math.max(0, Math.min(100, (dayDiff(A, b) + 1) / span * 100) - X(a));
+  const bars = R.ws.filter(w => w.hi >= A && w.lo <= B).map(w => `<i class="pq-r" style="left:${X(w.lo < A ? A : w.lo)}%;width:${W(w.lo < A ? A : w.lo, w.hi > B ? B : w.hi)}%"></i>${w.b >= A && w.a <= B ? `<i class="pq-a" style="left:${X(w.a < A ? A : w.a)}%;width:${W(w.a < A ? A : w.a, w.b > B ? B : w.b)}%"></i>` : ''}`).join('');
+  const marks = [[A, 0], [from, 1], ...(R.next && R.next.lo <= B ? [[R.next.lo, 0]] : []), [B, 0]].sort((a, b) => a[0].localeCompare(b[0]));
+  let lastX = -99; const labs = marks.filter(([d], k) => { const x = X(d); if (x - lastX < 13 && k !== marks.length - 1) return false; lastX = x; return true; })
+    .map(([d], k, arr) => `<span style="${k === arr.length - 1 ? 'right:0' : `left:${X(d)}%`}">${s(d)}</span>`).join('');
+  return `<div class="pq-res ${cls}"><div><b class="pq-pill">${head[0]}</b><b>${head[1]}</b></div><p>${sub}</p></div>
+    <div class="pq-tl"><div class="pq-trk"></div>${bars}<div class="pq-trip" style="left:${X(from)}%;width:${W(from, to)}%"><em>出遊</em></div><div class="pq-lab">${labs}</div></div>
+    <div class="pq-lg"><span><i class="pq-a"></i>平均預估</span><span><i class="pq-r"></i>可能範圍</span><span><i class="pq-tb"></i>你選的日期</span></div>`;
 }
 // 週期紀錄的上下拖曳桿（iPhone 不會一直顯示捲軸，所以自己畫一條）
 function ptScrollBar(sc, tr, th){
