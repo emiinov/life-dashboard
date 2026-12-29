@@ -102,10 +102,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pt-yrw svg{flex:none}
 .pt-yrw select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px!important;cursor:pointer;-webkit-appearance:none;appearance:none;border:0}
 .pt-box{position:relative;display:flex;gap:8px}
-.ky-m{display:flex;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}.ky-m:last-of-type{border-bottom:0}.ky-m>b{width:44px;flex:none;color:var(--green-d)}.ky-m>div{flex:1;min-width:0}
+.ky-m{display:flex;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}.ky-m:last-of-type{border-bottom:0}.ky-m>b{width:56px;flex:none;color:var(--green-d)}.ky-m>div{flex:1;min-width:0}
 .fcnt{font-size:12px;color:var(--muted);text-align:right;margin-top:3px}.fcnt.over{color:#B4534B;font-weight:600}
-.ky-tl{position:relative;padding:4px 0 2px}.ky-tl:before{content:'';position:absolute;left:55px;top:12px;bottom:12px;width:2px;background:#D6E2D2;border-radius:2px}
-.ky-t{display:flex;gap:12px;align-items:flex-start;padding:6px 0;position:relative}.ky-t>b{width:44px;flex:none;color:var(--green-d);font-size:14px}
+.pl-age{font-size:12px;font-weight:400;color:var(--muted);margin:0 auto 0 8px}.ky-m>b small,.ky-t>b small{display:block;font-size:11px;font-weight:400;color:var(--muted);line-height:1.3;white-space:nowrap}
+.ky-tl{position:relative;padding:4px 0 2px}.ky-tl:before{content:'';position:absolute;left:67px;top:12px;bottom:12px;width:2px;background:#D6E2D2;border-radius:2px}
+.ky-t{display:flex;gap:12px;align-items:flex-start;padding:6px 0;position:relative}.ky-t>b{width:56px;flex:none;color:var(--green-d);font-size:14px}
 .ky-t>i{width:10px;height:10px;border-radius:50%;background:var(--green);flex:none;margin-top:6px;margin-left:-4px;box-shadow:0 0 0 3px var(--card)}.ky-t>div{flex:1;min-width:0;font-size:14px}.ky-t>div span{font-weight:600}
 .ky-tk{display:flex;gap:6px;align-items:center;font-size:13.5px;color:var(--green-d);font-weight:500;padding:2px 0 4px}.ky-tk svg{flex:none;opacity:.85}
 .pl-talk{display:flex;gap:10px;align-items:flex-start;background:var(--green-l);border-radius:12px;padding:9px 34px 9px 11px!important;margin-bottom:6px;border:0!important}
@@ -532,7 +533,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.21';
+const VERSION = 'v4.21.1';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -2192,9 +2193,9 @@ async function renderKiwiYear(el){
       <div class="card" style="grid-column:1/-1"><h3>${hl('sprout','成長變化')}</h3><div class="kpis">${stat('身高', 'cm', g.height, 1)}${stat('體重', 'kg', g.weight, 1)}${stat('腳長', 'cm', g.foot, 1)}</div>
         ${D.kmY.length > 1 ? chartBox('kyChart', 200) : ''}</div>
       ${D.talk.length ? `<div class="card" style="grid-column:1/-1"><h3>${hl('talk','說話的這一年')}<span class="count" style="margin:0">${D.talk.length} 個進步</span></h3>
-        <div class="ky-tl">${D.talk.map((a, i) => `<div class="ky-t">${i && D.talk[i - 1].m === a.m ? '<b></b>' : `<b>${a.m} 月</b>`}<i></i><div><span>${esc(a.name)}</span>${a.note ? `<div class="ky-n">${esc(a.note)}</div>` : ''}</div></div>`).join('')}</div></div>` : ''}
+        <div class="ky-tl">${D.talk.map((a, i) => `<div class="ky-t">${i && D.talk[i - 1].m === a.m ? '<b></b>' : `<b>${a.m} 月<small>${monthAge(D.Y, a.m)}</small></b>`}<i></i><div><span>${esc(a.name)}</span>${a.note ? `<div class="ky-n">${esc(a.note)}</div>` : ''}</div></div>`).join('')}</div></div>` : ''}
       <div class="card" style="grid-column:1/-1"><h3>${hl('calendar','一起做的事')}<span class="count" style="margin:0">${D.acts.length} 件・${D.places} 個地方</span></h3>
-        ${months.length ? months.map(m => `<div class="ky-m"><b>${m} 月</b><div>${(tkM[m] || []).map(a => `<div class="ky-tk">${ic('talk', 14)}<span>${esc(a.name)}</span></div>`).join('')}${(byM[m] || []).map(a => `<div class="ky-a"><span>${esc(a.name)}</span>${a.loc ? `<i>${ic('pin', 12)}${esc(a.loc)}</i>` : ''}${a.note ? `<div class="ky-n">${esc(a.note)}</div>` : ''}</div>`).join('')}</div></div>`).join('')
+        ${months.length ? months.map(m => `<div class="ky-m"><b>${m} 月<small>${monthAge(D.Y, m)}</small></b><div>${(tkM[m] || []).map(a => `<div class="ky-tk">${ic('talk', 14)}<span>${esc(a.name)}</span></div>`).join('')}${(byM[m] || []).map(a => `<div class="ky-a"><span>${esc(a.name)}</span>${a.loc ? `<i>${ic('pin', 12)}${esc(a.loc)}</i>` : ''}${a.note ? `<div class="ky-n">${esc(a.note)}</div>` : ''}</div>`).join('')}</div></div>`).join('')
           : '<div class="empty">年度計畫裡還沒有「完成」的活動</div>'}
         <div class="count" style="margin-top:8px">來自 Kiwi → 年度計畫裡狀態是「完成」的項目</div></div>
     </div>`;
@@ -2388,7 +2389,7 @@ function igPin(x, cx, cy, col = IG.clay){ x.fillStyle = col; x.beginPath(); x.ar
   x.beginPath(); x.arc(cx, cy - 6, 9, 0, Math.PI * 2); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cy - 6, 3.5, 0, Math.PI * 2); x.fill(); }
 // 一起做的事：照月份分組（不需要日期）
 function igMonthBlocks(D){ const m = {}, t = {}; D.acts.forEach(a => (m[a.m] ||= []).push(a)); (D.talk || []).forEach(a => (t[a.m] ||= []).push(a));
-  return [...new Set([...Object.keys(m), ...Object.keys(t)].map(Number))].sort((a, b) => a - b).map(k => ({ m: k, list: m[k] || [], talk: t[k] || [] })); }
+  return [...new Set([...Object.keys(m), ...Object.keys(t)].map(Number))].sort((a, b) => a - b).map(k => ({ m: k, Y: D.Y, list: m[k] || [], talk: t[k] || [] })); }
 // 對話框小圖示（和網站同一個線條圖示）
 function igTalk(x, X, Y, sz, col){ x.save(); x.translate(X, Y); x.scale(sz / 24, sz / 24); x.strokeStyle = col; x.lineWidth = 1.8; x.lineCap = 'round'; x.lineJoin = 'round';
   ICON.talk.match(/d="[^"]+"/g).forEach(d => x.stroke(new Path2D(d.slice(3, -1)))); x.restore(); }
@@ -2399,6 +2400,7 @@ function igDrawMonth(x, b, X, Y, W, inline){
   // 月份數字靠右對齊（1 和 12 的「月」字會在同一直線），底線和第一件事對齊
   x.fillStyle = IG.dg; x.font = `italic 500 60px ${IG.lora}`; x.fillText(String(b.m), X + 4, Y + 44); const mw = x.measureText(String(b.m)).width;
   x.fillStyle = IG.mute; x.font = `600 24px ${IG.sans}`; x.fillText('月', X + 4 + mw + 6, Y + 44);
+  const ag = monthAge(b.Y, b.m); if (ag){ x.font = `500 22px ${IG.sans}`; x.fillText(ag, X + 4, Y + 80); }
   let y = Y + 4;
   igTalkLines(x, b, W).forEach(L => { igTalk(x, X + 128, y + 12, 34, IG.green); x.fillStyle = IG.dg; x.font = `600 ${IG_TALK.fs}px ${IG.sans}`;
     L.forEach((l, k) => x.fillText(l, X + 128 + 46, y + 38 + k * IG_TALK.lh)); y += L.length * IG_TALK.lh + IG_TALK.gap; });
@@ -2412,11 +2414,11 @@ function igDrawMonth(x, b, X, Y, W, inline){
     } else { x.fillText(igOne(x, a.name, W - 136), X + 128, y + 40); y += 52;
       if (a.loc){ igPin(x, X + 138, y + 20); x.fillStyle = IG.mute; x.font = `500 26px ${IG.sans}`; x.fillText(igOne(x, a.loc, W - 166), X + 156, y + 30); } y += 46; } // 兩欄：沒地點也留一樣的空間
     if (a.note){ x.fillStyle = '#6E655A'; x.font = `500 27px ${IG.sans}`; y += 4; igLines(x, a.note, W - 136, 3).forEach(l => { x.fillText(l, X + 128, y + 30); y += 42; }); } });
-  y = Math.max(y, Y + 70);
+  y = Math.max(y, Y + 90);
   x.strokeStyle = IG.line; x.lineWidth = 2; x.setLineDash([6, 8]); x.beginPath(); x.moveTo(X, y + 14); x.lineTo(X + W, y + 14); x.stroke(); x.setLineDash([]);
   return y + 40;
 }
-const igMonthH = (b, x, W, inline) => { let h = 4; igTalkLines(x, b, W).forEach(L => { h += L.length * IG_TALK.lh + IG_TALK.gap; }); if (b.talk.length && b.list.length) h += 10; b.list.forEach((a, i) => { h += (i ? 18 : 0) + (inline ? 62 : 98); if (a.note){ x.font = `500 27px ${IG.sans}`; h += 4 + igLines(x, a.note, W - 136, 3).length * 42; } }); return Math.max(h, 70) + 40; };
+const igMonthH = (b, x, W, inline) => { let h = 4; igTalkLines(x, b, W).forEach(L => { h += L.length * IG_TALK.lh + IG_TALK.gap; }); if (b.talk.length && b.list.length) h += 10; b.list.forEach((a, i) => { h += (i ? 18 : 0) + (inline ? 62 : 98); if (a.note){ x.font = `500 27px ${IG.sans}`; h += 4 + igLines(x, a.note, W - 136, 3).length * 42; } }); return Math.max(h, 90) + 40; };
 function igNumbers(x, D, X, Y, W, H){
   const gap = 24, cw = (W - gap) / 2;
   [[D.acts.length, '件事', '一起做了', IG.lg, IG.dg], [D.places, '個地方', '一起去了', IG.cl, IG.dc]].forEach(([n, u, k, bg, fg], i) => {
@@ -2456,7 +2458,8 @@ function igPost(D, msg){
     x.strokeStyle = '#D6E2D2'; x.lineWidth = 4; x.beginPath(); x.moveTo(lx, y + fs * .3); x.lineTo(lx, y + total - rows[rows.length - 1].h + fs * .5); x.stroke();
     rows.forEach(r => { const base = y + fs;
       if (!r.sameM){ x.fillStyle = IG.dg; x.font = `italic 500 ${Math.round(fs * 1.2)}px ${IG.lora}`; x.textAlign = 'right'; x.fillText(String(r.a.m), lx - 66, base + 2);
-        x.fillStyle = IG.mute; x.font = `600 ${Math.round(fs * .55)}px ${IG.sans}`; x.textAlign = 'left'; x.fillText('月', lx - 58, base); }
+        x.fillStyle = IG.mute; x.font = `600 ${Math.round(fs * .55)}px ${IG.sans}`; x.textAlign = 'left'; x.fillText('月', lx - 58, base);
+        const ag = monthAge(D.Y, r.a.m); if (ag){ x.font = `500 ${Math.round(fs * .5)}px ${IG.sans}`; x.textAlign = 'right'; x.fillText(ag, lx - 30, base + fs * .72); x.textAlign = 'left'; } }
       x.fillStyle = IG.green; x.beginPath(); x.arc(lx, base - fs * .35, 11, 0, Math.PI * 2); x.fill(); x.strokeStyle = IG.bg; x.lineWidth = 6; x.stroke();
       x.fillStyle = IG.text; x.font = `600 ${fs}px ${IG.sans}`; r.L.forEach((l, k) => x.fillText(l, lx + 40, base + k * fs * 1.35));
       x.fillStyle = '#6E655A'; x.font = `500 ${nfs}px ${IG.sans}`; r.N.forEach((l, k) => x.fillText(l, lx + 40, base + r.L.length * fs * 1.35 + k * nfs * 1.5 - fs * .2));
@@ -2740,6 +2743,11 @@ function openSport(r, after){
 const PLAN_TAG = { '想做':'gray', '已排行程':'clay', '完成':'' };
 let planYear = null;
 const isTalk = r => r && r.kind === '語言';
+// 那個月 Kiwi 滿幾個月：1歲6個月、生日那個月寫「滿 2 歲」
+function monthAge(Y, m, sp){ const b = parseYmd(S.kiwi_birthday || ''); if (isNaN(b)) return '';
+  const n = (Number(Y) - b.getFullYear()) * 12 + (Number(m) - 1 - b.getMonth()); if (n < 0) return ''; if (n === 0) return '出生';
+  const y = Math.floor(n / 12), r = n % 12, g = sp ? ' ' : '';
+  return r === 0 ? `滿${g}${y}${g}歲` : (y ? `${y}${g}歲${g}` : '') + `${r}${g}個月`; }
 async function renderKiwiPlans(el){
   const [rows, ev] = await Promise.all([q('kiwi_plans', x => x.order('month').order('sort_order', { nullsFirst:false }).order('created_at')), q('events')]);
   const years = [...new Set(rows.map(r => r.plan_year))].sort();
@@ -2774,7 +2782,7 @@ async function renderKiwiPlans(el){
       <div class="count" style="margin:0">完成 ${done} / ${yr.length} 項</div></div>
     <div class="grid">${Array.from({ length: 12 }, (_, i) => i + 1).map(m => { const L = yr.filter(r => r.month === m).sort((a, b) => (isTalk(b) - isTalk(a)) || (a.sort_order ?? 9999) - (b.sort_order ?? 9999) || (a.act_date || '9999').localeCompare(b.act_date || '9999') || a.id - b.id);
       const cur = planYear === thisY && m === Number(t.slice(5, 7));
-      return `<div class="card" ${cur ? 'style="outline:2px solid var(--green)"' : ''}><h3>${m} 月 ${cur ? '<span class="tag">這個月</span>' : ''}</h3>
+      return `<div class="card" ${cur ? 'style="outline:2px solid var(--green)"' : ''}><h3>${m} 月<span class="pl-age">${monthAge(planYear, m, 1)}</span>${cur ? '<span class="tag">這個月</span>' : ''}</h3>
         ${L.length ? `<div class="pl-list" data-m="${m}">${L.map(item).join('')}</div>` : '<div class="count" style="margin:0">還沒有安排</div>'}
         <button type="button" class="linkbtn" data-plopen="${m}">＋ 新增</button>
         <div class="step-add hidden" data-plbox="${m}" style="margin-top:6px"><input class="inp" data-pladd="${m}" placeholder="想帶 Kiwi 做什麼？"><button type="button" class="btn sm" data-plbtn="${m}">加入</button></div></div>`; }).join('')}</div>`;
