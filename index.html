@@ -533,7 +533,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.21.1';
+const VERSION = 'v4.21.2';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -1637,7 +1637,7 @@ async function renderMoneyMonth(el){
   const byCat = {}; exp.forEach(x => byCat[x.category || '未分類'] = (byCat[x.category || '未分類'] || 0) + num(x.amount));
   const cats = Object.keys(byCat).sort((a, b) => byCat[b] - byCat[a]);
   const byWho = { 我: 0, Kiwi: 0 }; exp.forEach(x => byWho[x.who === 'Kiwi' ? 'Kiwi' : '我'] += num(x.amount));
-  const kiwiCat = {}; exp.filter(x => x.who === 'Kiwi').forEach(x => kiwiCat[x.category] = (kiwiCat[x.category] || 0) + num(x.amount));
+  const kiwiCat = {}; exp.filter(x => x.who === 'Kiwi').forEach(x => { const c = x.category || '未分類'; kiwiCat[c] = (kiwiCat[c] || 0) + num(x.amount); });
   const budgetRows = bg.filter(b => b.category !== '總預算').map(b => ({ c: b.category, b: num(b.monthly_amount), u: byCat[b.category] || 0 }))
     .sort((a, b) => b.u / b.b - a.u / a.b).map(r => `<div style="margin:6px 0 10px"><div class="row" style="border:0;padding:0"><div class="l">${esc(r.c)}</div><div class="r">${money(r.u)} / ${money(r.b)}</div></div>${pctBar(r.u / r.b * 100, r.u > r.b)}</div>`).join('');
   const tb = bg.find(b => b.category === '總預算');
@@ -1713,7 +1713,7 @@ async function renderMoneyYear(el){
   const inY = (x, y) => new Date(x.tx_time).getFullYear() === y;
   const mi = Array(12).fill(0), me = Array(12).fill(0), pe = Array(12).fill(0); const cat = {}, catK = {};
   all.forEach(x => { const d = new Date(x.tx_time), mm = d.getMonth(), yy = d.getFullYear(); const a = num(x.amount);
-    if (yy === Y){ if (x.tx_type === '收入') mi[mm] += a; else { me[mm] += a; cat[x.category || '未分類'] = (cat[x.category || '未分類'] || 0) + a; if (x.who === 'Kiwi') catK[x.category] = (catK[x.category] || 0) + a; } }
+    if (yy === Y){ if (x.tx_type === '收入') mi[mm] += a; else { me[mm] += a; cat[x.category || '未分類'] = (cat[x.category || '未分類'] || 0) + a; if (x.who === 'Kiwi') catK[x.category || '未分類'] = (catK[x.category || '未分類'] || 0) + a; } }
     if (yy === Y - 1 && x.tx_type === '支出') pe[mm] += a; });
   const TI = mi.reduce((a, b) => a + b, 0), TE = me.reduce((a, b) => a + b, 0), hasPrev = pe.some(v => v);
   const hist = cat['歷史彙總'] || 0; const catKeys = Object.keys(cat).filter(c => c !== '歷史彙總').sort((a, b) => cat[b] - cat[a]); const detailE = TE - hist;
@@ -3060,7 +3060,7 @@ function buildFilters(tab, sec){
   const cfg = T[tab]; const st = listState[tab] ||= { f:{}, month:'', sort:0, showDone:false };
   const sels = cfg.fields.filter(f => f.t === 'select' && !['repeat_rule','priority','reinvest_status'].includes(f.k));
   const df = dateField(cfg), sorts = SORTS[tab];
-  let h = sels.map(f => { const opts = optsOf(f).map(o => Array.isArray(o) ? o : [o, o]);
+  let h = sels.map(f => { const opts = optsOf(f).map(o => Array.isArray(o) ? o : [o, o]); if (f.k === 'category' && !opts.some(o => o[0] === '未分類')) opts.push(['未分類', '未分類']);
     return `<select class="inp" data-fk="${f.k}"><option value="">全部${esc(f.l.replace(/（.*?）/g, ''))}</option>${opts.map(([k, l]) => `<option value="${esc(k)}" ${st.f[f.k] === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`; }).join('');
   if (df) h += `<button type="button" class="mp-t" id="fMonth" style="font-weight:400;font-size:14px">${ic('calendar',15)} ${st.month ? st.month.replace('-', ' 年 ').replace(/ 年 0?/, ' 年 ') + ' 月' : (tab === 'todos' ? '期限月份' : '月份')} ${ic('chevron',14)}</button>`;
   if (st.year) h += `<button class="btn sm" id="fYear">${st.year} 年 ✕</button>`;
@@ -3085,7 +3085,7 @@ function filteredRows(tab){
   // 專案的項目收在「專案」分頁；篩選選了某個專案或搜尋時才顯示
   if (tab === 'todos' && !kw && !st.f.project_id) rows = rows.filter(r => !r.project_id);
   if (kw) rows = rows.filter(r => JSON.stringify(r).toLowerCase().includes(kw));
-  Object.entries(st.f).forEach(([k, v]) => { if (v) rows = rows.filter(r => String(r[k] ?? (k === 'payment' ? '未標記' : '')) === v); });
+  Object.entries(st.f).forEach(([k, v]) => { if (v) rows = rows.filter(r => String(r[k] || (k === 'payment' ? '未標記' : k === 'category' ? '未分類' : '')) === v); });
   if (st.year && df) rows = rows.filter(r => { const v = r[df.k]; if (!v) return false; return (df.t === 'datetime' ? ymd(new Date(v)) : String(v)).slice(0, 4) === st.year; });
   if (st.month && df) rows = rows.filter(r => { const v = r[df.k]; if (!v) return false; return (df.t === 'datetime' ? ymd(new Date(v)) : String(v)).slice(0, 7) === st.month; });
   const sorter = SORTS[tab] && SORTS[tab][st.sort] && SORTS[tab][st.sort][1];
