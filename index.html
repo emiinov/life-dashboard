@@ -533,7 +533,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.21.2';
+const VERSION = 'v4.21.3';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -2260,7 +2260,7 @@ function openYearIg(D){
     const msg = $('#ig_msg').value.trim();
     if (msg !== (S['ig_msg_' + D.Y] || '')) saveSettings({ ...S, ['ig_msg_' + D.Y]: msg }).catch(() => {});
     $('#ig_out').innerHTML = '<div class="count">產生中…</div>';
-    await igFonts(); try { await document.fonts.ready; } catch (_) {}
+    await igFonts([msg, ...D.acts.map(a => a.name + a.note + a.loc), ...(D.talk || []).map(a => a.name + a.note)].join('')); try { await document.fonts.ready; } catch (_) {}
     const posts = igPost(D, msg), story = igStory(D, msg);
     const all = [...posts.map((c, i) => ({ c, n: `Kiwi ${D.Y} 回顧 ${i + 1}.png` })), { c: story, n: `Kiwi ${D.Y} 限動.png` }];
     const blobs = await Promise.all(all.map(x => new Promise(r => x.c.toBlob(b => r(b), 'image/png'))));
@@ -2278,11 +2278,14 @@ function openYearIg(D){
 const IG = { bg:'#FBF8F1', card:'#FFFFFF', green:'#7C9A86', dg:'#56705F', lg:'#E7EEE8', clay:'#C9A27E', dc:'#8E6845', cl:'#F3E8DC', text:'#3F3A33', mute:'#9A8F80', line:'#ECE7DD',
   sans:'"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif', serif:'"Noto Serif TC","Songti TC",serif', lora:'"Lora",serif' };
 // 做圖時才載入完整的宋體和 Lora（只有按「產生圖片」才下載）
-async function igFonts(){
+// 中文字型是分段下載的：要先把圖上會出現的字都載入，不然沒載到的字會換成系統字（粗細不一）
+async function igFonts(extra = ''){
   if (!document.getElementById('igFontCss')){ const l = document.createElement('link'); l.id = 'igFontCss'; l.rel = 'stylesheet';
     l.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&family=Lora:ital,wght@1,500&display=swap'; document.head.appendChild(l);
     await new Promise(r => { l.onload = r; l.onerror = r; setTimeout(r, 4000); }); }
-  try { await Promise.all([document.fonts.load(`700 80px "Noto Serif TC"`, '這一年長大了一起做的事我們件事個地方月'), document.fonts.load(`600 40px "Noto Serif TC"`, 'Kiwi的這一年回顧'), document.fonts.load(`italic 500 100px "Lora"`, 'Kiwi 0123456789')]); } catch (_) {}
+  const base = '這一年長大了一起做的事我們件事個地方月說話的這一年年，Kiwi的這一年回顧';
+  const txt = [...new Set(base + extra + '，。！？、「」…')].join('');
+  try { await Promise.all([document.fonts.load(`700 80px "Noto Serif TC"`, txt), document.fonts.load(`600 40px "Noto Serif TC"`, txt), document.fonts.load(`italic 500 100px "Lora"`, 'Kiwi 0123456789')]); } catch (_) {}
 }
 function igCanvas(w, h){ const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = IG.bg; x.fillRect(0, 0, w, h); x.textBaseline = 'alphabetic'; return [c, x]; }
 function igRR(x, X, Y, W, H, r){ x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); }
@@ -2489,13 +2492,15 @@ function igPost(D, msg){
 function igStory(D, msg){
   // 9:16；上下各留約 220px 給 IG 的名稱列和回覆框
   const W = 1080, H = 1920, [c, x] = igCanvas(W, H);
-  igPhotoIn(x, 60, 200, W - 120, 660, 44);
-  const tw2 = igTitleRow(x, D, 66, 990, 110, 50);
-  x.fillStyle = IG.dg; x.font = `500 32px ${IG.sans}`; igArrowText(x, D.ageA, D.ageB, 74, 1070, 32);
-  igKiwi(x, Math.min(66 + tw2 + 30, W - 220), 880, 170, IG.green, 1.3);
-  let y = igStats(x, D, 60, 1110, W - 120, 220) + 24;
-  igNumbers(x, D, 60, y, W - 120, 320); y += 320;
-  if (msg){ x.textAlign = 'center'; x.fillStyle = IG.text; x.font = `600 30px ${IG.serif}`; igLines(x, msg, W - 220, 3).forEach((l, i) => x.fillText(l, W / 2, y + 60 + i * 50)); x.textAlign = 'left'; }
+  x.font = `600 30px ${IG.serif}`; const ML = msg ? igLines(x, msg, W - 220, 4) : [], long = ML.length > 3;
+  const d = long ? 120 : 0;   // 最後一句話有 4 行：照片和數字框縮一點，整體往上移，不會被 IG 回覆框蓋住
+  igPhotoIn(x, 60, 200 - (long ? 20 : 0), W - 120, 660 - (long ? 100 : 0), 44);
+  const tw2 = igTitleRow(x, D, 66, 990 - d, 110, 50);
+  x.fillStyle = IG.dg; x.font = `500 32px ${IG.sans}`; igArrowText(x, D.ageA, D.ageB, 74, 1070 - d, 32);
+  igKiwi(x, Math.min(66 + tw2 + 30, W - 220), 880 - d, 170, IG.green, 1.3);
+  let y = igStats(x, D, 60, 1110 - d, W - 120, 220) + 24;
+  const nh = 320; igNumbers(x, D, 60, y, W - 120, nh); y += nh;
+  if (ML.length){ x.textAlign = 'center'; x.fillStyle = IG.text; x.font = `600 30px ${IG.serif}`; ML.forEach((l, i) => x.fillText(l, W / 2, y + 60 + i * 48)); x.textAlign = 'left'; }
   return c;   // 限動不放浮水印：下方會被 IG 的回覆框蓋住
 }
 
