@@ -533,7 +533,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.21.3';
+const VERSION = 'v4.21.4';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -2449,32 +2449,49 @@ function igPost(D, msg){
   { const [c, x] = igCanvas(W, H); let y = igHead(x, D, '這一年長大了'); y = igStats(x, D, 72, y + 10, W - 144, 260);
     igRR(x, 72, y + 36, W - 144, 1350 - y - 160, 32); x.fillStyle = IG.card; x.fill(); igChart(x, D, 96, y + 96, W - 192, 1350 - y - 220);
     igFoot(x, W, H); out.push(c); }
-  // 說話的這一年：語言發展串成一條時間線（字太多就自動縮小）
-  if (D.talk && D.talk.length){ const [c, x] = igCanvas(W, H); const top = igHead(x, D, '說話的這一年') + 20, room = H - top - 120;
-    let fs = 40, nfs = 28, rows;
-    const lay = () => { const tw = W - 144 - 190; rows = D.talk.map((a, i) => { x.font = `600 ${fs}px ${IG.sans}`; const L = igLines(x, a.name, tw, 2);
-        x.font = `500 ${nfs}px ${IG.sans}`; const N = a.note ? igLines(x, a.note, tw, 2) : []; return { a, L, N, sameM: i && D.talk[i - 1].m === a.m, h: L.length * fs * 1.35 + N.length * nfs * 1.5 + fs * .55 }; });
-      return rows.reduce((t, r) => t + r.h, 0); };
-    while (lay() < room * .72 && fs < 48){ fs += 2; nfs = Math.min(32, nfs + 1); }
-    while (lay() > room && fs > 28){ fs -= 2; nfs = Math.max(22, nfs - 1); }
-    const total = rows.reduce((t, r) => t + r.h, 0), lx = 72 + 150; let y = top + Math.max(0, (room - total) / 2);
-    x.strokeStyle = '#D6E2D2'; x.lineWidth = 4; x.beginPath(); x.moveTo(lx, y + fs * .3); x.lineTo(lx, y + total - rows[rows.length - 1].h + fs * .5); x.stroke();
-    rows.forEach(r => { const base = y + fs;
-      if (!r.sameM){ x.fillStyle = IG.dg; x.font = `italic 500 ${Math.round(fs * 1.2)}px ${IG.lora}`; x.textAlign = 'right'; x.fillText(String(r.a.m), lx - 66, base + 2);
-        x.fillStyle = IG.mute; x.font = `600 ${Math.round(fs * .55)}px ${IG.sans}`; x.textAlign = 'left'; x.fillText('月', lx - 58, base);
-        const ag = monthAge(D.Y, r.a.m); if (ag){ x.font = `500 ${Math.round(fs * .5)}px ${IG.sans}`; x.textAlign = 'right'; x.fillText(ag, lx - 30, base + fs * .72); x.textAlign = 'left'; } }
-      x.fillStyle = IG.green; x.beginPath(); x.arc(lx, base - fs * .35, 11, 0, Math.PI * 2); x.fill(); x.strokeStyle = IG.bg; x.lineWidth = 6; x.stroke();
-      x.fillStyle = IG.text; x.font = `600 ${fs}px ${IG.sans}`; r.L.forEach((l, k) => x.fillText(l, lx + 40, base + k * fs * 1.35));
-      x.fillStyle = '#6E655A'; x.font = `500 ${nfs}px ${IG.sans}`; r.N.forEach((l, k) => x.fillText(l, lx + 40, base + r.L.length * fs * 1.35 + k * nfs * 1.5 - fs * .2));
-      y += r.h; });
-    igFoot(x, W, H); out.push(c); }
+  // 說話的這一年：語言發展串成一條時間線（項目少字放大；放不下就分成兩張，標題一樣）
+  if (D.talk && D.talk.length){ const [, mx] = igCanvas(10, 10), top0 = 330, room = H - top0 - 130, tw = W - 144 - 190;
+    let fs = 40, nfs = 28;
+    const lay = () => D.talk.map((a, i) => { mx.font = `600 ${fs}px ${IG.sans}`; const L = igLines(mx, a.name, tw, 2);
+        mx.font = `500 ${nfs}px ${IG.sans}`; const N = a.note ? igLines(mx, a.note, tw, 2) : [];
+        return { a, L, N, sameM: i && D.talk[i - 1].m === a.m, h: L.length * fs * 1.35 + N.length * nfs * 1.5 + fs * .6 }; });
+    const sum = R => R.reduce((t, r) => t + r.h, 0);
+    while (sum(lay()) < room * .72 && fs < 48){ fs += 2; nfs = Math.min(32, nfs + 1); }
+    while (sum(lay()) > room && fs > 36){ fs -= 2; nfs = Math.max(26, nfs - 1); }
+    const all = lay(), chunks = []; let cur = [], used = 0;
+    all.forEach(r => { if (used + r.h > room && cur.length){ chunks.push(cur); cur = []; used = 0; } cur.push(r); used += r.h; }); if (cur.length) chunks.push(cur);
+    chunks.forEach(rows => { const [c, x] = igCanvas(W, H); const top = igHead(x, D, '說話的這一年') + 20;
+      rows[0] = { ...rows[0], sameM: false };   // 換頁後第一項一定寫月份
+      const total = sum(rows), lx = 72 + 150; let y = top + (chunks.length > 1 ? 0 : Math.max(0, (room - total) / 2));
+      x.strokeStyle = '#D6E2D2'; x.lineWidth = 4; x.beginPath(); x.moveTo(lx, y + fs * .3); x.lineTo(lx, y + total - rows[rows.length - 1].h + fs * .5); x.stroke();
+      rows.forEach(r => { const base = y + fs;
+        if (!r.sameM){ x.fillStyle = IG.dg; x.font = `italic 500 ${Math.round(fs * 1.2)}px ${IG.lora}`; x.textAlign = 'right'; x.fillText(String(r.a.m), lx - 66, base + 2);
+          x.fillStyle = IG.mute; x.font = `600 ${Math.round(fs * .55)}px ${IG.sans}`; x.textAlign = 'left'; x.fillText('月', lx - 58, base);
+          const ag = monthAge(D.Y, r.a.m); if (ag){ x.font = `500 ${Math.round(fs * .5)}px ${IG.sans}`; x.textAlign = 'right'; x.fillText(ag, lx - 30, base + fs * .72); x.textAlign = 'left'; } }
+        x.fillStyle = IG.green; x.beginPath(); x.arc(lx, base - fs * .35, 11, 0, Math.PI * 2); x.fill(); x.strokeStyle = IG.bg; x.lineWidth = 6; x.stroke();
+        x.fillStyle = IG.text; x.font = `600 ${fs}px ${IG.sans}`; r.L.forEach((l, k) => x.fillText(l, lx + 40, base + k * fs * 1.35));
+        x.fillStyle = '#6E655A'; x.font = `500 ${nfs}px ${IG.sans}`; r.N.forEach((l, k) => x.fillText(l, lx + 40, base + r.L.length * fs * 1.35 + k * nfs * 1.5 - fs * .15));
+        y += r.h; });
+      igFoot(x, W, H); out.push(c); }); }
   // 3+ 一起做的事：照月份，一張放得下就放
   // 兩欄：左欄排滿再排右欄，兩欄都滿就換下一張
   // 有備註就排成一欄（備註才放得下），沒有就兩欄
   const blocks = igMonthBlocks(D), one = D.acts.some(a => a.note) || (D.talk || []).length > 0, NC = one ? 1 : 2, CW = one ? W - 144 : (W - 144 - 44) / 2, top = 350, room = H - top - 110, pages = [];
   const [, mx] = igCanvas(10, 10);
   let pg = Array.from({ length: NC }, () => []), col = 0, used = 0;
-  blocks.forEach(b => { const h = igMonthH(b, mx, CW, one); if (used + h > room && pg[col].length){ if (col < NC - 1){ col++; used = 0; } else { pages.push(pg); pg = Array.from({ length: NC }, () => []); col = 0; used = 0; } } pg[col].push(b); used += h; });
+  const nextCol = () => { if (col < NC - 1){ col++; used = 0; } else { pages.push(pg); pg = Array.from({ length: NC }, () => []); col = 0; used = 0; } };
+  // 一個月太多項時拆開：這一欄放得下幾項就放幾項，剩下的接到下一欄／下一張（月份照樣寫在最前面）
+  blocks.forEach(b => {
+    const items = [...b.talk.map(t => ['t', t]), ...b.list.map(a => ['a', a])];
+    let piece = { m: b.m, Y: b.Y, talk: [], list: [] };
+    const add = (pc, it) => ({ ...pc, talk: it[0] === 't' ? [...pc.talk, it[1]] : pc.talk, list: it[0] === 'a' ? [...pc.list, it[1]] : pc.list });
+    items.forEach(it => { const tryP = add(piece, it);
+      if (used + igMonthH(tryP, mx, CW, one) > room){
+        if (piece.talk.length || piece.list.length){ pg[col].push(piece); nextCol(); piece = add({ m: b.m, Y: b.Y, talk: [], list: [] }, it); return; }
+        if (pg[col].length){ nextCol(); piece = add({ m: b.m, Y: b.Y, talk: [], list: [] }, it); return; } }
+      piece = tryP; });
+    if (piece.talk.length || piece.list.length){ pg[col].push(piece); used += igMonthH(piece, mx, CW, one); }
+  });
   if (pg[0].length || !pages.length) pages.push(pg);
   pages.forEach((P, i) => { const [c, x] = igCanvas(W, H); igHead(x, D, '一起做的事');
     if (!P[0].length){ x.fillStyle = IG.mute; x.font = `500 36px ${IG.sans}`; x.fillText('（年度計畫裡還沒有完成的活動）', 72, top + 60); }
