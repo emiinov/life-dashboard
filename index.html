@@ -533,7 +533,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.21.4';
+const VERSION = 'v4.21.5';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -2410,10 +2410,13 @@ function igDrawMonth(x, b, X, Y, W, inline){
   if (b.talk.length && b.list.length) y += 10;
   // 行距：名稱 52、地點 46、備註每行 42，活動之間再空 18
   b.list.forEach((a, i) => { if (i) y += 18; x.fillStyle = IG.text; x.font = `600 36px ${IG.sans}`;
-    if (inline){ // 一欄：地點接在活動名稱同一排
-      const nm = igOne(x, a.name, (W - 136) * (a.loc ? .6 : 1)); x.fillText(nm, X + 128, y + 40); const nw = x.measureText(nm).width;
-      if (a.loc){ const lx = X + 128 + nw + 28; igPin(x, lx + 10, y + 30); x.fillStyle = IG.mute; x.font = `500 26px ${IG.sans}`; x.fillText(igOne(x, a.loc, X + W - lx - 30), lx + 28, y + 39); }
-      y += 62;
+    if (inline){ // 一欄：地點接在活動名稱同一排；放不下就把地點移到下一行，名稱太長就分兩行（不截掉）
+      const lay = igInline(x, a, W); x.fillStyle = IG.text; x.font = `600 36px ${IG.sans}`;
+      lay.L.forEach((l, k) => x.fillText(l, X + 128, y + 40 + k * 50));
+      if (a.loc){ x.font = `600 36px ${IG.sans}`; const nw = x.measureText(lay.L[lay.L.length - 1]).width;
+        const lx = lay.same ? X + 128 + nw + 28 : X + 128, ly = lay.same ? y + (lay.L.length - 1) * 50 : y + lay.L.length * 50 + 2;
+        igPin(x, lx + 10, ly + 30); x.fillStyle = IG.mute; x.font = `500 26px ${IG.sans}`; x.fillText(igOne(x, a.loc, X + W - lx - 30), lx + 28, ly + 39); }
+      y += igInlineH(lay);
     } else { x.fillText(igOne(x, a.name, W - 136), X + 128, y + 40); y += 52;
       if (a.loc){ igPin(x, X + 138, y + 20); x.fillStyle = IG.mute; x.font = `500 26px ${IG.sans}`; x.fillText(igOne(x, a.loc, W - 166), X + 156, y + 30); } y += 46; } // 兩欄：沒地點也留一樣的空間
     if (a.note){ x.fillStyle = '#6E655A'; x.font = `500 27px ${IG.sans}`; y += 4; igLines(x, a.note, W - 136, 3).forEach(l => { x.fillText(l, X + 128, y + 30); y += 42; }); } });
@@ -2421,7 +2424,12 @@ function igDrawMonth(x, b, X, Y, W, inline){
   x.strokeStyle = IG.line; x.lineWidth = 2; x.setLineDash([6, 8]); x.beginPath(); x.moveTo(X, y + 14); x.lineTo(X + W, y + 14); x.stroke(); x.setLineDash([]);
   return y + 40;
 }
-const igMonthH = (b, x, W, inline) => { let h = 4; igTalkLines(x, b, W).forEach(L => { h += L.length * IG_TALK.lh + IG_TALK.gap; }); if (b.talk.length && b.list.length) h += 10; b.list.forEach((a, i) => { h += (i ? 18 : 0) + (inline ? 62 : 98); if (a.note){ x.font = `500 27px ${IG.sans}`; h += 4 + igLines(x, a.note, W - 136, 3).length * 42; } }); return Math.max(h, 90) + 40; };
+function igInline(x, a, W){ const full = W - 136; x.font = `600 36px ${IG.sans}`;
+  const L = x.measureText(a.name).width <= full ? [a.name] : igLines(x, a.name, full, 2);
+  let same = true; if (a.loc){ const nw = x.measureText(L[L.length - 1]).width; x.font = `500 26px ${IG.sans}`; same = nw + 28 + 28 + Math.min(x.measureText(a.loc).width, 260) <= full; }
+  return { L, same: !a.loc || same, loc: !!a.loc }; }
+const igInlineH = lay => 62 + (lay.L.length - 1) * 50 + (lay.loc && !lay.same ? 44 : 0);
+const igMonthH = (b, x, W, inline) => { let h = 4; igTalkLines(x, b, W).forEach(L => { h += L.length * IG_TALK.lh + IG_TALK.gap; }); if (b.talk.length && b.list.length) h += 10; b.list.forEach((a, i) => { h += (i ? 18 : 0) + (inline ? igInlineH(igInline(x, a, W)) : 98); if (a.note){ x.font = `500 27px ${IG.sans}`; h += 4 + igLines(x, a.note, W - 136, 3).length * 42; } }); return Math.max(h, 90) + 40; };
 function igNumbers(x, D, X, Y, W, H){
   const gap = 24, cw = (W - gap) / 2;
   [[D.acts.length, '件事', '一起做了', IG.lg, IG.dg], [D.places, '個地方', '一起去了', IG.cl, IG.dc]].forEach(([n, u, k, bg, fg], i) => {
