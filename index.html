@@ -105,6 +105,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ky-m{display:flex;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}.ky-m:last-of-type{border-bottom:0}.ky-m>b{width:56px;flex:none;color:var(--green-d)}.ky-m>div{flex:1;min-width:0}
 .fcnt{font-size:12px;color:var(--muted);text-align:right;margin-top:3px}.fcnt.over{color:#B4534B;font-weight:600}
 .pl-age{font-size:12px;font-weight:400;color:var(--muted);margin:0 auto 0 8px}.ky-m>b small,.ky-t>b small{display:block;font-size:11px;font-weight:400;color:var(--muted);line-height:1.3;white-space:nowrap}
+.pl-said{background:var(--green-l);border-radius:12px;padding:9px 11px;margin:8px 0 4px;font-size:13px}
+.pl-said-h{display:flex;gap:5px;align-items:center;font-size:12px;color:var(--green-d);margin-bottom:4px}
+.pl-said-r{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;padding:3px 0;cursor:pointer}.pl-said-r span{color:var(--muted);font-size:12px;min-width:34px}.pl-said-r b{font-weight:500;color:var(--text)}.pl-said-r i{font-style:normal;color:var(--muted);font-size:12px}
 .ky-tl{position:relative;padding:4px 0 2px}.ky-tl:before{content:'';position:absolute;left:67px;top:12px;bottom:12px;width:2px;background:#D6E2D2;border-radius:2px}
 .ky-t{display:flex;gap:12px;align-items:flex-start;padding:6px 0;position:relative}.ky-t>b{width:56px;flex:none;color:var(--green-d);font-size:14px}
 .ky-t>i{width:10px;height:10px;border-radius:50%;background:var(--green);flex:none;margin-top:6px;margin-left:-4px;box-shadow:0 0 0 3px var(--card)}.ky-t>div{flex:1;min-width:0;font-size:14px}.ky-t>div span{font-weight:600}
@@ -533,7 +536,7 @@ nav#nav a.nav-out{margin-top:auto;color:var(--muted)}
    ========================================================= */
 const SUPABASE_URL = 'https://onpcdgddaloizjyooxcy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Iob-8T810_js-NKICDOZJA_QdR4qu99';
-const VERSION = 'v4.21.5';
+const VERSION = 'v4.22';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- 小工具 ---------- */
@@ -706,6 +709,9 @@ const T = {
       {k:'start_date',l:'開始日期',t:'date'},{k:'cost',l:'每月費用',t:'number'},{k:'note',l:'備註',t:'area'},
       {k:'review',l:'體驗心得',t:'area'},{k:'next_check',l:'下次要看的事',t:'area'},{k:'sort_order',l:'排序（數字小的在前面）',t:'number'}],
     card:r=>({t:`${r.age_stage}｜${r.item}`, s:[r.frequency, r.cost?`${money(r.cost)}／月`:''].filter(Boolean).join(' · '), x:`<span class="tag ${r.status==='上課中'?'':'gray'}">${esc(r.status)}</span>`}) },
+  kiwi_language: { label:'Kiwi 說的話', icon:'🗣', order:['log_date',false],
+    fields:[{k:'log_date',l:'日期',t:'date',req:1,def:()=>todayStr()},{k:'words',l:'他說的話',t:'area',req:1},{k:'context',l:'情境（選填）',t:'text',wide:1}],
+    card:r=>({t:`「${r.words}」`, s:[md(r.log_date), r.context].filter(Boolean).join(' · '), x:''}) },
   kiwi_plans: { label:'年度計畫', icon:'🗓', order:['month',true],
     fields:[{k:'activity',l:'活動名稱',t:'text',req:1,wide:1},{k:'kind',l:'類型',t:'select',o:[['活動','一起做的事'],['語言','語言發展（排在每個月最上面）']],def:'活動',wide:1},
       {k:'plan_year',l:'年份',t:'number',req:1,def:()=>Number(todayStr().slice(0,4))},{k:'month',l:'月份',t:'select',o:[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>[m,m+' 月']),req:1},
@@ -2779,7 +2785,8 @@ function monthAge(Y, m, sp){ const b = parseYmd(S.kiwi_birthday || ''); if (isNa
   const y = Math.floor(n / 12), r = n % 12, g = sp ? ' ' : '';
   return r === 0 ? `滿${g}${y}${g}歲` : (y ? `${y}${g}歲${g}` : '') + `${r}${g}個月`; }
 async function renderKiwiPlans(el){
-  const [rows, ev] = await Promise.all([q('kiwi_plans', x => x.order('month').order('sort_order', { nullsFirst:false }).order('created_at')), q('events')]);
+  const [rows, ev, said] = await Promise.all([q('kiwi_plans', x => x.order('month').order('sort_order', { nullsFirst:false }).order('created_at')), q('events'),
+    q('kiwi_language', x => x.order('log_date').order('id')).catch(() => [])]);
   const years = [...new Set(rows.map(r => r.plan_year))].sort();
   const thisY = Number(todayStr().slice(0, 4));
   planYear ||= years.includes(thisY) ? thisY : (years.find(y => y > thisY) || years[years.length - 1] || thisY);
@@ -2805,6 +2812,12 @@ async function renderKiwiPlans(el){
         ${r.remind_date && r.status === '想做' ? `<div class="count" style="margin:2px 0 0;color:#B5544A">🔔 ${md(r.remind_date)} 提醒</div>` : ''}</div>
         <div class="r"><span class="tag ${PLAN_TAG[r.status]}">${esc(r.status)}</span></div></div>
       ${r.status === '想做' ? `<button class="btn ghost sm" data-plev="${r.id}" style="margin-top:6px">＋排進行程</button>` : ''}</div>`;
+  // 這個月 Kiwi 說的話（LINE「Kiwi說 …」記的）
+  const saidOf = m => (said || []).filter(r => r.log_date && +r.log_date.slice(0, 4) === planYear && +r.log_date.slice(5, 7) === m);
+  const saidBox = m => { const S2 = saidOf(m); if (!S2.length) return '';
+    return `<div class="pl-said"><div class="pl-said-h">${ic('talk', 14)}這個月說的話・${S2.length} 句</div>
+      ${S2.map(r => `<div class="pl-said-r" data-said="${r.id}"><span>${+r.log_date.slice(5, 7)}/${+r.log_date.slice(8, 10)}</span><b>「${esc(r.words)}」</b>${r.context ? `<i>${esc(r.context)}</i>` : ''}</div>`).join('')}
+      <div style="text-align:right"><button type="button" class="btn sm" data-saidmk="${m}">整理成語言發展 ›</button></div></div>`; };
   el.innerHTML = `<div class="toolbar"><select class="inp" id="plYear" style="max-width:150px">${[...new Set([...years, thisY, thisY + 1, planYear])].sort().map(y => `<option value="${y}" ${y === planYear ? 'selected' : ''}>${y} 年</option>`).join('')}</select>
       <span class="sp"></span><button class="btn" id="plNew">＋ 新增活動</button></div>
     <div class="card" style="margin-bottom:14px"><h3>${hl('calendar', `${planYear} 年・Kiwi ${ageLabel} 歲這一年`)}</h3>
@@ -2814,10 +2827,15 @@ async function renderKiwiPlans(el){
       const cur = planYear === thisY && m === Number(t.slice(5, 7));
       return `<div class="card" ${cur ? 'style="outline:2px solid var(--green)"' : ''}><h3>${m} 月<span class="pl-age">${monthAge(planYear, m, 1)}</span>${cur ? '<span class="tag">這個月</span>' : ''}</h3>
         ${L.length ? `<div class="pl-list" data-m="${m}">${L.map(item).join('')}</div>` : '<div class="count" style="margin:0">還沒有安排</div>'}
+        ${saidBox(m)}
         <button type="button" class="linkbtn" data-plopen="${m}">＋ 新增</button>
         <div class="step-add hidden" data-plbox="${m}" style="margin-top:6px"><input class="inp" data-pladd="${m}" placeholder="想帶 Kiwi 做什麼？"><button type="button" class="btn sm" data-plbtn="${m}">加入</button></div></div>`; }).join('')}</div>`;
   const re = () => renderKiwiPlans(el);
   $('#plYear').onchange = e => { planYear = Number(e.target.value); re(); };
+  el.querySelectorAll('[data-said]').forEach(b => b.onclick = () => openForm('kiwi_language', (said || []).find(r => r.id === Number(b.dataset.said)), re));
+  el.querySelectorAll('[data-saidmk]').forEach(b => b.onclick = () => { const m = Number(b.dataset.saidmk), S2 = saidOf(m);
+    const note = S2.map(r => `「${r.words}」`).join('').slice(0, 120);
+    openForm('kiwi_plans', null, re, { plan_year: planYear, month: m, kind: '語言', status: '完成', note }); });
   $('#plNew').onclick = () => openForm('kiwi_plans', null, re, { plan_year: planYear, month: Number(t.slice(5, 7)) });
   // 每個月裡可以按住 ⋮⋮ 拖曳排順序（IG 圖也照這個順序）
   el.querySelectorAll('.pl-list').forEach(box => makeSortable(box, '.pitem', async keys => {
